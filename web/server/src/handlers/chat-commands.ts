@@ -99,7 +99,7 @@ export function handleChatCommandsGet(request: Request): Promise<Response> {
 				? daemonCommands
 				: BUILTIN_SLASH_COMMANDS.filter((cmd) => !TUI_ONLY_COMMANDS.has(cmd.name));
 		const builtin = advertised
-			.filter((cmd) => !TUI_ONLY_COMMANDS.has(cmd.name))
+			.filter((cmd) => !TUI_ONLY_COMMANDS.has(cmd.name) && !cmd.name.startsWith("skill:"))
 			.map((cmd) => ({
 				name: cmd.name,
 				description: cmd.description,
@@ -107,14 +107,47 @@ export function handleChatCommandsGet(request: Request): Promise<Response> {
 				source: "builtin" as const,
 			}));
 
-		const skillCommands = enableSkillCommands
-			? skillsResult.skills.map((skill) => ({
-					name: `skill:${skill.name}`,
+		const seenSkillNames = new Set<string>();
+		const daemonSkillCommands = daemonCommands.flatMap((command) => {
+			if (!command.name.startsWith("skill:") || seenSkillNames.has(command.name)) return [];
+			seenSkillNames.add(command.name);
+			return [
+				{
+					name: command.name,
+					description: command.description,
+					source: "skill" as const,
+					passThrough: true as const,
+				},
+			];
+		});
+		const loaderSkillCommands = skillsResult.skills.flatMap((skill) => {
+			const name = `skill:${skill.name}`;
+			if (seenSkillNames.has(name)) return [];
+			seenSkillNames.add(name);
+			return [
+				{
+					name,
 					description: skill.description,
 					source: "skill" as const,
-					passThrough: true,
-				}))
+					passThrough: true as const,
+				},
+			];
+		});
+		// The switch hides every skill command. A daemon command list is the
+		// skill menu; the loader fills in only when the daemon returned none.
+		const skillCommands = enableSkillCommands
+			? daemonCommands.length > 0
+				? daemonSkillCommands
+				: loaderSkillCommands
 			: [];
+		let snapshot: Awaited<ReturnType<ReturnType<typeof getBridge>["getResourceSnapshot"]>> | null = null;
+		if (session) {
+			try {
+				snapshot = await getBridge().getResourceSnapshot(session.sessionId, cwd);
+			} catch {
+				snapshot = null;
+			}
+		}
 
 		const promptCommands = promptsResult.prompts.map((p) => ({
 			name: p.name,
@@ -136,6 +169,10 @@ export function handleChatCommandsGet(request: Request): Promise<Response> {
 			...skillsResult.diagnostics.map((d) => d.message),
 			...promptsResult.diagnostics.map((d) => d.message),
 			...extensionsResult.errors.map((e) => `${e.path}: ${e.error}`),
+			...(snapshot?.diagnostics.skills ?? []).map(
+				(diagnostic) =>
+					`${diagnostic.type}: ${diagnostic.message}${diagnostic.path ? ` (${diagnostic.path})` : ""}`,
+			),
 		];
 
 		return Response.json({

@@ -35,10 +35,16 @@ function suggestionArgumentHint(item: SuggestionItem): string | undefined {
 	return value.match(/^\/\S+\s+(.+)$/)?.[1];
 }
 
-/** Commands whose name starts with the slash query, or none when not typing one. */
+/** A slash token at the end of the draft: `/name` at the start, or after whitespace. */
+function trailingSlashMatch(value: string): RegExpMatchArray | null {
+	return /(?:^|\s)\/([^\s/]*)$/.exec(value);
+}
+
+/** Commands whose name starts with the trailing slash query, or none when not typing one. */
 function matchSlashCommands(value: string, items: readonly SuggestionItem[]): SuggestionItem[] {
-	if (!value.startsWith("/")) return [];
-	const query = value.slice(1).toLowerCase();
+	const match = trailingSlashMatch(value);
+	if (!match) return [];
+	const query = (match[1] ?? "").toLowerCase();
 	return items.filter((item) => suggestionCommandName(item).toLowerCase().startsWith(query));
 }
 
@@ -59,9 +65,27 @@ function matchWorkspaceMentions(value: string, items: readonly SuggestionItem[])
  * @param match - The trigger match to drop, from the caller's own regex.
  */
 function removeTriggerToken(value: string, match: RegExpMatchArray | null): string {
-	if (!match) return value;
+	if (!match || match.index === undefined) return value;
 	const leadingWhitespace = match[0].length - match[0].trimStart().length;
-	return value.slice(0, value.length - match[0].length + leadingWhitespace);
+	return value.slice(0, match.index + leadingWhitespace);
+}
+
+/** Replaces the trailing trigger token, keeping the draft in front of it. */
+function replaceTriggerToken(value: string, match: RegExpMatchArray | null, replacement: string): string {
+	if (!match || match.index === undefined) return replacement;
+	const leadingWhitespace = match[0].length - match[0].trimStart().length;
+	return `${value.slice(0, match.index + leadingWhitespace)}${replacement}`;
+}
+
+/**
+ * A completed slash command that is still a trailing `/token` gets one space.
+ * The menu matches only a token at the end of the draft, so the space closes
+ * it, and deleting the space opens it again. Argument hints already include
+ * their own trailing space. `parseSlashInput` trims before submit.
+ */
+function closeCompletedSlashToken(next: string): string {
+	if (next.endsWith(" ") || trailingSlashMatch(next) === null) return next;
+	return `${next} `;
 }
 
 const GROUP_LABELS: Record<string, string> = {
@@ -129,18 +153,29 @@ export function useComposerTriggers({
 	const commands = suggestionItems(slashCommands);
 	const workspaceItems = suggestionItems(workspaceSuggestions);
 
-	const slashMatch = value.match(/^\/([^\s/]*)$/);
+	const slashMatch = trailingSlashMatch(value);
 	const workspaceMentionMatch = value.match(/(?:^|\s)@([^\s@]*)$/);
 	const slashMenuActive = slashMenuPinned && !blocked;
-	const slashQuery = slashMatch?.[1]?.toLowerCase() ?? (slashMenuActive ? "" : undefined);
 	const workspaceQuery = workspaceMentionMatch?.[1]?.toLowerCase();
-	const kind: ComposerTriggerKind | undefined =
-		workspaceQuery !== undefined ? "mention" : slashMatch || slashMenuActive ? "slash" : undefined;
 
 	const filteredCommands = useMemo(() => {
-		if (slashMenuActive && !value.startsWith("/")) return commands;
+		// The plus menu lists every command until the user is typing a slash token.
+		// A leading `/review src/a.ts` is already past the token, so it filters to
+		// nothing. A trailing `please run /skill:re` filters even though the draft
+		// does not start with `/`.
+		if (slashMenuActive && !value.startsWith("/") && trailingSlashMatch(value) === null) return commands;
 		return matchSlashCommands(value, commands);
 	}, [commands, slashMenuActive, value]);
+	const slashQuery = slashMatch?.[1]?.toLowerCase() ?? (slashMenuActive ? "" : undefined);
+	// An unpinned menu opens only when a command matches the trailing token, so
+	// `/usr/bin/foo` and `std::fmt` stay ordinary text. A completed insertion
+	// ends with a space, so it no longer matches.
+	const kind: ComposerTriggerKind | undefined =
+		workspaceQuery !== undefined
+			? "mention"
+			: slashMenuActive || (slashMatch !== null && filteredCommands.length > 0)
+				? "slash"
+				: undefined;
 	const filteredWorkspaceItems = useMemo(() => matchWorkspaceMentions(value, workspaceItems), [value, workspaceItems]);
 
 	const commandGroups = useMemo(
@@ -180,9 +215,23 @@ export function useComposerTriggers({
 				setValue(removeTriggerToken(value, workspaceMentionMatch));
 				return;
 			}
-			setValue(onSlashCommandSelect?.(item) === true ? "" : (item.value ?? item.label));
+			const replacement = item.value ?? item.label;
+			const consumed = onSlashCommandSelect?.(item) === true;
+			if (!slashMatch) {
+				setValue(consumed ? "" : closeCompletedSlashToken(replacement));
+				return;
+			}
+			const tokenIsDraft = (slashMatch.index ?? 0) === 0 && slashMatch[0] === value;
+			if (consumed && tokenIsDraft) {
+				setValue("");
+				return;
+			}
+			const next = consumed
+				? removeTriggerToken(value, slashMatch)
+				: closeCompletedSlashToken(replaceTriggerToken(value, slashMatch, replacement));
+			setValue(next);
 		},
-		[kind, onSlashCommandSelect, onWorkspaceReferenceSelect, setValue, value, workspaceMentionMatch],
+		[kind, onSlashCommandSelect, onWorkspaceReferenceSelect, setValue, slashMatch, value, workspaceMentionMatch],
 	);
 
 	const openSlashMenu = useCallback(() => {

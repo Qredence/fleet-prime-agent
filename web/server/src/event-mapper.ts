@@ -1,25 +1,26 @@
 import type { AgentEvent } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, AssistantMessageEvent } from "@earendil-works/pi-ai";
-import type {
-	ChatErrorPart,
-	ChatImagePart,
-	ChatMessage,
-	ChatPayloadPart,
-	ChatReasoningPresentation,
-	ChatReasoningStep,
-	ChatStreamEvent,
-	ChatToolPart,
-	PrimeAgentArtifact,
-	PrimeAgentArtifactStatus,
-	PrimeAgentGoal,
-	PrimeAgentParentSession,
-	PrimeAgentRefinement,
-	PrimeAgentRefinementEdit,
-	PrimeAgentRlmChild,
-	PrimeAgentRlmNode,
-	PrimeAgentRlmTree,
-	PrimeAgentSessionPresentation,
-	PrimeAgentUserBash,
+import {
+	isAbortedToolSignal,
+	type ChatErrorPart,
+	type ChatImagePart,
+	type ChatMessage,
+	type ChatPayloadPart,
+	type ChatReasoningPresentation,
+	type ChatReasoningStep,
+	type ChatStreamEvent,
+	type ChatToolPart,
+	type PrimeAgentArtifact,
+	type PrimeAgentArtifactStatus,
+	type PrimeAgentGoal,
+	type PrimeAgentParentSession,
+	type PrimeAgentRefinement,
+	type PrimeAgentRefinementEdit,
+	type PrimeAgentRlmChild,
+	type PrimeAgentRlmNode,
+	type PrimeAgentRlmTree,
+	type PrimeAgentSessionPresentation,
+	type PrimeAgentUserBash,
 } from "@prime-agent/web-protocol";
 import type { AgentConnectionEvent, AgentSessionEvent } from "prime-agent";
 import type { FleetConnectionEvent } from "./agent-connection-port";
@@ -59,6 +60,7 @@ import {
 	toChatMessageFromRuntimeMessage,
 	toChatMessageFromUser,
 	toChatMessagesFromAgentMessages,
+	toolResultDetailsStatus,
 } from "./transcript-hydrator";
 
 export {
@@ -706,13 +708,45 @@ function rememberAssistantMessage(state: EventMapperState, message: AssistantMes
 	appendFinalAssistantText(state, textFromAssistantMessage(message));
 	for (const part of chatMessage.parts) {
 		if (!isChatToolPart(part)) continue;
-		// A toolCall block carries no result; keep a failure tool_execution_end already recorded.
+		// A toolCall block carries no result; keep a failure or an aborted call already recorded.
 		const settled = state.currentToolParts.find((existing) => existing.toolCallId === part.toolCallId);
-		upsertCurrentToolPart(state, settled?.state === "output-error" ? { ...part, state: "output-error" } : part);
+		const settledState =
+			settled?.state === "output-error" || settled?.state === "cancelled" ? settled.state : undefined;
+		upsertCurrentToolPart(state, settledState ? { ...part, state: settledState } : part);
 	}
 	state.currentAssistantImages = chatMessage.parts.filter((part): part is ChatImagePart => part.type === "image");
 	state.currentAssistantErrors = chatMessage.parts.filter((part): part is ChatErrorPart => part.type === "error");
 	return chatMessage;
+}
+
+function toolPartErrorMessage(part: ChatToolPart): string | undefined {
+	const error = part.error;
+	if (typeof error === "string") return error;
+	if (
+		error &&
+		typeof error === "object" &&
+		"message" in error &&
+		typeof (error as { message?: unknown }).message === "string"
+	) {
+		return (error as { message: string }).message;
+	}
+	return undefined;
+}
+
+/**
+ * An aborted run's in-flight tools must not settle as failures. Streaming parts
+ * have not finished. A part whose result is the abort signal finished only
+ * because the run was cancelled.
+ */
+function settleAbortedToolParts(state: EventMapperState): void {
+	for (const part of state.currentToolParts) {
+		const abortedResult = isAbortedToolSignal({
+			message: toolPartErrorMessage(part),
+			status: toolResultDetailsStatus(part.output) ?? toolResultDetailsStatus(part.result),
+		});
+		if (part.state !== "input-streaming" && !abortedResult) continue;
+		upsertCurrentToolPart(state, { ...part, state: "cancelled" });
+	}
 }
 
 /**
@@ -764,6 +798,10 @@ function mapCoreAgentEvent(state: EventMapperState, event: AgentEvent): ChatStre
 			return [{ type: "state", state: { name: "agent_start" } }, reasoningFrame(state, "waiting", true)];
 		}
 		case "agent_end": {
+			// Present only on a cancelled run (PA@v0.10.5 worker/turn.rs). A normal
+			// `agent_end` omits the field, including the v0.9.8 and v0.10.2 fixtures.
+			const aborted = (event as { aborted?: unknown }).aborted === true;
+			if (aborted) settleAbortedToolParts(state);
 			const finalAssistant = [...event.messages].reverse().find(isAssistantMessage);
 			if (finalAssistant) rememberAssistantMessage(state, finalAssistant);
 			const payloadFrames = event.messages.flatMap((message, index) => {
@@ -780,7 +818,17 @@ function mapCoreAgentEvent(state: EventMapperState, event: AgentEvent): ChatStre
 						...(state.currentMessageId ? { messageId: state.currentMessageId } : {}),
 					}));
 			});
-			const finalMessage = finalizeAssistantMessage(state);
+			const settledMessage = finalizeAssistantMessage(state);
+			const finalMessage =
+				aborted && !settledMessage.parts.some((part) => part.type === "error")
+					? {
+							...settledMessage,
+							parts: [
+								...settledMessage.parts,
+								{ type: "error" as const, title: "Operation aborted", message: "Request was aborted" },
+							],
+						}
+					: settledMessage;
 			state.toolCallStarts.clear();
 			state.inRun = false;
 			return [
@@ -884,6 +932,7 @@ function mapCoreAgentEvent(state: EventMapperState, event: AgentEvent): ChatStre
 			state.toolNamesByCallId.delete(event.toolCallId);
 			const isError = isToolResultError(event.isError, event.result);
 			const errorText = isError ? extractToolErrorText(event.result) : undefined;
+			const aborted = isAbortedToolSignal({ message: errorText, status: toolResultDetailsStatus(event.result) });
 			const errorEnvelope = errorText ? createFleetErrorEnvelope(errorText) : undefined;
 			const durationMs =
 				typeof (event.result as { durationMs?: number })?.durationMs === "number"
@@ -896,7 +945,7 @@ function mapCoreAgentEvent(state: EventMapperState, event: AgentEvent): ChatStre
 			const part = upsertCurrentToolPart(state, {
 				...identity,
 				toolCallId: event.toolCallId,
-				state: isError ? "output-error" : "output-available",
+				state: aborted ? "cancelled" : isError ? "output-error" : "output-available",
 				...(cachedInput !== undefined ? { input: cachedInput } : {}),
 				output: event.result,
 				result: event.result,

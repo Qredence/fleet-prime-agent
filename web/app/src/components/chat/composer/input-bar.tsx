@@ -110,7 +110,10 @@ function selectorModelsFor(models: Array<ChatModelOption>): Array<ModelSelectorM
 			modelId: model.modelId,
 			icon: <ProviderBrandIcon provider={model.provider} className="size-4" />,
 			reasoning: model.reasoning,
-			keywords: [model.provider, model.modelId, model.id],
+			...(model.serving ? { serving: model.serving } : {}),
+			keywords: [model.provider, model.modelId, model.id, model.serving].filter(
+				(keyword): keyword is string => typeof keyword === "string" && keyword.length > 0,
+			),
 			efforts: availableThinkingLevels(model).map((level) => ({
 				id: level,
 				name: thinkingLevelLabel(level),

@@ -13,6 +13,8 @@ export const ChatModelInfoSchema = z.object({
 	available: z.boolean(),
 	defaultThinkingLevel: ChatThinkingLevelSchema.optional(),
 	thinkingLevels: z.array(ChatThinkingLevelSchema).optional(),
+	/** Prime Inference serving class. Omitted for every other provider. */
+	serving: z.enum(["hosted", "gateway"]).optional(),
 });
 
 export const ChatModelsResponseSchema = z.object({

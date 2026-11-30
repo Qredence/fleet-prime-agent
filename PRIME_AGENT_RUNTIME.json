@@ -4,28 +4,28 @@
   "tarball": "https://pub-728493de92a943e2a9b2d17b4719f318.r2.dev/releases/v0.9.8/prime-agent-0.9.8.tgz",
   "sha256": "d7b72785119efc28bfbca8ec4a7f47a1fcdcf47fcd8cebdb60bffaa79e3e1274",
   "rust": {
-    "version": "0.10.2",
-    "baseUrl": "https://pub-728493de92a943e2a9b2d17b4719f318.r2.dev/releases/v0.10.2",
+    "version": "0.10.5",
+    "baseUrl": "https://pub-728493de92a943e2a9b2d17b4719f318.r2.dev/releases/v0.10.5",
     "platforms": {
       "darwin-arm64": {
-        "archive": "prime-agent-0.10.2-darwin-arm64.tar.gz",
-        "sha256": "2f0894811f8ba047eb1874cc1d7392f45c0d6135be6090e7601983de17a6d1d7",
-        "executableSha256": "85fc476f45bc3b316152bb266b685b14a744464c057211c3334eab2da78c727a"
+        "archive": "prime-agent-0.10.5-darwin-arm64.tar.gz",
+        "sha256": "6eb082c66f5259b953c38f21c72055d11942fa61372718a5eab25603247bd49c",
+        "executableSha256": "4ea425a2d197bde07ac298cb697142c9a3e0a42399b274ab8a37b366b0ce5c1b"
       },
       "darwin-x64": {
-        "archive": "prime-agent-0.10.2-darwin-x64.tar.gz",
-        "sha256": "32683ec045940093f6fea66ad234894f0361fd7c466932365c09097edf97499a",
-        "executableSha256": "6643b29e6a5bb2f8c943b7c372acab71091ab8a35f7f4ee47cc047fb877b0c92"
+        "archive": "prime-agent-0.10.5-darwin-x64.tar.gz",
+        "sha256": "2a19423b21e79ac45050a246a18d507db66801072437e321b1f7063c6bcf9a4b",
+        "executableSha256": "3b625d5338a341a55e819819c54f15e8ace121829c75bd8edce7a019893c15ce"
       },
       "linux-arm64": {
-        "archive": "prime-agent-0.10.2-linux-arm64.tar.gz",
-        "sha256": "cd31de3a52dac3bdee44b723f10341cc5255f135acbcde8894575e324fa852b7",
-        "executableSha256": "b522a2462e0242d51083c410afc85bdeaf4924708a98a3cac6d2b9bd1994521b"
+        "archive": "prime-agent-0.10.5-linux-arm64.tar.gz",
+        "sha256": "8ddee5f1ed1a4443829944117509212f1294abbf0cbed22765f8a6efefaa2516",
+        "executableSha256": "d69bf938a5e02e09f2df879225b6768234f810abc0684f8376a0f27e0a22ade5"
       },
       "linux-x64": {
-        "archive": "prime-agent-0.10.2-linux-x64.tar.gz",
-        "sha256": "09659961dfde201cc39f1e69b607385d708da3e591f267a4fea04970afb8b005",
-        "executableSha256": "f13e3e5ebcb1aa044bd4d5f8375479dbd1ca0210ded37db0d4a360a2be103b23"
+        "archive": "prime-agent-0.10.5-linux-x64.tar.gz",
+        "sha256": "b9f653f4c32e83a2270f0b52edea6a72c7bdbd1f7b5c3e64c55e75157094f3b3",
+        "executableSha256": "610d957b4d5e8ff198e3b73eab85f3865fd1fccaf3483b825e130f06b2464da3"
       }
     }
   }

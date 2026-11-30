@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { useMemo } from "react";
 import type { ModelSelectorEffort, ModelSelectorModel } from "@/components/chat/model-selector";
+import { Badge } from "@/components/ui/badge";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Slider } from "@/components/ui/slider";
 import { useSize } from "@/lib/fluid/size-context";
@@ -93,6 +94,20 @@ export function ModelSelectorList({
 									className="items-center gap-2 rounded-md px-2.5 py-2"
 								>
 									<span className={cn("min-w-0 flex-1 font-medium", type.body)}>{model.name}</span>
+									{model.serving ? (
+										<Badge
+											variant="outline"
+											size="compact"
+											className="shrink-0 text-muted-foreground"
+											aria-label={
+												model.serving === "hosted"
+													? "Served on Prime's clusters"
+													: "Routed through the Prime gateway"
+											}
+										>
+											{model.serving}
+										</Badge>
+									) : null}
 									{selected ? <Check aria-hidden="true" className="size-4 shrink-0" /> : null}
 								</CommandItem>
 							);

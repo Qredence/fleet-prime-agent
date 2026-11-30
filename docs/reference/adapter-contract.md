@@ -21,7 +21,13 @@ Clients must ignore unknown feature names and treat absent or unsupported option
 
 Compatible additions should add optional fields or event capabilities. A change that alters the meaning, required fields, ordering, or privacy properties of an existing contract requires an explicit protocol/schema version or capability gate.
 
-The adapter contract is independent of the exact Prime Agent release. The stock runtime identity and checksum are pinned by `PRIME_AGENT_RUNTIME.json`; do not duplicate its version here.
+The adapter contract is independent of the exact Prime Agent release. The stock runtime identity and checksum are pinned by `PRIME_AGENT_RUNTIME.json` (Rust runtime 0.10.5; the manifest stays authoritative). Protocol 7 / schema revision 30 is unchanged. That runtime adds optional fields the adapter accepts and older daemons omit:
+
+- `Model.serving` is `hosted` or `gateway` on Prime Inference catalog rows and is omitted for every other provider. Fleet forwards it as optional `ChatModelInfo.serving`.
+- `agent_end.aborted` is `true` only on a cancelled run. A tool is `cancelled` when it is still streaming, or when its result has `details.status` `"aborted"` or the text `Tool execution aborted` or `Request was aborted`. The mapper keeps a single abort notice. Transcript reload uses the same check.
+- `get_session_messages` is a known read-only daemon command. Fleet does not send it.
+
+`tool_execution_progress` is not delivered on the daemon socket. Clients keep ignoring unknown optional fields.
 
 ## Transport
 

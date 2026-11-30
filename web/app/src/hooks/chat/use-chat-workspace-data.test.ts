@@ -619,14 +619,18 @@ describe("slash command routing", () => {
 		expect(result.current.composer.handleSlashCommandSelect({ id: "new" })).toBe(false);
 		expect(harness.piChat.startNewSession).not.toHaveBeenCalled();
 	});
-	it.each(["/skill:review changes", "/extension-action now", "/usr/bin/foo is missing", "/unknown"])(
-		"leaves unsupported slash input as a turn: %s",
-		(input) => {
-			const { result } = renderHook(() => useChatWorkspaceData());
-			expect(result.current.composer.handleLocalSlashSubmit(input)).toBe(false);
-			expect(harness.runChatCommand).not.toHaveBeenCalled();
-		},
-	);
+	it.each([
+		"/skill:review changes",
+		"/extension-action now",
+		"/usr/bin/foo is missing",
+		"/unknown",
+		"please /skill:review this",
+		"see /usr/bin/foo",
+	])("leaves unsupported slash input as a turn: %s", (input) => {
+		const { result } = renderHook(() => useChatWorkspaceData());
+		expect(result.current.composer.handleLocalSlashSubmit(input)).toBe(false);
+		expect(harness.runChatCommand).not.toHaveBeenCalled();
+	});
 	it("leaves selected skill and extension commands as turns", () => {
 		harness.commands = [
 			{ name: "skill:review", source: "skill" },

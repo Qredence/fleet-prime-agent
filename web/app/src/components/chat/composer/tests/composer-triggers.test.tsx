@@ -74,6 +74,24 @@ describe("useComposerTriggers — slash", () => {
 		expect(result.current.triggers.items).toHaveLength(COMMANDS.length);
 	});
 
+	it("filters a trailing slash token while the plus menu is pinned", () => {
+		const commands: Array<SuggestionItem> = [
+			...COMMANDS,
+			{
+				id: "skill:review",
+				label: "/skill:review",
+				value: "/skill:review",
+				category: "skill",
+				description: "Review",
+			},
+		];
+		const { result } = renderTriggers("please run /skill:re", { slashCommands: commands });
+
+		act(() => result.current.triggers.openSlashMenu());
+
+		expect(result.current.triggers.items.map((item) => item.id)).toEqual(["skill:review"]);
+	});
+
 	it("keeps typed slash filtering when the menu is also pinned", () => {
 		const { result } = renderTriggers("/rev");
 		act(() => result.current.triggers.openSlashMenu());
@@ -123,6 +141,42 @@ describe("useComposerTriggers — slash", () => {
 		act(() => result.current.triggers.selectItem(result.current.triggers.items[0] as SuggestionItem));
 
 		expect(result.current.value).toBe("");
+	});
+
+	it("opens a slash token in the middle of a message and replaces only that token", () => {
+		const commands: Array<SuggestionItem> = [
+			...COMMANDS,
+			{
+				id: "skill:review",
+				label: "/skill:review",
+				value: "/skill:review",
+				category: "skill",
+				description: "Review",
+			},
+		];
+		const { result } = renderTriggers("please run /skill:re", { slashCommands: commands });
+
+		expect(result.current.triggers.kind).toBe("slash");
+		expect(result.current.triggers.query).toBe("skill:re");
+		expect(result.current.triggers.items.map((item) => item.id)).toEqual(["skill:review"]);
+
+		act(() => result.current.triggers.selectItem(result.current.triggers.items[0] as SuggestionItem));
+
+		expect(result.current.value).toBe("please run /skill:review ");
+		expect(result.current.triggers.open).toBe(false);
+
+		act(() => result.current.setValue("please run /skill:review"));
+
+		expect(result.current.triggers.open).toBe(true);
+		expect(result.current.triggers.query).toBe("skill:review");
+	});
+
+	it("stays closed for a path, a scoped name, or an unknown slash token", () => {
+		for (const value of ["/usr/bin/foo", "std::fmt", "please /unknown"]) {
+			const { result } = renderTriggers(value);
+			expect(result.current.triggers.kind, value).toBeUndefined();
+			expect(result.current.triggers.open, value).toBe(false);
+		}
 	});
 
 	it("stays closed while the composer is disabled or streaming", () => {

@@ -96,7 +96,10 @@ describe.each(FRAME_SETS)("daemon-frames/%s through the event mapper", (set) => 
 			expect(part.toolName, `${set}/${name} ${part.toolCallId}`).toMatch(/^[A-Za-z][\w.-]*$/);
 			expect(part.toolName).not.toBe("unknown_tool");
 			expect(part.type).not.toBe("tool-UnknownTool");
-			expect(["output-available", "output-error"], `${set}/${name} ${part.toolCallId}`).toContain(part.state);
+			// `cancelled` is the aborted-run settle (`agent_end.aborted`). Every other tool ends available or failed.
+			expect(["output-available", "output-error", "cancelled"], `${set}/${name} ${part.toolCallId}`).toContain(
+				part.state,
+			);
 		}
 	});
 

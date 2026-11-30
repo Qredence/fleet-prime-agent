@@ -316,6 +316,7 @@ export type ChatModelOption = ModelOption & {
 	reasoning?: boolean;
 	thinkingLevel?: ChatModelInfo["defaultThinkingLevel"];
 	thinkingLevels?: Array<ChatThinkingLevel>;
+	serving?: ChatModelInfo["serving"];
 };
 
 const ALL_THINKING_LEVELS: Array<ChatThinkingLevel> = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
@@ -363,6 +364,7 @@ export function toModelOption(model: ChatModelInfo): ChatModelOption {
 		reasoning: model.reasoning,
 		thinkingLevel: model.defaultThinkingLevel,
 		thinkingLevels: model.thinkingLevels,
+		...(model.serving ? { serving: model.serving } : {}),
 	};
 }
 

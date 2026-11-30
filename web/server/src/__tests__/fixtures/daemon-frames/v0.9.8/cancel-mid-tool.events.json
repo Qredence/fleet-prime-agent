@@ -248,7 +248,7 @@
 			"category": "kernel",
 			"toolName": "ipython",
 			"toolCallId": "call_sleep_1",
-			"state": "output-error",
+			"state": "cancelled",
 			"input": {
 				"code": "import time\ntime.sleep(30)\nprint('never')"
 			},
@@ -337,7 +337,7 @@
 					"category": "kernel",
 					"toolName": "ipython",
 					"toolCallId": "call_sleep_1",
-					"state": "output-error",
+					"state": "cancelled",
 					"input": {
 						"code": "import time\ntime.sleep(30)\nprint('never')"
 					},

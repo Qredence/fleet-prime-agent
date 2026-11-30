@@ -1,0 +1,19 @@
+{
+	"responses": [
+		{
+			"text": "Waiting on a slow command.",
+			"toolCalls": [
+				{
+					"toolCallId": "call-bash-slow-1",
+					"toolName": "bash",
+					"args": {
+						"command": "sleep 30"
+					},
+					"result": "done",
+					"isError": false,
+					"delayMs": 4000
+				}
+			]
+		}
+	]
+}

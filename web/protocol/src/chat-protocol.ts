@@ -258,3 +258,15 @@ export type {
 	SessionTreeSnapshot,
 	SessionTreeSnapshotResponse,
 } from "./schemas/session-tree";
+
+/**
+ * A tool the user stopped. v0.10.5 sets `details.status` to `"aborted"` and the
+ * tool text to "Tool execution aborted". Older runs use "Request was aborted".
+ */
+const ABORT_TOOL_MESSAGE = /^(?:request was aborted|tool execution aborted)\b/i;
+
+export function isAbortedToolSignal(signal: { message?: string | null; status?: string | null }): boolean {
+	if (signal.status === "aborted") return true;
+	const message = signal.message?.trim();
+	return message !== undefined && message.length > 0 && ABORT_TOOL_MESSAGE.test(message);
+}
