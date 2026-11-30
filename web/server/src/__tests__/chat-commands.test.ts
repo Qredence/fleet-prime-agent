@@ -28,6 +28,17 @@ beforeEach(() => {
 	mocks.skills = [];
 });
 const request = () => new Request("http://localhost/api/chat/commands?sessionId=session-a&projectId=project-a");
+function prepareSkillCatalog(daemonCommands: Array<{ name: string; description: string }>) {
+	mocks.enableSkillCommands = true;
+	mocks.getSession.mockReturnValue({ sessionId: "session-a", projectId: "project-a" });
+	mocks.listDaemonCommands.mockResolvedValue(daemonCommands);
+	mocks.skills = [{ name: "loader-only", description: "From the loader" }];
+	mocks.getResourceSnapshot.mockResolvedValue({ diagnostics: { skills: [], prompts: [], themes: [] } });
+}
+async function listedSkillCommands() {
+	const body = await (await handleChatCommandsGet(request())).json();
+	return body.commands.filter((command: { name: string }) => command.name.startsWith("skill:"));
+}
 it("uses the baseline catalog for a session from another project", async () => {
 	mocks.getSession.mockReturnValue({ sessionId: "session-a", projectId: "project-b" });
 	const response = await handleChatCommandsGet(request());
@@ -82,31 +93,19 @@ it("hides daemon skill commands when skill slash commands are off and still repo
 	);
 });
 it("uses daemon skill commands and omits loader-only skills when the daemon returned a command list", async () => {
-	mocks.enableSkillCommands = true;
-	mocks.getSession.mockReturnValue({ sessionId: "session-a", projectId: "project-a" });
-	mocks.listDaemonCommands.mockResolvedValue([
+	prepareSkillCatalog([
 		{ name: "settings", description: "Open settings menu" },
 		{ name: "skill:factory", description: "Bundled factory skill" },
 	]);
-	mocks.skills = [{ name: "loader-only", description: "From the loader" }];
-	mocks.getResourceSnapshot.mockResolvedValue({ diagnostics: { skills: [], prompts: [], themes: [] } });
 
-	const body = await (await handleChatCommandsGet(request())).json();
-
-	expect(body.commands.filter((command: { name: string }) => command.name.startsWith("skill:"))).toEqual([
+	expect(await listedSkillCommands()).toEqual([
 		{ name: "skill:factory", description: "Bundled factory skill", source: "skill", passThrough: true },
 	]);
 });
 it("uses loader skills when skill commands are on and the daemon returned none", async () => {
-	mocks.enableSkillCommands = true;
-	mocks.getSession.mockReturnValue({ sessionId: "session-a", projectId: "project-a" });
-	mocks.listDaemonCommands.mockResolvedValue([]);
-	mocks.skills = [{ name: "loader-only", description: "From the loader" }];
-	mocks.getResourceSnapshot.mockResolvedValue({ diagnostics: { skills: [], prompts: [], themes: [] } });
+	prepareSkillCatalog([]);
 
-	const body = await (await handleChatCommandsGet(request())).json();
-
-	expect(body.commands.filter((command: { name: string }) => command.name.startsWith("skill:"))).toEqual([
+	expect(await listedSkillCommands()).toEqual([
 		{ name: "skill:loader-only", description: "From the loader", source: "skill", passThrough: true },
 	]);
 });
