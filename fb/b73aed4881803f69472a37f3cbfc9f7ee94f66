@@ -1,0 +1,20 @@
+web/server/src/__tests__/chat-commands.test.ts
+  s_209f267cbeb99a::t_e0efe82be37d27 31-41
+  s_209f267cbeb99a::t_3feaf95f395479 96,101,106,108
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fbb73aed4881803f69472a37f3cbfc9f7ee94f66",
+  "prompts": {},
+  "sessions": {
+    "s_209f267cbeb99a": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4d745215-7e68-4f99-915a-6abf62bae3a8",
+        "model": "headless"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
