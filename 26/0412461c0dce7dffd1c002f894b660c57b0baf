@@ -1,0 +1,157 @@
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/catalog-serving.jsonl
+  s_209f267cbeb99a::t_9f845696565908 1
+web/server/src/__tests__/daemon-frames-rust-v0105.test.ts
+  s_209f267cbeb99a::t_c3a926c034067d 64
+  s_209f267cbeb99a::t_8e836367f7bcbc 6-7
+  s_209f267cbeb99a::t_a7e7bd1da23c50 83-88
+  s_209f267cbeb99a::t_c09e2ff6eb85c6 1-5,8-61,63,69-82,89-99
+  s_209f267cbeb99a::t_2b52af3e3687f6 62,65-68
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/abort-mid-tool.events.json
+  s_209f267cbeb99a::t_44e75b36425e1b 122,130,133-136,142,145-148,150,153,230,233-236,242,245-248,250,253
+  s_209f267cbeb99a::t_2197a31cd972f2 1-121,123-129,131-132,137-141,143-144,149,151-152,154-229,231-232,237-241,243-244,249,251-252,254-277
+.changeset/rust-pin-0-10-5.md
+  s_209f267cbeb99a::t_65066228a62a59 1-9
+  s_209f267cbeb99a::t_426124b71c6644 10
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/README.md
+  s_209f267cbeb99a::t_469a6447b47b8f 1-23,25-30
+  s_209f267cbeb99a::t_34ddf31a839cea 24
+web/server/src/__tests__/daemon-catalog-mcp.test.ts
+  s_209f267cbeb99a::t_7e79d2c09f2ec2 298
+  s_209f267cbeb99a::t_d7010e0a49049b 123-124
+  s_209f267cbeb99a::t_1390ac29eae464 100,105
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/daemon-hello.jsonl
+  s_209f267cbeb99a::t_9f845696565908 1
+web/app/src/components/chat/composer/tests/composer-triggers.test.tsx
+  s_209f267cbeb99a::t_f6f0193c0c2b3d 146-164,166,172-181
+  s_209f267cbeb99a::t_b460be3ceeb62e 77-94
+  s_209f267cbeb99a::t_5c40ce20567b14 165,167-171
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/catalog-serving.events.json
+  s_209f267cbeb99a::t_2197a31cd972f2 1
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/daemon-hello.events.json
+  s_209f267cbeb99a::t_2197a31cd972f2 1
+web/app/src/components/chat/model-selector-list.tsx
+  s_209f267cbeb99a::t_7f312a0beb5b84 6
+  s_209f267cbeb99a::t_8aa5e2d77e5a17 97-110
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/abort-mid-tool.jsonl
+  s_209f267cbeb99a::t_cd02139a8ddd3e 13-16
+  s_209f267cbeb99a::t_9f845696565908 1-11,17-20
+  s_209f267cbeb99a::t_9beca566044262 12
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/tool-execution-error.events.json
+  s_209f267cbeb99a::t_2197a31cd972f2 1-262
+web/protocol/src/chat-protocol.ts
+  s_209f267cbeb99a::t_2b6a9c7cfb3e20 261-272
+web/protocol/src/schemas/catalog.ts
+  s_209f267cbeb99a::t_c336d55f4cbd80 16-17
+web/app/src/lib/tools/tool-output-normalizer.ts
+  s_209f267cbeb99a::t_8c582690464b43 1
+  s_209f267cbeb99a::t_c778e1b9e70ab5 376-383,385-386,396-399
+web/app/src/hooks/chat/use-chat-workspace-data.test.ts
+  s_209f267cbeb99a::t_3a1a6198aea5ce 622-628
+  s_209f267cbeb99a::t_c3a926c034067d 629-633
+web/server/src/event-mapper.ts
+  s_209f267cbeb99a::t_5db9ba699dde24 948
+  s_209f267cbeb99a::t_544a0f2d050f05 722-724,731-737,739-742,748-751
+  s_209f267cbeb99a::t_8ce88ea9d0872f 63
+  s_209f267cbeb99a::t_efdd229951e13b 3-23
+  s_209f267cbeb99a::t_02a45edb9ec5c9 711,715
+  s_209f267cbeb99a::t_cffa8d8a757bd1 801-804
+  s_209f267cbeb99a::t_3249e5543e2d79 935
+  s_209f267cbeb99a::t_65d081ebfe0d41 821-831
+  s_209f267cbeb99a::t_a19eeb2e50cb17 738,743-746
+  s_209f267cbeb99a::t_e2467df27d726a 725-730,747
+  s_209f267cbeb99a::t_c3a926c034067d 713-714
+web/server/src/__tests__/chat-commands.test.ts
+  s_209f267cbeb99a::t_35bb10b4869556 8
+  s_209f267cbeb99a::t_28870ed699e833 9-10,17,19,25-29
+  s_209f267cbeb99a::t_c3a926c034067d 65-71
+  s_209f267cbeb99a::t_22baf3b155c918 56,62,79,83-111,114
+  s_209f267cbeb99a::t_98848afc7a8387 57-61,63-64,72-78,80-82,112-113,115-125
+web/server/src/__tests__/daemon-frame-sets.test.ts
+  s_209f267cbeb99a::t_2c6392c71d0c4e 99-102
+web/server/src/model-catalog.ts
+  s_209f267cbeb99a::t_386e981ec6e6c1 161
+web/server/src/handlers/chat-commands.ts
+  s_209f267cbeb99a::t_26ab4a948d3ebb 102,114-117,132-135
+  s_209f267cbeb99a::t_307af01e1a9c33 172-175
+  s_209f267cbeb99a::t_d493eb7c3abe04 110-113,118-129,136-141
+  s_209f267cbeb99a::t_424c0d555747bd 143-150
+docs/reference/adapter-contract.md
+  s_209f267cbeb99a::t_e01456ea5753a1 24-26,28-30
+  s_209f267cbeb99a::t_a6ab0a6ac6c945 27
+web/server/src/__tests__/daemon-frame-contract.test.ts
+  s_209f267cbeb99a::t_11d8182829f1e6 41
+  s_209f267cbeb99a::t_e0955fae049c8b 30
+  s_209f267cbeb99a::t_f4fa8c3a010061 153,155-156,158,160-161
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/tool-execution-error.script.json
+  s_209f267cbeb99a::t_9f845696565908 1-19
+web/protocol/src/__tests__/tool-abort.test.ts
+  s_209f267cbeb99a::t_5005d30d0f45a1 1-25
+PRIME_AGENT_RUNTIME.json
+  s_209f267cbeb99a::t_d7e3c33bf9b7c1 7-8,11-13,16-18,21-23,26-28
+web/server/src/daemon-protocol.ts
+  s_209f267cbeb99a::t_14de74ee6a89cf 580,585-587,589,607-611
+  s_209f267cbeb99a::t_21abe3c735b29a 7,10,12
+  s_209f267cbeb99a::t_5362f987c81e8a 327
+  s_209f267cbeb99a::t_4f321b88f7579d 812
+  s_209f267cbeb99a::t_67a0f0c3757955 348-362
+  s_209f267cbeb99a::t_d45b3a6397702f 377
+  s_209f267cbeb99a::t_07e9ea9aa9766f 425-426
+web/app/src/components/chat/composer/composer-triggers.tsx
+  s_209f267cbeb99a::t_c285a5653b55aa 68-75,77-78
+  s_209f267cbeb99a::t_c3a926c034067d 229-230
+  s_209f267cbeb99a::t_b76d6987f7458b 221,231
+  s_209f267cbeb99a::t_dcbaa25cb02f8e 156,169-170,173-175,177-178
+  s_209f267cbeb99a::t_9125f2fa214674 232
+  s_209f267cbeb99a::t_3d6563655e86cf 162-166
+  s_209f267cbeb99a::t_b8adbe5e199f71 218-220,222-228,234
+  s_209f267cbeb99a::t_6bd194c7ed77d0 80-88
+  s_209f267cbeb99a::t_79a943934fed78 171-172,176
+  s_209f267cbeb99a::t_0cd828569c6d8a 38-43,45-47
+  s_209f267cbeb99a::t_f18e0b97c3ed63 79
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/abort-mid-tool.script.json
+  s_209f267cbeb99a::t_9f845696565908 1-19
+web/app/src/lib/chat/chat-helpers.ts
+  s_209f267cbeb99a::t_5ec639dba26d6d 367
+  s_209f267cbeb99a::t_852ebb54b6ddfa 319
+web/app/src/components/chat/composer/input-bar.tsx
+  s_209f267cbeb99a::t_ec90c51864ddd8 113-116
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/tool-execution-error.jsonl
+  s_209f267cbeb99a::t_9f845696565908 1-19
+web/server/src/__tests__/event-mapper.test.ts
+  s_209f267cbeb99a::t_d5e950920cd752 417,420-431,434,449
+  s_209f267cbeb99a::t_2a7766451d0886 473-491
+  s_209f267cbeb99a::t_b481436addcc85 468
+  s_209f267cbeb99a::t_14c9591b7d3e7d 408-416,418-419,432-433,435-448,450-467,469-472,492-507
+web/server/src/transcript-hydrator.ts
+  s_209f267cbeb99a::t_45d77ecca0da7e 634
+  s_209f267cbeb99a::t_27d6fb7bf09647 488
+  s_209f267cbeb99a::t_986a777a97a258 476-481,483-487,489-490
+  s_209f267cbeb99a::t_b3ecaa1e3b4876 611
+  s_209f267cbeb99a::t_c8e931ea2baf13 3-10
+web/server/src/__tests__/fixtures/daemon-frames/v0.9.8/cancel-mid-tool.events.json
+  s_209f267cbeb99a::t_44e75b36425e1b 251,340
+web/app/src/lib/tools/tool-output-normalizer.test.ts
+  s_209f267cbeb99a::t_ddbc0137cbd0ac 341-359
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/tool-execution-error.commands.jsonl
+  s_209f267cbeb99a::t_9f845696565908 1-4
+web/server/src/__tests__/fixtures/daemon-frames/rust-v0.10.5/abort-mid-tool.commands.jsonl
+  s_209f267cbeb99a::t_9f845696565908 1-5
+web/app/src/components/chat/model-selector.tsx
+  s_209f267cbeb99a::t_08a5f765f11bdb 51-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "260412461c0dce7dffd1c002f894b660c57b0baf",
+  "prompts": {},
+  "sessions": {
+    "s_209f267cbeb99a": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4d745215-7e68-4f99-915a-6abf62bae3a8",
+        "model": "headless"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
