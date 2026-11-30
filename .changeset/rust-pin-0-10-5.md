@@ -1,8 +1,5 @@
 ---
 "@qredence/fleet": patch
-"@prime-agent/web-protocol": patch
-"@prime-agent/web-server": patch
-"@qredence/web": patch
 ---
 
 Fleet now installs Prime Agent 0.10.5. Sessions and the daemon protocol are unchanged (protocol 7, schema revision 30). The first launch downloads the new runtime once.
