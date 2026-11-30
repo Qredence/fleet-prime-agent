@@ -1,12 +1,13 @@
 import type { AgentMessage } from "@earendil-works/pi-agent-core";
 import type { AssistantMessage, ImageContent, UserMessage } from "@earendil-works/pi-ai";
-import type {
-	ChatImagePart,
-	ChatMessage,
-	ChatPayloadPart,
-	ChatToolCategory,
-	ChatToolPart,
-	FleetErrorEnvelope,
+import {
+	isAbortedToolSignal,
+	type ChatImagePart,
+	type ChatMessage,
+	type ChatPayloadPart,
+	type ChatToolCategory,
+	type ChatToolPart,
+	type FleetErrorEnvelope,
 } from "@prime-agent/web-protocol";
 
 /** Wire tool types: `ipython` → `IPython`, short tokens uppercased. */
@@ -472,9 +473,21 @@ function toolResultOutput(msg: Record<string, unknown>): Record<string, unknown>
  */
 export function isToolResultError(isError: unknown, result: unknown): boolean {
 	if (isError === true) return true;
-	if (!result || typeof result !== "object") return false;
+	return toolResultDetailsStatus(result) === "error";
+}
+
+/** `details.status` on a tool result, when the daemon sent one. */
+export function toolResultDetailsStatus(result: unknown): string | undefined {
+	if (!result || typeof result !== "object") return undefined;
 	const details = (result as { details?: unknown }).details;
-	return !!details && typeof details === "object" && (details as { status?: unknown }).status === "error";
+	if (!details || typeof details !== "object") return undefined;
+	const status = (details as { status?: unknown }).status;
+	return typeof status === "string" ? status : undefined;
+}
+
+function toolResultPartState(isError: boolean, result: unknown, errorText: string | undefined): ChatToolPart["state"] {
+	if (isAbortedToolSignal({ message: errorText, status: toolResultDetailsStatus(result) })) return "cancelled";
+	return isError ? "output-error" : "output-available";
 }
 
 /**
@@ -595,7 +608,7 @@ export function toChatMessagesFromAgentMessages(
 				if (!isChatToolPart(part)) continue;
 				const nextPart: ChatToolPart = {
 					...part,
-					state: isError ? "output-error" : "output-available",
+					state: toolResultPartState(isError, result, errorText),
 					output: toolResultOutput(result),
 					result: toolResultOutput(result),
 					...(durationMs !== undefined ? { durationMs } : {}),
@@ -618,7 +631,7 @@ export function toChatMessagesFromAgentMessages(
 					{
 						type: makeToolType(toolName),
 						...(toolCallId ? { toolCallId } : {}),
-						state: isError ? "output-error" : "output-available",
+						state: toolResultPartState(isError, result, errorText),
 						output: toolResultOutput(result),
 						result: toolResultOutput(result),
 						...(durationMs !== undefined ? { durationMs } : {}),

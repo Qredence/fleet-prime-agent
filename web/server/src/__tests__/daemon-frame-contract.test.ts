@@ -27,7 +27,7 @@ import {
 } from "./daemon-frame-replay";
 
 /** Sets whose mapper output is pinned. */
-const PINNED_SETS = ["v0.9.8", "rust-v0.10.1", "rust-v0.10.2"] as const;
+const PINNED_SETS = ["v0.9.8", "rust-v0.10.1", "rust-v0.10.2", "rust-v0.10.5"] as const;
 
 /**
  * Scenarios that legitimately map to no ChatStreamEvent: a lone hello, and the
@@ -38,6 +38,7 @@ const EXPECTED_EMPTY_OUTPUT: Readonly<Record<(typeof PINNED_SETS)[number], Reado
 	"v0.9.8": new Set(),
 	"rust-v0.10.1": new Set(["daemon-hello", "model-catalog-changed", "session-binding"]),
 	"rust-v0.10.2": new Set(),
+	"rust-v0.10.5": new Set(["daemon-hello", "catalog-serving"]),
 };
 
 const V098_SCENARIOS = [
@@ -149,15 +150,15 @@ describe("daemon-frames/v0.9.8 scenario coverage", () => {
 		expect(parts.at(-1)?.state).toBe("output-available");
 	});
 
-	it("cancel-mid-tool: the aborted cell ends as a tool error and the run settles", async () => {
+	it("cancel-mid-tool: the aborted cell ends as cancelled and the run settles", async () => {
 		const { events } = await replayDaemonFrameScenario(readDaemonFrameScenario(set, "cancel-mid-tool"));
-		expect(toolParts(events, "call_sleep_1").at(-1)?.state).toBe("output-error");
-		const errorIndex = events.findIndex(
+		expect(toolParts(events, "call_sleep_1").at(-1)?.state).toBe("cancelled");
+		const cancelledIndex = events.findIndex(
 			(event) =>
-				event.type === "tool" && event.part.toolCallId === "call_sleep_1" && event.part.state === "output-error",
+				event.type === "tool" && event.part.toolCallId === "call_sleep_1" && event.part.state === "cancelled",
 		);
-		expect(events.findIndex((event, index) => index > errorIndex && event.type === "done")).toBeGreaterThan(
-			errorIndex,
+		expect(events.findIndex((event, index) => index > cancelledIndex && event.type === "done")).toBeGreaterThan(
+			cancelledIndex,
 		);
 	});
 

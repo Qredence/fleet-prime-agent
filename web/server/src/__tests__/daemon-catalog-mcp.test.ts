@@ -97,10 +97,12 @@ describe("daemon model validation", () => {
 				thinkingLevelMap: { off: null, high: "high" },
 				maxTokensExplicit: true,
 				featured: false,
+				serving: "hosted",
 				headers: { "X-Fixture": "test" },
 				compat: { custom: { enabled: true } },
 			}),
 		).toBe(true);
+		expect(isDaemonModel({ ...model, serving: "gateway" })).toBe(true);
 	});
 
 	it.each(["input", "output", "cacheRead", "cacheWrite"])("validates the %s cost", (field) => {
@@ -118,6 +120,8 @@ describe("daemon model validation", () => {
 		{ thinkingLevelMap: { high: true } },
 		{ maxTokensExplicit: "true" },
 		{ featured: null },
+		{ serving: "prime-hosted" },
+		{ serving: null },
 		{ headers: [] },
 		{ headers: { "X-Fixture": 1 } },
 		{ compat: null },
@@ -291,6 +295,7 @@ describe("DaemonSocketClient catalog/resource/MCP wrappers", () => {
 			.map((ack) => daemon.received.find((envelope) => envelope.id === ack.command.commandId)?.command.type);
 		expect(acked).toEqual(["set_mcp_static_token", "remove_mcp_connection"]);
 		expect(READ_ONLY_DAEMON_COMMANDS.has("get_mcp_connections")).toBe(true);
+		expect(READ_ONLY_DAEMON_COMMANDS.has("get_session_messages")).toBe(true);
 	});
 
 	it.each(errors)("surfaces the captured $label refusal as a DaemonCommandError", async ({ command, response }) => {

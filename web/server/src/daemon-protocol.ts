@@ -4,11 +4,12 @@
  * Prime Agent v0.10.x ships the daemon as a native Rust binary whose npm
  * package exports no library types, so the frames and commands Fleet relies on
  * are declared here instead of being imported from `prime-agent`. The shapes
- * are shared by the TypeScript v0.9.8 daemon and the Rust v0.10.1 daemon;
+ * are shared by the TypeScript v0.9.8 daemon and the Rust v0.10.x daemon;
  * Rust-only additions are optional so a v0.9.8 daemon still type-checks.
  *
- * Sources: PA@v0.10.1 (8aac8692) `crates/pa-types/src/daemon/{mod,command,outbound}.rs`
+ * Sources: PA@v0.10.5 (30cc9973) `crates/pa-types/src/daemon/{mod,command,outbound}.rs`
  * and PA@v0.9.8 (7d442aaf) `packages/coding-agent/src/modes/daemon/daemon-protocol.ts`.
+ * Protocol 7 / schema revision 30 (`daemon/mod.rs:13-17`) is unchanged from v0.10.1.
  */
 
 export const DAEMON_PROTOCOL_NAME = "prime-agent.daemon";
@@ -323,7 +324,7 @@ type DaemonAckResultCommand = { type: "ack_result"; commandId: string };
  * supervisor's "malformed <type> command" refusal, an unknown one is
  * "Unknown active session: <id>"), and the worker answers "Session is still
  * initializing" until the session is created.
- * PA@v0.10.1 `crates/pa-types/src/daemon/command.rs:696-752`.
+ * PA@v0.10.5 `crates/pa-types/src/daemon/command.rs:668-684,713-770`.
  */
 type DaemonGetModelCatalogCommand = { type: "get_model_catalog"; activeSessionId: string };
 type DaemonGetAvailableModelsCommand = { type: "get_available_models"; activeSessionId: string };
@@ -344,6 +345,21 @@ type DaemonRemoveMcpConnectionCommand = {
 	server: string;
 };
 
+/**
+ * Rust only: one slice of the session's display transcript. Fleet does not
+ * call it; the shape is declared so the command list stays complete.
+ * PA@v0.10.5 `crates/pa-types/src/daemon/command.rs:668-684`.
+ */
+type DaemonGetSessionMessagesCommand = {
+	type: "get_session_messages";
+	activeSessionId: string;
+	start: number;
+	limit: number;
+	roles: string[];
+	/** Present when the supervisor reads a session file no worker holds. */
+	sessionFile?: string;
+};
+
 export type DaemonCommandBody =
 	| DaemonCreateCommand
 	| DaemonListCommand
@@ -358,6 +374,7 @@ export type DaemonCommandBody =
 	| DaemonGetMcpConnectionsCommand
 	| DaemonSetMcpStaticTokenCommand
 	| DaemonRemoveMcpConnectionCommand
+	| DaemonGetSessionMessagesCommand
 	| { type: string; [key: string]: unknown };
 
 export type DaemonCommandEnvelope = {
@@ -405,6 +422,8 @@ export const READ_ONLY_DAEMON_COMMANDS: ReadonlySet<string> = new Set([
 	"get_tool_definition",
 	// Rust only: the `/mcp` view read. Not in the TS list (v0.9.8 has no such command).
 	"get_mcp_connections",
+	// Rust only: a display-transcript slice. Fleet does not send it.
+	"get_session_messages",
 ]);
 
 export function createDaemonCommandEnvelope(
@@ -558,13 +577,16 @@ export function describeDaemonIncompatibility(hello: DaemonHelloFrame): string |
 // `?:` marks one it omits when unset.
 // ---------------------------------------------------------------------------
 
-/** $/million tokens. PA@v0.10.1 `crates/pa-types/src/ai/mod.rs:656-664`. */
+/** $/million tokens. PA@v0.10.5 `crates/pa-types/src/ai/mod.rs:656-664`. */
 type DaemonModelCost = { input: number; output: number; cacheRead: number; cacheWrite: number };
 
 type DaemonModelInput = "text" | "image";
 
+/** Prime Inference serving class. Absent for every other provider. PA@v0.10.5 `ai/mod.rs:673-682`. */
+type DaemonModelServing = "hosted" | "gateway";
+
 /**
- * One model descriptor, `pa_types::ai::Model` (`crates/pa-types/src/ai/mod.rs:692-725`).
+ * One model descriptor, `pa_types::ai::Model` (`crates/pa-types/src/ai/mod.rs:705-741`).
  * `thinkingLevelMap` maps a thinking level to the provider value (`null` = unsupported).
  */
 export type DaemonModel = {
@@ -582,6 +604,11 @@ export type DaemonModel = {
 	/** Present (and `true`) only when `maxTokens` came from models.json. */
 	maxTokensExplicit?: boolean;
 	featured?: boolean;
+	/**
+	 * Prime Inference serving class: `hosted` on Prime's clusters, `gateway`
+	 * through the Prime gateway. Omitted for every other provider.
+	 */
+	serving?: DaemonModelServing;
 	headers?: Record<string, string>;
 	compat?: Record<string, unknown>;
 };
@@ -782,6 +809,7 @@ export function isDaemonModel(value: unknown): value is DaemonModel {
 				Object.values(value.thinkingLevelMap).every((level) => isNullable(level, isString)))) &&
 		(value.maxTokensExplicit === undefined || isBoolean(value.maxTokensExplicit)) &&
 		(value.featured === undefined || isBoolean(value.featured)) &&
+		(value.serving === undefined || value.serving === "hosted" || value.serving === "gateway") &&
 		(value.headers === undefined || (isRecord(value.headers) && Object.values(value.headers).every(isString))) &&
 		(value.compat === undefined || isRecord(value.compat))
 	);

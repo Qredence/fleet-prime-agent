@@ -158,6 +158,7 @@ function toChatModelInfo(model: DaemonModel, available: boolean): ChatModelInfo 
 		available,
 		thinkingLevels,
 		defaultThinkingLevel: thinkingLevels.includes(fallback) ? fallback : (thinkingLevels[0] ?? "off"),
+		...(model.serving ? { serving: model.serving } : {}),
 	};
 }
 

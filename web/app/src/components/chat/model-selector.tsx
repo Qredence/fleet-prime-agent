@@ -48,6 +48,8 @@ export type ModelSelectorModel = {
 	icon?: ReactNode;
 	disabled?: boolean;
 	reasoning?: boolean;
+	/** Prime Inference serving class, when the catalog labeled the route. */
+	serving?: "hosted" | "gateway";
 	efforts?: readonly ModelSelectorEffort[];
 	keywords?: readonly string[];
 };

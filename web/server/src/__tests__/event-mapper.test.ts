@@ -405,6 +405,106 @@ describe("event-mapper", () => {
 		expect(done.message.parts).toEqual([{ type: "error", title, message: "The assistant did not finish." }]);
 	});
 
+	it("marks in-flight tools cancelled on an aborted agent_end and keeps a single abort notice", () => {
+		const state = createEventMapperState();
+		mapAgentSessionEvent(state, { type: "agent_start" } as AgentSessionEvent);
+		mapAgentSessionEvent(state, {
+			type: "tool_execution_start",
+			toolCallId: "still-running",
+			toolName: "bash",
+			args: { command: "sleep 30" },
+		} as AgentSessionEvent);
+		const abortedFrames = mapAgentSessionEvent(state, {
+			type: "tool_execution_end",
+			toolCallId: "aborted-call",
+			toolName: "bash",
+			isError: true,
+			result: {
+				content: [{ type: "text", text: "Tool execution aborted" }],
+				details: { status: "aborted", durationMs: 1200 },
+			},
+		} as AgentSessionEvent);
+		const abortedLive = abortedFrames.find((frame) => frame.type === "tool");
+		expect(abortedLive?.type === "tool" ? abortedLive.part.state : undefined).toBe("cancelled");
+		mapAgentSessionEvent(state, {
+			type: "tool_execution_end",
+			toolCallId: "legacy-abort",
+			toolName: "bash",
+			isError: true,
+			result: { content: [{ type: "text", text: "Request was aborted" }], details: {} },
+		} as AgentSessionEvent);
+		mapAgentSessionEvent(state, {
+			type: "tool_execution_end",
+			toolCallId: "real-failure",
+			toolName: "bash",
+			isError: true,
+			result: { content: [{ type: "text", text: "cat: missing.txt: No such file or directory" }] },
+		} as AgentSessionEvent);
+		const assistant = mkAssistant({
+			stopReason: "aborted",
+			errorMessage: "Request was aborted",
+			content: [
+				{ type: "toolCall", id: "still-running", name: "bash", arguments: { command: "sleep 30" } },
+				{ type: "toolCall", id: "aborted-call", name: "bash", arguments: { command: "sleep 5" } },
+				{ type: "toolCall", id: "legacy-abort", name: "bash", arguments: { command: "sleep 1" } },
+				{ type: "toolCall", id: "real-failure", name: "bash", arguments: { command: "cat missing.txt" } },
+			] as AssistantMessage["content"],
+		});
+
+		const frames = mapAgentSessionEvent(state, {
+			type: "agent_end",
+			aborted: true,
+			messages: [assistant],
+		} as unknown as AgentSessionEvent);
+		const done = frames.find((frame) => frame.type === "done") as Extract<ChatStreamEvent, { type: "done" }>;
+		const byId = new Map(
+			done.message.parts.flatMap((part) =>
+				"toolCallId" in part && part.toolCallId ? [[part.toolCallId, part] as const] : [],
+			),
+		);
+
+		expect(byId.get("still-running")?.state).toBe("cancelled");
+		expect(byId.get("aborted-call")?.state).toBe("cancelled");
+		expect(byId.get("legacy-abort")?.state).toBe("cancelled");
+		expect(byId.get("real-failure")?.state).toBe("output-error");
+		expect(done.message.parts.filter((part) => part.type === "error")).toEqual([
+			{ type: "error", title: "Operation aborted", message: "Request was aborted" },
+		]);
+
+		const hydrated = toChatMessagesFromAgentMessages(
+			[
+				assistant as unknown as AgentMessage,
+				{
+					role: "toolResult",
+					toolCallId: "aborted-call",
+					toolName: "bash",
+					content: [{ type: "text", text: "Tool execution aborted" }],
+					details: { status: "aborted", durationMs: 1200 },
+					isError: true,
+				} as unknown as AgentMessage,
+			],
+			"session-abort",
+		);
+		const hydratedTool = hydrated
+			.flatMap((message) => message.parts)
+			.find((part) => "toolCallId" in part && part.toolCallId === "aborted-call");
+		expect(hydratedTool && "state" in hydratedTool ? hydratedTool.state : undefined).toBe("cancelled");
+	});
+
+	it("adds one abort notice when an aborted run has none", () => {
+		const state = createEventMapperState();
+		mapAgentSessionEvent(state, { type: "agent_start" } as AgentSessionEvent);
+		const frames = mapAgentSessionEvent(state, {
+			type: "agent_end",
+			aborted: true,
+			messages: [mkAssistant({ content: [{ type: "text", text: "partial" }] as AssistantMessage["content"] })],
+		} as unknown as AgentSessionEvent);
+		const done = frames.find((frame) => frame.type === "done") as Extract<ChatStreamEvent, { type: "done" }>;
+		expect(done.message.parts.filter((part) => part.type === "error")).toEqual([
+			{ type: "error", title: "Operation aborted", message: "Request was aborted" },
+		]);
+	});
+
 	it("translates tool_execution_start into a tool part with PascalCase tool type", () => {
 		const state = createEventMapperState();
 		mapAgentSessionEvent(state, { type: "agent_start" } as AgentSessionEvent);

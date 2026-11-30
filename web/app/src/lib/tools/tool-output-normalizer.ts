@@ -1,3 +1,4 @@
+import { isAbortedToolSignal } from "@prime-agent/web-protocol";
 import type { AgentCodeLanguage } from "@/lib/shiki-highlight";
 import type { CitationItem } from "@/components/tools/citations";
 import type { FileDiffLine } from "@/components/tools/file-diff";
@@ -372,9 +373,17 @@ function toolName(part: ToolRecord): string {
 	return type.startsWith("tool-") ? type.slice(5) : type;
 }
 
+function toolRecordStatus(value: unknown): string | undefined {
+	if (!value || typeof value !== "object") return undefined;
+	const details = (value as { details?: unknown }).details;
+	if (!details || typeof details !== "object") return undefined;
+	const status = (details as { status?: unknown }).status;
+	return typeof status === "string" ? status : undefined;
+}
+
 /**
- * Prime Agent reports a tool the user stopped as an error whose message is
- * "Request was aborted". Treat that as a cancellation, not a failure.
+ * A tool the user stopped. The shared signal covers `details.status` `"aborted"`,
+ * "Tool execution aborted", and the older "Request was aborted" text.
  */
 export function isAbortedToolPart(part: Record<string, unknown>): boolean {
 	const error = part.error;
@@ -384,7 +393,10 @@ export function isAbortedToolPart(part: Record<string, unknown>): boolean {
 			: typeof error === "object" && error !== null && typeof (error as { message?: unknown }).message === "string"
 				? (error as { message: string }).message
 				: undefined;
-	return message !== undefined && /^request was aborted\b/i.test(message.trim());
+	return isAbortedToolSignal({
+		message,
+		status: toolRecordStatus(part.output) ?? toolRecordStatus(part.result),
+	});
 }
 
 function resultStatus(part: ToolRecord, chatStatus?: string): ToolResultStatus {

@@ -338,6 +338,25 @@ describe("aborted tools", () => {
 		expect(normalized?.status).toBe("cancelled");
 	});
 
+	it("labels a v0.10.5 aborted tool from its status and its tool text", () => {
+		expect(
+			normalizeToolPart({
+				type: "tool-Bash",
+				toolCallId: "call-3",
+				state: "output-error",
+				output: { details: { status: "aborted", durationMs: 40 } },
+			})?.status,
+		).toBe("cancelled");
+		expect(
+			normalizeToolPart({
+				type: "tool-Bash",
+				toolCallId: "call-4",
+				state: "output-error",
+				error: { code: "unknown", message: "Tool execution aborted" },
+			})?.status,
+		).toBe("cancelled");
+	});
+
 	it("keeps real tool errors as failures", () => {
 		const normalized = normalizeToolPart({
 			type: "tool-Bash",
