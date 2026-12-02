@@ -1,0 +1,51 @@
+web/app/src/components/openui/data.tsx
+  s_d2eb605adbdf36::t_eecc9a14138bba 209-213
+  s_d2eb605adbdf36::t_b7fab12450a8c7 9
+  s_d2eb605adbdf36::t_8489c4fdfc15c5 186-208,214-232
+web/app/src/components/ui/button.tsx
+  s_d2eb605adbdf36::t_d3c394c29c25ae 19
+  s_d2eb605adbdf36::t_a0380eb3695db9 54-55
+web/app/src/components/ui/tests/dialog.test.tsx
+  s_d2eb605adbdf36::t_539a7a55688f39 19-20
+web/app/src/components/ui/dialog.tsx
+  s_d2eb605adbdf36::t_c359352a8f861e 31-33
+  s_d2eb605adbdf36::t_0b6bdd5f8093a5 226
+  s_d2eb605adbdf36::t_24a3d24bec9487 161-162,164,170,179,182-184,188-189,193-194,205-206,209
+  s_d2eb605adbdf36::t_eecc9a14138bba 207-208
+web/app/src/components/openui/openui-library.tsx
+  s_d2eb605adbdf36::t_bb82c34d9adf9a 64
+  s_d2eb605adbdf36::t_e00e7fdc5ba5fc 513-520
+web/app/src/components/ui/select.tsx
+  s_d2eb605adbdf36::t_eecc9a14138bba 266
+  s_d2eb605adbdf36::t_f236180233b683 24
+web/app/src/styles/globals.css
+  s_d2eb605adbdf36::t_6ac652b5ae2afa 372-374,376-379
+  s_d2eb605adbdf36::t_74fec2300841a8 368-371,375
+.changeset/web-guidance-code-cuts.md
+  s_d2eb605adbdf36::t_70720e0aa8ce5b 1-5
+web/app/src/lib/fluid/type-scale.ts
+  s_d2eb605adbdf36::t_371fb2efa99652 8-10
+web/app/src/components/ui/table.tsx
+  s_d2eb605adbdf36::t_4590ea5ac0e821 164-193,195-220,224-231
+  s_d2eb605adbdf36::t_333b594bd0e2a8 236
+  s_d2eb605adbdf36::t_5dcfa48604ab34 221-223
+web/app/src/components/ui/badge.tsx
+  s_d2eb605adbdf36::t_200ea338944f41 6
+  s_d2eb605adbdf36::t_694c7a6b3eb4d6 20-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5d5f8bf60edee9eed6891a6d85a43d111ecb54c9",
+  "prompts": {},
+  "sessions": {
+    "s_d2eb605adbdf36": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4175726d-2a49-4b6a-aa2a-350b77832273",
+        "model": "headless"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
