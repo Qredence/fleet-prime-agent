@@ -16,7 +16,7 @@ import {
 import type { IconComponent } from "@/lib/fluid/icon-context";
 import { omit } from "@/lib/fluid/omit";
 import { useShape } from "@/lib/fluid/shape-context";
-import { useSizeVariant } from "@/lib/fluid/size-context";
+import { typeClass, useSizeVariant } from "@/lib/fluid/size-context";
 import { FOCUS_RING } from "@/lib/fluid/surface-classes";
 import { cn } from "@/lib/utils";
 
@@ -51,10 +51,8 @@ const buttonVariants = cva(
 			// The two-step size ladder shared by every control:
 			// default = 36px control height, compact = 28px for dense surfaces.
 			size: {
-				default:
-					"h-9 px-4 text-[length:var(--fs-body,0.8125rem)] leading-[var(--lh-body,1.5385)] gap-1.5 [&_svg:not([class*='size-'])]:size-4",
-				compact:
-					"h-7 px-3 text-[length:var(--fs-body-compact,0.75rem)] leading-[var(--lh-body-compact,1.5)] gap-1 [&_svg:not([class*='size-'])]:size-3.5",
+				default: `h-9 px-4 ${typeClass("body")} gap-1.5 [&_svg:not([class*='size-'])]:size-4`,
+				compact: `h-7 px-3 ${typeClass("body", "compact")} gap-1 [&_svg:not([class*='size-'])]:size-3.5`,
 				icon: "h-9 w-9 p-0 [&_svg:not([class*='size-'])]:size-4 [&_svg]:h-4 [&_svg]:w-4",
 				"icon-compact": "h-7 w-7 p-0 [&_svg:not([class*='size-'])]:size-3.5 [&_svg]:h-3.5 [&_svg]:w-3.5",
 			},

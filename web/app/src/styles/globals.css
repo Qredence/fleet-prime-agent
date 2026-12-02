@@ -365,6 +365,18 @@
 	}
 }
 
+/* Dialog enter starts here; exit uses Base UI's data-ending-style. The reduced-motion rule below zeroes the duration. */
+@starting-style {
+	[data-slot="dialog-overlay"],
+	[data-slot="dialog-content"] {
+		opacity: 0;
+	}
+
+	[data-slot="dialog-content"] {
+		scale: 0.97;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

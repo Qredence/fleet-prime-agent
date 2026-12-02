@@ -150,7 +150,6 @@ const TableCell = forwardRef<HTMLTableCellElement, TdHTMLAttributes<HTMLTableCel
 );
 TableCell.displayName = "TableCell";
 
-/** Named horizontal scrollport for a data table. `@container/table` drives the stacked layout. */
 const tableScrollRegionClass =
 	"@container/table max-h-[min(70dvh,32rem)] w-full overflow-auto rounded-lg border outline-none focus-visible:ring-2 focus-visible:ring-ring";
 const tableStickyHeadClass = "sticky top-0 z-10 bg-muted";
@@ -162,27 +161,76 @@ const tableStackCellClass = "@max-md/table:block";
 const tableStackLabelClass =
 	"hidden text-xs font-medium text-muted-foreground @max-md/table:mb-0.5 @max-md/table:block";
 
-function TableScrollRegion({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+interface StackedTableColumn {
+	id: string;
+	label: string;
+	header: ReactNode;
+	headerClassName?: string;
+}
+
+interface StackedTableCell {
+	id: string;
+	className?: string;
+	children: ReactNode;
+}
+
+interface StackedTableRow {
+	id: string;
+	cells: readonly StackedTableCell[];
+}
+
+/** Scrollable table that keeps its header and stacks labeled cells in a narrow container. */
+function StackedTable({
+	label,
+	columns,
+	rows,
+	empty = "No data",
+}: {
+	label: string;
+	columns: readonly StackedTableColumn[];
+	rows: readonly StackedTableRow[];
+	empty?: ReactNode;
+}) {
 	return (
-		<div role="region" tabIndex={0} aria-label={label} className={cn(tableScrollRegionClass, className)}>
-			{children}
+		<div role="region" tabIndex={0} aria-label={label} className={tableScrollRegionClass}>
+			<Table className={tableStackClass}>
+				<TableHeader className={tableStackHeaderClass}>
+					<TableRow>
+						{columns.map((column) => (
+							<TableHead key={column.id} className={cn(tableStickyHeadClass, column.headerClassName)}>
+								{column.header}
+							</TableHead>
+						))}
+					</TableRow>
+				</TableHeader>
+				<TableBody className={tableStackBodyClass}>
+					{rows.length === 0 ? (
+						<TableRow className={tableStackRowClass}>
+							<TableCell
+								colSpan={Math.max(columns.length, 1)}
+								className={cn(tableStackCellClass, "text-center text-muted-foreground")}
+							>
+								{empty}
+							</TableCell>
+						</TableRow>
+					) : (
+						rows.map((row) => (
+							<TableRow key={row.id} className={tableStackRowClass}>
+								{row.cells.map((cell, index) => (
+									<TableCell key={cell.id} className={cn(tableStackCellClass, cell.className)}>
+										{columns[index]?.label ? (
+											<span className={tableStackLabelClass}>{columns[index].label}</span>
+										) : null}
+										{cell.children}
+									</TableCell>
+								))}
+							</TableRow>
+						))
+					)}
+				</TableBody>
+			</Table>
 		</div>
 	);
 }
 
-export {
-	Table,
-	TableBody,
-	TableCell,
-	TableHead,
-	TableHeader,
-	TableRow,
-	TableScrollRegion,
-	tableStackBodyClass,
-	tableStackCellClass,
-	tableStackClass,
-	tableStackHeaderClass,
-	tableStackLabelClass,
-	tableStackRowClass,
-	tableStickyHeadClass,
-};
+export { StackedTable };

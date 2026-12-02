@@ -3,7 +3,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { forwardRef, type HTMLAttributes } from "react";
 import { useShape } from "@/lib/fluid/shape-context";
-import { useSizeVariant } from "@/lib/fluid/size-context";
+import { typeClass, useSizeVariant } from "@/lib/fluid/size-context";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva("inline-flex min-w-0 max-w-full items-center whitespace-nowrap", {
@@ -17,9 +17,8 @@ const badgeVariants = cva("inline-flex min-w-0 max-w-full items-center whitespac
 			destructive: "border border-destructive/30 bg-destructive/10 text-destructive",
 		},
 		size: {
-			default: "h-6 px-2.5 text-[length:var(--fs-caption,0.75rem)] leading-[var(--lh-caption,1.3333)] gap-1.5",
-			compact:
-				"h-5 px-2 text-[length:var(--fs-caption-compact,0.6875rem)] leading-[var(--lh-caption-compact,1.2727)] gap-1",
+			default: `h-6 px-2.5 ${typeClass("caption")} gap-1.5`,
+			compact: `h-5 px-2 ${typeClass("caption", "compact")} gap-1`,
 		},
 	},
 	defaultVariants: {
