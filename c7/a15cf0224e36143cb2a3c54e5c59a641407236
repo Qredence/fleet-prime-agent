@@ -1,0 +1,142 @@
+web/app/src/lib/layout/canvas-utils.test.ts
+  s_d2eb605adbdf36::t_25e4a5896c329a 49-50
+  s_d2eb605adbdf36::t_8e4d54647afcd0 46-47,53-55,57-60,62-66
+  s_d2eb605adbdf36::t_95549fdc8cf273 4-9
+  s_d2eb605adbdf36::t_e0d1cd60571248 48,51-52,56,61
+web/app/src/components/ui/slider.tsx
+  s_d2eb605adbdf36::t_cbeef0885ea412 5
+  s_d2eb605adbdf36::t_670b93e958d2d3 97
+  s_d2eb605adbdf36::t_e5d9e750f6d658 70
+web/app/src/components/chat/composer/input-bar.tsx
+  s_d2eb605adbdf36::t_dfa7d808f5617d 24
+  s_d2eb605adbdf36::t_205901f5a71801 227
+web/app/src/components/chat/composer/message-queue.tsx
+  s_d2eb605adbdf36::t_695281ad05a119 7
+  s_d2eb605adbdf36::t_3daf03180282bf 118-122
+web/app/src/routes/__root.tsx
+  s_d2eb605adbdf36::t_021ed1823806c4 11
+  s_d2eb605adbdf36::t_bd7cd4641c606d 132
+  s_d2eb605adbdf36::t_21efe8205b415f 26-30
+  s_d2eb605adbdf36::t_40aed0d5873da3 31-33
+  s_d2eb605adbdf36::t_20c422fd20cbf4 130
+web/app/src/components/sessions/session-sidebar/resource-tree.tsx
+  s_d2eb605adbdf36::t_06eccb9b38683b 185
+  s_d2eb605adbdf36::t_a6d3fc8a7eb3ba 19
+web/app/src/lib/layout/canvas-utils.ts
+  s_d2eb605adbdf36::t_863977c671a48a 62-70
+  s_d2eb605adbdf36::t_174ff85905013e 11
+web/app/src/components/ui/badge.tsx
+  s_d2eb605adbdf36::t_83185e2028ea10 20
+  s_d2eb605adbdf36::t_067c70cfb624e5 22
+web/app/src/components/tools/session-agent-plan.tsx
+  s_d2eb605adbdf36::t_32ef124c550b02 21
+  s_d2eb605adbdf36::t_a0035472233dc3 398-402
+web/app/src/components/ui/tests/collapsible.test.tsx
+  s_d2eb605adbdf36::t_c963730de1c9ce 2-6,8-13,17-18
+  s_d2eb605adbdf36::t_5c3c586dd34291 1,7,14-16
+web/app/src/components/ui/dialog.tsx
+  s_d2eb605adbdf36::t_1fc6e8b1bb5cfd 4
+  s_d2eb605adbdf36::t_b7e9b0f2e37930 148-150
+  s_d2eb605adbdf36::t_890aef75be467d 221-222
+  s_d2eb605adbdf36::t_7ef5eb5a43063b 32
+  s_d2eb605adbdf36::t_223a42313d1a0d 233-237,240,244
+  s_d2eb605adbdf36::t_22a90af7b87cf8 183,185
+  s_d2eb605adbdf36::t_456471e6238480 27
+web/app/src/components/sessions/session-sidebar/tests/action-dialogs.test.tsx
+  s_d2eb605adbdf36::t_1dc17335669bb1 28-43
+web/app/src/components/layout/chat-workspace-shell.tsx
+  s_d2eb605adbdf36::t_b00f48a555051a 286
+  s_d2eb605adbdf36::t_39f10be9c52499 276
+  s_d2eb605adbdf36::t_08a3acc8f9a113 236-242
+web/app/src/components/ui/table.tsx
+  s_d2eb605adbdf36::t_6bfe333861e30e 153-161,164,166-188
+  s_d2eb605adbdf36::t_3daf03180282bf 162-163,165
+web/app/src/lib/fluid/type-scale.ts
+  s_d2eb605adbdf36::t_6ebb91c2a31d10 8
+  s_d2eb605adbdf36::t_3b625752fbd8b4 51,56,60-65,68-73
+web/app/src/components/openui/tests/openui-catalog.test.tsx
+  s_d2eb605adbdf36::t_8049af6ae280c1 19-20,26
+.changeset/web-guidance-behavior.md
+  s_d2eb605adbdf36::t_10ee525d1ab895 1-5
+web/app/src/components/sessions/session-sidebar/action-dialogs.tsx
+  s_d2eb605adbdf36::t_23740b582c7fb9 14
+  s_d2eb605adbdf36::t_f9b25e6ae5f505 52,97
+web/app/src/components/ui/button.tsx
+  s_d2eb605adbdf36::t_115b3d7dd56585 55,57
+web/app/src/components/ui/checkbox.tsx
+  s_d2eb605adbdf36::t_e5bbbc151c88e0 69
+web/app/src/components/openui/data.tsx
+  s_d2eb605adbdf36::t_81b702fe89d698 239
+  s_d2eb605adbdf36::t_e0eede3c28431a 246,253,258
+  s_d2eb605adbdf36::t_4548d142dff47d 268
+  s_d2eb605adbdf36::t_2493d9ea4a9625 201-203,209
+  s_d2eb605adbdf36::t_0ffb3baf1877bf 9-24
+  s_d2eb605adbdf36::t_97e8abea88b8c5 234,236
+web/app/src/components/openui/openui-library.tsx
+  s_d2eb605adbdf36::t_1961056bf2fb0a 528-530,533-535,539,541,543,547-548,554
+  s_d2eb605adbdf36::t_3daf03180282bf 544-546
+  s_d2eb605adbdf36::t_6f12510b43ec3f 64-79
+web/app/src/components/dashboards/dashboard-board.tsx
+  s_d2eb605adbdf36::t_007de94b7114a2 17
+  s_d2eb605adbdf36::t_f1701966b2f709 8
+web/app/src/lib/keyboard/ime-enter.test.ts
+  s_d2eb605adbdf36::t_6167bf5c563a31 1-13
+web/app/src/components/chat/composer/prompt-input.tsx
+  s_d2eb605adbdf36::t_3daf03180282bf 161
+  s_d2eb605adbdf36::t_6d85df31ac0328 18
+web/app/src/components/settings/providers/provider-credentials-editor.tsx
+  s_d2eb605adbdf36::t_c3ceeb09cc8753 6
+  s_d2eb605adbdf36::t_3b7369823089a0 187
+web/app/src/components/ui/tests/dialog.test.tsx
+  s_d2eb605adbdf36::t_d84034bbfac98e 18
+web/app/src/components/ui/collapsible.tsx
+  s_d2eb605adbdf36::t_3daf03180282bf 12
+  s_d2eb605adbdf36::t_6dd40d0a6aa390 11
+web/app/src/lib/keyboard/ime-enter.ts
+  s_d2eb605adbdf36::t_672411b1549d06 1-15
+web/app/src/components/settings/lists.tsx
+  s_d2eb605adbdf36::t_c49068dd81ec27 9
+  s_d2eb605adbdf36::t_99dd67727aa322 128
+web/app/src/components/chat/composer/tests/input-bar.test.tsx
+  s_d2eb605adbdf36::t_707d4a7a727173 268
+web/app/src/styles/globals.css
+  s_d2eb605adbdf36::t_6576080ef95d9d 224-248
+  s_d2eb605adbdf36::t_ea41260001a3d4 455,494
+  s_d2eb605adbdf36::t_30eadd89f5772d 133
+  s_d2eb605adbdf36::t_cee2b58660466c 265
+web/app/src/components/layout/tests/chat-workspace-shell.test.tsx
+  s_d2eb605adbdf36::t_5e30c6c1ced7d4 229-230
+  s_d2eb605adbdf36::t_707257b664629d 228
+web/app/src/components/ui/switch.tsx
+  s_d2eb605adbdf36::t_2334411012fad9 208,212
+  s_d2eb605adbdf36::t_ce48d4224725a7 49
+  s_d2eb605adbdf36::t_c3178b1c5cf927 70
+  s_d2eb605adbdf36::t_ebd45f1eb272ad 83
+  s_d2eb605adbdf36::t_e9d5e958ce1241 242
+  s_d2eb605adbdf36::t_40605211935b17 299
+  s_d2eb605adbdf36::t_d66327ba6049a9 4
+  s_d2eb605adbdf36::t_c7811f7a7e056e 124,126
+  s_d2eb605adbdf36::t_a04023df8566c4 190,199
+web/app/src/components/ui/select.tsx
+  s_d2eb605adbdf36::t_6b2d1fa01b9099 266
+web/app/src/styles/typeset.css
+  s_d2eb605adbdf36::t_c3286b0cddda0e 422
+  s_d2eb605adbdf36::t_cb5975da501a26 36-45
+  s_d2eb605adbdf36::t_0a8e8ed5bf444f 7-16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c7a15cf0224e36143cb2a3c54e5c59a641407236",
+  "prompts": {},
+  "sessions": {
+    "s_d2eb605adbdf36": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4175726d-2a49-4b6a-aa2a-350b77832273",
+        "model": "headless"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
