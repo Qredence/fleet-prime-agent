@@ -4,16 +4,16 @@
 
 @layer components {
 	:where(.typeset) {
-		--typeset-display: var(--fs-display, 28px);
-		--typeset-display-leading: var(--lh-display, 34px);
-		--typeset-title: var(--fs-title, 16px);
-		--typeset-title-leading: var(--lh-title, 22px);
-		--typeset-subtitle: var(--fs-subtitle, 14px);
-		--typeset-subtitle-leading: var(--lh-subtitle, 20px);
-		--typeset-body: var(--fs-body, 13px);
-		--typeset-body-leading: var(--lh-body, 20px);
-		--typeset-caption: var(--fs-caption, 12px);
-		--typeset-caption-leading: var(--lh-caption, 16px);
+		--typeset-display: var(--fs-display, 1.75rem);
+		--typeset-display-leading: var(--lh-display, 1.2143);
+		--typeset-title: var(--fs-title, 1rem);
+		--typeset-title-leading: var(--lh-title, 1.375);
+		--typeset-subtitle: var(--fs-subtitle, 0.875rem);
+		--typeset-subtitle-leading: var(--lh-subtitle, 1.4286);
+		--typeset-body: var(--fs-body, 0.8125rem);
+		--typeset-body-leading: var(--lh-body, 1.5385);
+		--typeset-caption: var(--fs-caption, 0.75rem);
+		--typeset-caption-leading: var(--lh-caption, 1.3333);
 		--typeset-space-block: 12px;
 		--typeset-space-heading: 8px;
 		--typeset-space-section: 24px;
@@ -33,16 +33,16 @@
 		white-space: normal;
 	}
 	:where(.typeset.typeset-compact) {
-		--typeset-display: var(--fs-display-compact, 24px);
-		--typeset-display-leading: var(--lh-display-compact, 30px);
-		--typeset-title: var(--fs-title-compact, 15px);
-		--typeset-title-leading: var(--lh-title-compact, 20px);
-		--typeset-subtitle: var(--fs-subtitle-compact, 13px);
-		--typeset-subtitle-leading: var(--lh-subtitle-compact, 18px);
-		--typeset-body: var(--fs-body-compact, 12px);
-		--typeset-body-leading: var(--lh-body-compact, 18px);
-		--typeset-caption: var(--fs-caption-compact, 11px);
-		--typeset-caption-leading: var(--lh-caption-compact, 14px);
+		--typeset-display: var(--fs-display-compact, 1.5rem);
+		--typeset-display-leading: var(--lh-display-compact, 1.25);
+		--typeset-title: var(--fs-title-compact, 0.9375rem);
+		--typeset-title-leading: var(--lh-title-compact, 1.3333);
+		--typeset-subtitle: var(--fs-subtitle-compact, 0.8125rem);
+		--typeset-subtitle-leading: var(--lh-subtitle-compact, 1.3846);
+		--typeset-body: var(--fs-body-compact, 0.75rem);
+		--typeset-body-leading: var(--lh-body-compact, 1.5);
+		--typeset-caption: var(--fs-caption-compact, 0.6875rem);
+		--typeset-caption-leading: var(--lh-caption-compact, 1.2727);
 		--typeset-space-block: 8px;
 		--typeset-space-heading: 4px;
 		--typeset-space-section: 16px;
@@ -419,7 +419,7 @@
 		flex: none;
 		display: flex;
 		align-items: center;
-		height: var(--typeset-body-leading);
+		height: calc(1em * var(--typeset-body-leading));
 		user-select: none;
 	}
 	:where(.typeset ul[data-type="taskList"] > li > div):not(

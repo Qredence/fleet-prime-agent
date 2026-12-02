@@ -8,8 +8,8 @@ function CollapsibleTrigger({ ...props }: CollapsiblePrimitive.Trigger.Props) {
 	return <CollapsiblePrimitive.Trigger data-slot="collapsible-trigger" {...props} />;
 }
 
-function CollapsibleContent({ ...props }: CollapsiblePrimitive.Panel.Props) {
-	return <CollapsiblePrimitive.Panel data-slot="collapsible-content" {...props} />;
+function CollapsibleContent({ hiddenUntilFound = true, ...props }: CollapsiblePrimitive.Panel.Props) {
+	return <CollapsiblePrimitive.Panel data-slot="collapsible-content" {...props} hiddenUntilFound={hiddenUntilFound} />;
 }
 
 export { Collapsible, CollapsibleContent, CollapsibleTrigger };

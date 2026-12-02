@@ -16,12 +16,14 @@ describe("OpenUI catalog rendering", () => {
 		);
 		expect(await screen.findByText("Zebra")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: /Name/ }));
+		expect(screen.getByRole("region", { name: "Mixed" }).className).toContain("overflow-auto");
+		expect(screen.getByRole("columnheader", { name: "Name" }).className).toContain("sticky");
 		expect(
 			screen
 				.getAllByRole("row")
 				.slice(1)
 				.map((row) => row.textContent),
-		).toEqual(["Alpha", "Zebra"]);
+		).toEqual(["NameAlpha", "NameZebra"]);
 	});
 	it("shows the empty state when all rows are invalid", async () => {
 		renderProgram('root = Root([DataTable("Empty", [{key: "name", label: "Name"}], [null, 3])])');

@@ -2,6 +2,7 @@
 
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { forwardRef, useRef, useState, type HTMLAttributes } from "react";
+import { isImeComposition } from "@/lib/keyboard/ime-enter";
 import { cn } from "@/lib/utils";
 
 interface SliderProps extends Omit<HTMLAttributes<HTMLDivElement>, "onChange" | "defaultValue"> {
@@ -66,7 +67,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
 				}}
 				className="relative flex h-5 min-w-0 flex-1 items-center"
 			>
-				<SliderPrimitive.Control className="relative flex w-full touch-none items-center">
+				<SliderPrimitive.Control className="relative flex min-h-6 w-full touch-pan-y items-center">
 					<SliderPrimitive.Track className="relative h-1.5 w-full grow overflow-hidden rounded-full bg-muted">
 						<SliderPrimitive.Indicator className="absolute h-full bg-primary" />
 					</SliderPrimitive.Track>
@@ -93,7 +94,7 @@ const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
 							finishEditing();
 						}}
 						onKeyDown={(event) => {
-							if (event.key === "Enter") event.currentTarget.blur();
+							if (event.key === "Enter" && !isImeComposition(event.nativeEvent)) event.currentTarget.blur();
 							if (event.key === "Escape") finishEditing();
 						}}
 					/>

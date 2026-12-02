@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SPRING_LAYOUT } from "@/lib/fluid/ease";
+import { isImeComposition } from "@/lib/keyboard/ime-enter";
 import { cn } from "@/lib/utils";
 
 type SidebarResourceKind = "folder" | "project" | "file" | "action";
@@ -181,6 +182,7 @@ function ResourceRenameInput({
 			onKeyDown={(event) => {
 				event.stopPropagation();
 				if (event.key === "Enter") {
+					if (isImeComposition(event.nativeEvent)) return;
 					skipBlurRef.current = true;
 					onCommit(draft);
 				}

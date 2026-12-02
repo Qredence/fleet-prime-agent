@@ -1,7 +1,7 @@
 "use client";
 
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
-import { animate, m, type Transition, useMotionValue } from "motion/react";
+import { animate, m, type Transition, useMotionValue, useReducedMotion } from "motion/react";
 import { forwardRef, type HTMLAttributes, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
 import { FieldLabelIdContext } from "@/components/ui/field-context";
 import { useShape } from "@/lib/fluid/shape-context";
@@ -46,6 +46,7 @@ const METRICS = {
 
 const THUMB_OFFSET = 2;
 const DRAG_DEAD_ZONE = 2;
+const INSTANT_MOTION = { duration: 0 };
 
 const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 	(
@@ -66,6 +67,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 		},
 		ref,
 	) => {
+		const reduceMotion = useReducedMotion() ?? false;
 		const labelId = useId();
 		const fieldLabelId = useContext(FieldLabelIdContext);
 		const hasMounted = useRef(false);
@@ -78,6 +80,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 		const sharp = useShape().variant === "sharp";
 		const metrics = METRICS[sizeClasses.variant];
 		const thumbTravel = metrics.trackWidth - metrics.thumbSize - THUMB_OFFSET * 2;
+		const thumbMotion = reduceMotion ? INSTANT_MOTION : (thumbTransition ?? spring.moderate);
 
 		const dragging = useRef(false);
 		const didDrag = useRef(false);
@@ -118,9 +121,9 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 			if (!hasMounted.current) {
 				motionX.set(thumbX);
 			} else {
-				animate(motionX, thumbX, thumbTransition ?? spring.moderate);
+				animate(motionX, thumbX, thumbMotion);
 			}
-		}, [thumbX, motionX, thumbTransition]);
+		}, [thumbMotion, thumbX, motionX]);
 
 		const handlePointerDown = useCallback(
 			(e: {
@@ -184,7 +187,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 					commitToggle(shouldBeOn);
 				} else {
 					const snapTarget = checked ? THUMB_OFFSET + thumbTravel : THUMB_OFFSET;
-					animate(motionX, snapTarget, thumbTransition ?? spring.moderate);
+					animate(motionX, snapTarget, thumbMotion);
 				}
 
 				requestAnimationFrame(() => {
@@ -193,7 +196,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 			}
 
 			pointerStart.current = null;
-		}, [checked, commitToggle, motionX, thumbTransition, metrics, thumbTravel]);
+		}, [checked, commitToggle, motionX, thumbMotion, metrics, thumbTravel]);
 
 		const handlePointerCancel = useCallback(() => {
 			if (!pointerStart.current) return;
@@ -202,11 +205,11 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 			if (dragging.current) {
 				dragging.current = false;
 				const snapTarget = checked ? THUMB_OFFSET + thumbTravel : THUMB_OFFSET;
-				animate(motionX, snapTarget, thumbTransition ?? spring.moderate);
+				animate(motionX, snapTarget, thumbMotion);
 			}
 
 			pointerStart.current = null;
-		}, [checked, motionX, thumbTransition, thumbTravel]);
+		}, [checked, motionX, thumbMotion, thumbTravel]);
 
 		return (
 			<div
@@ -236,7 +239,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 					disabled={disabled}
 					tabIndex={0}
 					className={cn(
-						"relative z-10 inline-flex items-center outline-none select-none touch-none transition-colors duration-80",
+						"hit-area-expand relative z-10 inline-flex items-center outline-none select-none touch-pan-y transition-colors duration-80",
 						disabled ? "cursor-not-allowed" : "cursor-pointer",
 						label &&
 							cn("w-fit", sizeClasses.gap, sizeClasses.px, sizeClasses.variant === "compact" ? "py-1" : "py-2"),
@@ -293,7 +296,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 											width: thumbWidth,
 											height: thumbHeight,
 										}}
-										transition={hasMounted.current ? (thumbTransition ?? spring.moderate) : { duration: 0 }}
+										transition={hasMounted.current ? thumbMotion : INSTANT_MOTION}
 									/>
 								);
 							}}

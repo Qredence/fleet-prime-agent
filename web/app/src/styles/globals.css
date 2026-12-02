@@ -130,6 +130,7 @@
 }
 
 :root {
+	color-scheme: light;
 	/* Fluid Functionalism surface ladder: two color steps, then flat white —
      shadow alone carries elevation. */
 	--surface-1: #fafafa;
@@ -220,30 +221,31 @@
 	--z-popover: 60;
 	--z-tooltip: 70;
 	/* Fluid type scale ladder tokens */
-	--fs-display: 28px;
-	--lh-display: 34px;
-	--fs-display-compact: 24px;
-	--lh-display-compact: 30px;
-	--fs-title: 16px;
-	--lh-title: 22px;
-	--fs-title-compact: 15px;
-	--lh-title-compact: 20px;
-	--fs-subtitle: 14px;
-	--lh-subtitle: 20px;
-	--fs-subtitle-compact: 13px;
-	--lh-subtitle-compact: 18px;
-	--fs-body: 13px;
-	--lh-body: 20px;
-	--fs-body-compact: 12px;
-	--lh-body-compact: 18px;
-	--fs-caption: 12px;
-	--lh-caption: 16px;
-	--fs-caption-compact: 11px;
-	--lh-caption-compact: 14px;
-	--fs-micro: 11px;
-	--lh-micro: 14px;
-	--fs-micro-compact: 10px;
-	--lh-micro-compact: 12px;
+	/* Same sizes as the px ladder at a 16px root. rem follows OS text scale; line heights are unitless so they track the font size. */
+	--fs-display: 1.75rem;
+	--lh-display: 1.2143;
+	--fs-display-compact: 1.5rem;
+	--lh-display-compact: 1.25;
+	--fs-title: 1rem;
+	--lh-title: 1.375;
+	--fs-title-compact: 0.9375rem;
+	--lh-title-compact: 1.3333;
+	--fs-subtitle: 0.875rem;
+	--lh-subtitle: 1.4286;
+	--fs-subtitle-compact: 0.8125rem;
+	--lh-subtitle-compact: 1.3846;
+	--fs-body: 0.8125rem;
+	--lh-body: 1.5385;
+	--fs-body-compact: 0.75rem;
+	--lh-body-compact: 1.5;
+	--fs-caption: 0.75rem;
+	--lh-caption: 1.3333;
+	--fs-caption-compact: 0.6875rem;
+	--lh-caption-compact: 1.2727;
+	--fs-micro: 0.6875rem;
+	--lh-micro: 1.2727;
+	--fs-micro-compact: 0.625rem;
+	--lh-micro-compact: 1.2;
 	/* Active chat and diff compatibility tokens */
 	--product-diff-added-foreground: #15803d;
 	--product-diff-removed-foreground: #dc2626;
@@ -260,6 +262,7 @@
 }
 
 .dark {
+	color-scheme: dark;
 	/* Fluid Functionalism surface ladder, dark: additive white-opacity steps
      with layered inset highlights and drops. */
 	--surface-1: #171717;
@@ -449,7 +452,7 @@ html.transitioning *::after {
 .typeset [data-streamdown="code-block-header"] {
 	padding: 0px 10px 0px 8px;
 	height: 28px;
-	font-size: 12px;
+	font-size: 0.75rem;
 	background: transparent;
 	border-bottom: 1px solid var(--border);
 	background-color: var(--muted);
@@ -488,7 +491,7 @@ html.transitioning *::after {
 
 .typeset [data-streamdown="code-block"] pre,
 .typeset [data-streamdown="code-block"] code {
-	font-size: 12px;
+	font-size: 0.75rem;
 	background: transparent;
 }
 

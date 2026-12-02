@@ -150,4 +150,39 @@ const TableCell = forwardRef<HTMLTableCellElement, TdHTMLAttributes<HTMLTableCel
 );
 TableCell.displayName = "TableCell";
 
-export { Table, TableBody, TableCell, TableHead, TableHeader, TableRow };
+/** Named horizontal scrollport for a data table. `@container/table` drives the stacked layout. */
+const tableScrollRegionClass =
+	"@container/table max-h-[min(70dvh,32rem)] w-full overflow-auto rounded-lg border outline-none focus-visible:ring-2 focus-visible:ring-ring";
+const tableStickyHeadClass = "sticky top-0 z-10 bg-muted";
+const tableStackClass = "min-w-max @max-md/table:block @max-md/table:min-w-0";
+const tableStackHeaderClass = "bg-muted/60 @max-md/table:hidden";
+const tableStackBodyClass = "@max-md/table:block";
+const tableStackRowClass = "@max-md/table:block @max-md/table:border-b @max-md/table:border-border/60";
+const tableStackCellClass = "@max-md/table:block";
+const tableStackLabelClass =
+	"hidden text-xs font-medium text-muted-foreground @max-md/table:mb-0.5 @max-md/table:block";
+
+function TableScrollRegion({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
+	return (
+		<div role="region" tabIndex={0} aria-label={label} className={cn(tableScrollRegionClass, className)}>
+			{children}
+		</div>
+	);
+}
+
+export {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+	TableScrollRegion,
+	tableStackBodyClass,
+	tableStackCellClass,
+	tableStackClass,
+	tableStackHeaderClass,
+	tableStackLabelClass,
+	tableStackRowClass,
+	tableStickyHeadClass,
+};

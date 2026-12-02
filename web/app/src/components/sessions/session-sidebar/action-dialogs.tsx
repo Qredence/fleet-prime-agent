@@ -11,6 +11,7 @@ import {
 	AlertDialogFooter,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { isImeComposition } from "@/lib/keyboard/ime-enter";
 import { Input } from "@/components/ui/input";
 
 export type SidebarActionDialogsProps = {
@@ -48,7 +49,7 @@ function RenameSessionDialog({
 					onChange={(event) => setRenameTitle(event.target.value)}
 					aria-label="Session title"
 					onKeyDown={(event) => {
-						if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+						if (event.key !== "Enter" || isImeComposition(event.nativeEvent)) return;
 						event.preventDefault();
 						submit();
 					}}
@@ -93,7 +94,7 @@ function RenameProjectDialog({
 					onChange={(event) => setRenameProjectName(event.target.value)}
 					aria-label="Project name"
 					onKeyDown={(event) => {
-						if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+						if (event.key !== "Enter" || isImeComposition(event.nativeEvent)) return;
 						event.preventDefault();
 						submit();
 					}}

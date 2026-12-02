@@ -8,7 +8,7 @@ import { FluidRoot } from "@/components/fluid-root";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Toaster } from "@/components/ui/toast";
 import { initAnalytics } from "@/lib/analytics-stub";
-import { applyThemePreference, readStoredThemePreference } from "@/lib/layout/canvas-utils";
+import { applyThemePreference, readStoredThemePreference, themeBootstrapScript } from "@/lib/layout/canvas-utils";
 import { getQueryClient } from "@/lib/query-client";
 import { applyUiPreferencesToDocument, DEFAULT_UI_PREFERENCES, readUiPreferences } from "@/lib/ui-preferences";
 import appCss from "@/styles/globals.css?url";
@@ -22,6 +22,14 @@ export const Route = createRootRoute({
 			{
 				name: "viewport",
 				content: "width=device-width, initial-scale=1, viewport-fit=cover",
+			},
+			{
+				name: "color-scheme",
+				content: "light dark",
+			},
+			{
+				name: "text-scale",
+				content: "scale",
 			},
 			{
 				title: "Fleet Prime",
@@ -119,8 +127,9 @@ function RootComponent() {
  */
 function RootDocument({ children }: { children: React.ReactNode }) {
 	return (
-		<html lang="en" data-density={DEFAULT_UI_PREFERENCES.density}>
+		<html lang="en" data-density={DEFAULT_UI_PREFERENCES.density} suppressHydrationWarning>
 			<head>
+				<script dangerouslySetInnerHTML={{ __html: themeBootstrapScript() }} />
 				<HeadContent />
 			</head>
 			<body className="antialiased">

@@ -66,7 +66,7 @@ const Checkbox = forwardRef<HTMLElement, CheckboxProps>(
 					onKeyDown?.(e);
 				}}
 				className={cn(
-					"relative inline-block shrink-0 cursor-pointer border-[1.5px] border-solid border-border bg-transparent p-0 outline-none",
+					"hit-area-expand relative inline-block shrink-0 cursor-pointer border-[1.5px] border-solid border-border bg-transparent p-0 outline-none",
 					"transition-[border-color] duration-80",
 					"hover:not-data-checked:border-foreground/40 group-hover/field:not-data-checked:border-foreground/40",
 					"data-checked:border-transparent data-indeterminate:border-transparent",

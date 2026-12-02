@@ -6,7 +6,22 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer } from "@/components/ui/chart";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+	TableScrollRegion,
+	tableStackBodyClass,
+	tableStackCellClass,
+	tableStackClass,
+	tableStackHeaderClass,
+	tableStackLabelClass,
+	tableStackRowClass,
+	tableStickyHeadClass,
+} from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 type SortDirection = "asc" | "desc";
@@ -183,15 +198,15 @@ function DataTableComponent({
 				</CardHeader>
 			)}
 			<CardContent>
-				<div className="w-full overflow-x-auto rounded-lg border">
-					<Table className="min-w-max">
-						<TableHeader className="bg-muted/60">
+				<TableScrollRegion label={title ?? "Data table"}>
+					<Table className={tableStackClass}>
+						<TableHeader className={tableStackHeaderClass}>
 							<TableRow>
 								{safeColumns.map((column) => {
 									const align = resolveColumnAlign(column);
 									const isActive = sort?.key === column.key;
 									return (
-										<TableHead key={column.key} className={alignClasses[align]}>
+										<TableHead key={column.key} className={cn(tableStickyHeadClass, alignClasses[align])}>
 											<Button
 												type="button"
 												variant="ghost"
@@ -216,29 +231,31 @@ function DataTableComponent({
 								})}
 							</TableRow>
 						</TableHeader>
-						<TableBody>
+						<TableBody className={tableStackBodyClass}>
 							{sortedRows.length === 0 ? (
-								<TableRow>
+								<TableRow className={tableStackRowClass}>
 									<TableCell
 										colSpan={Math.max(safeColumns.length, 1)}
-										className="text-center text-muted-foreground"
+										className={cn(tableStackCellClass, "text-center text-muted-foreground")}
 									>
 										No data
 									</TableCell>
 								</TableRow>
 							) : (
 								sortedRows.map((row, rowIndex) => (
-									<TableRow key={rowIndex}>
+									<TableRow key={rowIndex} className={tableStackRowClass}>
 										{safeColumns.map((column) => {
 											const align = resolveColumnAlign(column);
 											return (
 												<TableCell
 													key={column.key}
 													className={cn(
+														tableStackCellClass,
 														alignClasses[align],
 														column.type && NUMBER_FAMILY_TYPES.includes(column.type) && "tabular-nums",
 													)}
 												>
+													<span className={tableStackLabelClass}>{column.label}</span>
 													<CellValue row={row} column={column} />
 												</TableCell>
 											);
@@ -248,7 +265,7 @@ function DataTableComponent({
 							)}
 						</TableBody>
 					</Table>
-				</div>
+				</TableScrollRegion>
 			</CardContent>
 		</Card>
 	);

@@ -8,7 +8,7 @@ import { readStoredValue, writeStoredValue } from "@/lib/safe-storage";
 import { readStoredWidth, storeStoredWidth } from "@/lib/stored-width";
 
 const RESOURCE_CANVAS_WIDTH_STORAGE_KEY = "fleet-prime:v1:right-panel-width";
-const THEME_PREFERENCE_STORAGE_KEY = "fleet-prime:v1:theme-preference";
+export const THEME_PREFERENCE_STORAGE_KEY = "fleet-prime:v1:theme-preference";
 export const RESOURCE_CANVAS_MIN_WIDTH = 320;
 
 export type ThemePreference = "light" | "dark" | "system";
@@ -57,6 +57,15 @@ export function readStoredThemePreference(): ThemePreference {
 
 export function storeThemePreference(preference: ThemePreference) {
 	writeStoredValue(THEME_PREFERENCE_STORAGE_KEY, preference);
+}
+
+/**
+ * Runs in the document head before first paint. Mirrors `applyThemePreference`
+ * for a stored light, dark, or system preference, including an unreadable store.
+ */
+export function themeBootstrapScript(): string {
+	const key = JSON.stringify(THEME_PREFERENCE_STORAGE_KEY);
+	return `try{var stored=localStorage.getItem(${key});var preference=stored==="light"||stored==="dark"||stored==="system"?stored:"system";var dark=preference==="dark"||(preference!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var root=document.documentElement;root.classList.toggle("dark",dark);root.dataset.theme=dark?"dark":"light";}catch(e){}`;
 }
 
 export function applyThemePreference(preference: ThemePreference) {

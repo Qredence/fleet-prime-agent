@@ -3,6 +3,7 @@ import { isCustomProviderId, isOccProviderId } from "@prime-agent/web-protocol/p
 import { ArrowLeft, Box, Globe, Info, Layers, Plus, Search, Tag, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { SecretCredentialField, TextCredentialField } from "@/components/settings/credential-fields";
+import { isImeComposition } from "@/lib/keyboard/ime-enter";
 import { ProviderBrandIcon } from "@/components/settings/providers/provider-brand-icon";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -183,7 +184,7 @@ export function CustomProviderModelsEditor({
 						value={newModelId}
 						onChange={(event) => onNewModelIdChange(event.target.value)}
 						onKeyDown={(event) => {
-							if (event.key === "Enter" && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
+							if (event.key === "Enter" && !isImeComposition(event.nativeEvent)) {
 								event.preventDefault();
 								addModelId();
 							}

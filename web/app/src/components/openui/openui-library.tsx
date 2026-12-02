@@ -61,7 +61,22 @@ import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress
 import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+	TableScrollRegion,
+	tableStackBodyClass,
+	tableStackCellClass,
+	tableStackClass,
+	tableStackHeaderClass,
+	tableStackLabelClass,
+	tableStackRowClass,
+	tableStickyHeadClass,
+} from "@/components/ui/table";
 import { isSafeExternalUrl } from "@/lib/safe-external-url";
 import { cn } from "@/lib/utils";
 
@@ -510,26 +525,33 @@ const TableDef = defineComponent({
 	}),
 	component: ({ props: { columns, rows } }) => {
 		return (
-			<div className="w-full overflow-x-auto rounded-lg border">
-				<Table className="min-w-max">
-					<TableHeader className="bg-muted/60">
+			<TableScrollRegion label="Data table">
+				<Table className={tableStackClass}>
+					<TableHeader className={tableStackHeaderClass}>
 						<TableRow>
 							{columns.map((column) => (
-								<TableHead key={column}>{column}</TableHead>
+								<TableHead key={column} className={tableStickyHeadClass}>
+									{column}
+								</TableHead>
 							))}
 						</TableRow>
 					</TableHeader>
-					<TableBody>
+					<TableBody className={tableStackBodyClass}>
 						{rows.map((row, rowIndex) => (
-							<TableRow key={rowIndex}>
+							<TableRow key={rowIndex} className={tableStackRowClass}>
 								{row.map((cell, cellIndex) => (
-									<TableCell key={`${rowIndex}-${cellIndex}`}>{cell}</TableCell>
+									<TableCell key={`${rowIndex}-${cellIndex}`} className={tableStackCellClass}>
+										{columns[cellIndex] ? (
+											<span className={tableStackLabelClass}>{columns[cellIndex]}</span>
+										) : null}
+										{cell}
+									</TableCell>
 								))}
 							</TableRow>
 						))}
 					</TableBody>
 				</Table>
-			</div>
+			</TableScrollRegion>
 		);
 	},
 });

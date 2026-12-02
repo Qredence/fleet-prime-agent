@@ -263,7 +263,7 @@ const SelectTrigger = forwardRef<HTMLButtonElement, SelectTriggerProps>(
 		return (
 			<div className="flex flex-col gap-1">
 				{trigger}
-				<span className="text-[length:var(--fs-caption,12px)] leading-[var(--lh-caption,16px)] text-destructive pl-3">
+				<span className="text-[length:var(--fs-caption,0.75rem)] leading-[var(--lh-caption,1.3333)] text-destructive pl-3">
 					{error}
 				</span>
 			</div>

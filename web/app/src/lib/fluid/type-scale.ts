@@ -5,7 +5,7 @@
 
 type TypeScaleVariant = "default" | "compact";
 
-/** One role at one ladder step, in px. */
+/** One role at one ladder step. `size` and `leading` are the px design size at a 16px root. */
 interface TypeScalePair {
 	size: number;
 	leading: number;
@@ -48,29 +48,29 @@ const typeStyles = {
 type TypeScaleRole = keyof typeof typeStyles;
 
 // Class strings per role and step (size + leading). Arbitrary values over the CSS variables,
-// with the px values as fallbacks, so a component renders the right size even
+// with rem size and unitless leading fallbacks, so a component renders the right size even
 // where the `type-scale` tokens were never installed, and stock
 // tailwind-merge reads them as font-size / line-height (a bare `text-caption`
 // would be taken for a color and dropped next to `text-muted-foreground`).
 // Literal strings on purpose: Tailwind only generates classes it can read in
-// source. Written by scripts/generate-type-scale.mjs, do not edit by hand.
+// source. Keep the fallbacks equal to the tokens in globals.css.
 // <generated:type-classes>
 const typeClasses = {
 	default: {
-		display: "text-[length:var(--fs-display,28px)] leading-[var(--lh-display,34px)]",
-		title: "text-[length:var(--fs-title,16px)] leading-[var(--lh-title,22px)]",
-		subtitle: "text-[length:var(--fs-subtitle,14px)] leading-[var(--lh-subtitle,20px)]",
-		body: "text-[length:var(--fs-body,13px)] leading-[var(--lh-body,20px)]",
-		caption: "text-[length:var(--fs-caption,12px)] leading-[var(--lh-caption,16px)]",
-		micro: "text-[length:var(--fs-micro,11px)] leading-[var(--lh-micro,14px)]",
+		display: "text-[length:var(--fs-display,1.75rem)] leading-[var(--lh-display,1.2143)]",
+		title: "text-[length:var(--fs-title,1rem)] leading-[var(--lh-title,1.375)]",
+		subtitle: "text-[length:var(--fs-subtitle,0.875rem)] leading-[var(--lh-subtitle,1.4286)]",
+		body: "text-[length:var(--fs-body,0.8125rem)] leading-[var(--lh-body,1.5385)]",
+		caption: "text-[length:var(--fs-caption,0.75rem)] leading-[var(--lh-caption,1.3333)]",
+		micro: "text-[length:var(--fs-micro,0.6875rem)] leading-[var(--lh-micro,1.2727)]",
 	},
 	compact: {
-		display: "text-[length:var(--fs-display-compact,24px)] leading-[var(--lh-display-compact,30px)]",
-		title: "text-[length:var(--fs-title-compact,15px)] leading-[var(--lh-title-compact,20px)]",
-		subtitle: "text-[length:var(--fs-subtitle-compact,13px)] leading-[var(--lh-subtitle-compact,18px)]",
-		body: "text-[length:var(--fs-body-compact,12px)] leading-[var(--lh-body-compact,18px)]",
-		caption: "text-[length:var(--fs-caption-compact,11px)] leading-[var(--lh-caption-compact,14px)]",
-		micro: "text-[length:var(--fs-micro-compact,10px)] leading-[var(--lh-micro-compact,12px)]",
+		display: "text-[length:var(--fs-display-compact,1.5rem)] leading-[var(--lh-display-compact,1.25)]",
+		title: "text-[length:var(--fs-title-compact,0.9375rem)] leading-[var(--lh-title-compact,1.3333)]",
+		subtitle: "text-[length:var(--fs-subtitle-compact,0.8125rem)] leading-[var(--lh-subtitle-compact,1.3846)]",
+		body: "text-[length:var(--fs-body-compact,0.75rem)] leading-[var(--lh-body-compact,1.5)]",
+		caption: "text-[length:var(--fs-caption-compact,0.6875rem)] leading-[var(--lh-caption-compact,1.2727)]",
+		micro: "text-[length:var(--fs-micro-compact,0.625rem)] leading-[var(--lh-micro-compact,1.2)]",
 	},
 } as const satisfies Record<TypeScaleVariant, Record<TypeScaleRole, string>>;
 
