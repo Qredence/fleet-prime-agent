@@ -5,7 +5,7 @@ import { LiveArtifactRenderer, OpenUICloudProvider } from "@openuidev/react-ui/c
 import type { PrimeAgentArtifact } from "@prime-agent/web-protocol/chat-protocol";
 import { type DashboardDataset, projectDashboardDataset } from "@prime-agent/web-protocol/dashboards";
 import { EMPTY_SESSION_OUTPUTS } from "@prime-agent/web-protocol/openui-tools";
-import { useEffect, useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import { useOpenUISession } from "@/components/openui/openui-session-context";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { resolveChatApiUrl } from "@/lib/chat/chat-runtime-url";
@@ -14,7 +14,7 @@ import { createSessionOutputsToolProvider } from "@/lib/openui/openui-tools";
 
 function useThemeMode(): "light" | "dark" {
 	const [mode, setMode] = useState<"light" | "dark">("light");
-	useEffect(() => {
+	useLayoutEffect(() => {
 		const root = document.documentElement;
 		const read = () => setMode(root.classList.contains("dark") ? "dark" : "light");
 		read();

@@ -1,7 +1,7 @@
 import type { ChatStreamEvent } from "@prime-agent/web-protocol/chat-protocol";
 import type { ChatMessage } from "@prime-agent/web-protocol/chat-types";
 import { describe, expect, it } from "vitest";
-import { assistantTextFromMessage, toChatMessage } from "@/lib/chat/chat-helpers";
+import { toChatMessage } from "@/lib/chat/chat-helpers";
 import {
 	applyChatStreamEvent,
 	type ChatStreamSnapshot,
@@ -102,7 +102,7 @@ describe("applyChatStreamEvent", () => {
 		]);
 		t = applyChatStreamEvent(t, done(id, "Answer"));
 		expect(assistantMessages(t)[0].parts.filter((part) => part.type === "reasoning")).toHaveLength(3);
-		expect(assistantTextFromMessage(assistantMessages(t)[0])).toBe("Answer");
+		expect(assistantMessages(t)[0].parts.find((part) => part.type === "text")).toMatchObject({ text: "Answer" });
 	});
 	it("starting a completed content index opens a new reasoning episode", () => {
 		const id = "run-reasoning-restart";

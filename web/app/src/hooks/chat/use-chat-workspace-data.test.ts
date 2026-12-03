@@ -2,6 +2,7 @@ import type { PrimeAgentSessionPresentation } from "@prime-agent/web-protocol/ch
 import type { UploadedAttachment, WorkspaceAttachment } from "@prime-agent/web-protocol/fleet-contract";
 import type { ChatMessage, ChatStatus } from "@prime-agent/web-protocol/chat-types";
 import { act, renderHook } from "@testing-library/react";
+import { getQueryClient } from "@/lib/query-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -34,7 +35,7 @@ const harness = vi.hoisted(() => {
 		workspace: [] as Array<WorkspaceAttachment>,
 		commands: [] as Array<{ name: string; source: "builtin" | "prompt" | "skill" | "extension" }>,
 		runChatCommand: vi.fn(async () => ({}) as Record<string, unknown>),
-		getSessionTree: vi.fn(async () => ({ nodes: [] as Array<Record<string, unknown>> })),
+		getSessionTree: vi.fn(async (_sessionId: string) => ({ nodes: [] as Array<Record<string, unknown>> })),
 		setForkPickerEntries: vi.fn(),
 		restoreAttachments: vi.fn(),
 		clearUploadedAttachments: vi.fn(),
@@ -116,6 +117,10 @@ vi.mock("@/hooks/chat/use-chat-storage", () => ({
 }));
 
 vi.mock("@/hooks/chat/chat-queries", () => ({
+	sessionTreeOptions: (sessionId: string) => ({
+		queryKey: ["session-tree", sessionId],
+		queryFn: () => harness.getSessionTree(sessionId),
+	}),
 	useChatCommands: () => ({ data: { commands: harness.commands } }),
 	useChatMcpConnections: () => ({ data: undefined, isLoading: false }),
 	useChatModelCatalog: () => ({ data: undefined }),
@@ -324,6 +329,7 @@ function resetHarness() {
 
 beforeEach(resetHarness);
 afterEach(() => {
+	getQueryClient().clear();
 	vi.clearAllMocks();
 });
 

@@ -25,6 +25,22 @@ describe("session sidebar action dialogs", () => {
 		expect(onClose).toHaveBeenCalled();
 	});
 
+	it("does not rename while an IME is confirming Enter", () => {
+		const onRenameSession = vi.fn();
+		render(
+			<SessionSidebarActionDialogs
+				activeDialog={{ kind: "rename-session", session }}
+				onClose={vi.fn()}
+				onRenameSession={onRenameSession}
+				onDeleteSession={vi.fn()}
+			/>,
+		);
+		const input = screen.getByLabelText("Session title");
+		fireEvent.change(input, { target: { value: "新しい" } });
+		fireEvent.keyDown(input, { key: "Enter", isComposing: false, keyCode: 229 });
+		expect(onRenameSession).not.toHaveBeenCalled();
+	});
+
 	it("ignores Enter on an empty title", () => {
 		const onRenameSession = vi.fn();
 		render(

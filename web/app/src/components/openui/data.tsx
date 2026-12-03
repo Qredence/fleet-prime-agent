@@ -6,7 +6,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartContainer } from "@/components/ui/chart";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StackedTable } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
 type SortDirection = "asc" | "desc";
@@ -183,72 +183,53 @@ function DataTableComponent({
 				</CardHeader>
 			)}
 			<CardContent>
-				<div className="w-full overflow-x-auto rounded-lg border">
-					<Table className="min-w-max">
-						<TableHeader className="bg-muted/60">
-							<TableRow>
-								{safeColumns.map((column) => {
-									const align = resolveColumnAlign(column);
-									const isActive = sort?.key === column.key;
-									return (
-										<TableHead key={column.key} className={alignClasses[align]}>
-											<Button
-												type="button"
-												variant="ghost"
-												size="compact"
-												onClick={() => setSort((current) => cycleSortState(column.key, current))}
-												className={cn(
-													"h-auto px-0 py-0 font-medium hover:bg-transparent",
-													align === "right" && "flex-row-reverse",
-													isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-												)}
-											>
-												{column.label}
-												{isActive &&
-													(sort.dir === "asc" ? (
-														<ChevronUp className="size-3.5" />
-													) : (
-														<ChevronDown className="size-3.5" />
-													))}
-											</Button>
-										</TableHead>
-									);
-								})}
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{sortedRows.length === 0 ? (
-								<TableRow>
-									<TableCell
-										colSpan={Math.max(safeColumns.length, 1)}
-										className="text-center text-muted-foreground"
-									>
-										No data
-									</TableCell>
-								</TableRow>
-							) : (
-								sortedRows.map((row, rowIndex) => (
-									<TableRow key={rowIndex}>
-										{safeColumns.map((column) => {
-											const align = resolveColumnAlign(column);
-											return (
-												<TableCell
-													key={column.key}
-													className={cn(
-														alignClasses[align],
-														column.type && NUMBER_FAMILY_TYPES.includes(column.type) && "tabular-nums",
-													)}
-												>
-													<CellValue row={row} column={column} />
-												</TableCell>
-											);
-										})}
-									</TableRow>
-								))
-							)}
-						</TableBody>
-					</Table>
-				</div>
+				<StackedTable
+					label={title ?? "Data table"}
+					columns={safeColumns.map((column) => {
+						const align = resolveColumnAlign(column);
+						const isActive = sort?.key === column.key;
+						return {
+							id: column.key,
+							label: column.label,
+							headerClassName: alignClasses[align],
+							header: (
+								<Button
+									type="button"
+									variant="ghost"
+									size="compact"
+									onClick={() => setSort((current) => cycleSortState(column.key, current))}
+									className={cn(
+										"h-auto px-0 py-0 font-medium hover:bg-transparent",
+										align === "right" && "flex-row-reverse",
+										isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+									)}
+								>
+									{column.label}
+									{isActive &&
+										(sort.dir === "asc" ? (
+											<ChevronUp className="size-3.5" />
+										) : (
+											<ChevronDown className="size-3.5" />
+										))}
+								</Button>
+							),
+						};
+					})}
+					rows={sortedRows.map((row, rowIndex) => ({
+						id: String(rowIndex),
+						cells: safeColumns.map((column) => {
+							const align = resolveColumnAlign(column);
+							return {
+								id: column.key,
+								className: cn(
+									alignClasses[align],
+									column.type && NUMBER_FAMILY_TYPES.includes(column.type) && "tabular-nums",
+								),
+								children: <CellValue row={row} column={column} />,
+							};
+						}),
+					}))}
+				/>
 			</CardContent>
 		</Card>
 	);

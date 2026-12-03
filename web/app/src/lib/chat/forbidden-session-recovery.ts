@@ -12,6 +12,7 @@ export type ForbiddenSessionRecoveryDeps = {
 	isCurrent?: () => boolean;
 	projectId?: ProjectId;
 	refreshSessions: () => Promise<unknown>;
+	refreshProjects: () => Promise<unknown>;
 	setActivityLabelSynced: (label: string | undefined) => void;
 	setError: (error: Error | null) => void;
 	setMessagesSynced: (updater: Array<ChatMessage> | ((current: Array<ChatMessage>) => Array<ChatMessage>)) => void;
@@ -40,6 +41,7 @@ export async function runForbiddenSessionRecovery(deps: ForbiddenSessionRecovery
 	deps.setPresentationSynced(result.presentation);
 	deps.setActivityLabelSynced(result.sessionReset ? "Started a fresh Pi session" : undefined);
 	await deps.refreshSessions();
+	await deps.refreshProjects();
 }
 
 async function tryRecoverMatchingSessionError(

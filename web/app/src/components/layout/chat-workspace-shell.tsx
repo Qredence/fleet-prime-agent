@@ -233,7 +233,13 @@ export function ChatWorkspaceShell() {
 							onOpenPanelAction: conversation.openPanelAction,
 						}}
 					>
-						<ChatApp className="h-svh min-h-0 rounded-none border-0">
+						<ChatApp className="relative h-svh min-h-0 rounded-none border-0">
+							<a
+								href="#conversation"
+								className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[var(--z-toast,100)] focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:text-foreground focus:ring-2 focus:ring-ring"
+							>
+								Skip to conversation
+							</a>
 							<SessionSidebar
 								data={sidebarData}
 								sessionActions={sessionActions}
@@ -267,7 +273,7 @@ export function ChatWorkspaceShell() {
 												/>
 											</div>
 										</header>
-										<div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+										<div id="conversation" className="flex min-h-0 flex-1 flex-col overflow-hidden">
 											<div
 												aria-labelledby={agentTabTriggerId(agentTabs.activeTabId)}
 												className="flex min-h-0 min-w-0 flex-1 flex-col"

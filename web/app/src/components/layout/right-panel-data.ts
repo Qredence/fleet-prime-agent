@@ -41,6 +41,7 @@ export type RightPanelData = {
 	setRightPanel: (panel: RightPanel) => void;
 	sessionTreeSnapshot: SessionTreeSnapshot | null;
 	sessionTreeLoading: boolean;
+	sessionTreeRefreshing?: boolean;
 	sessionTreeError: string | null;
 	selectedSessionTreeEntryId: string | null;
 	isSessionTreeStreaming: boolean;

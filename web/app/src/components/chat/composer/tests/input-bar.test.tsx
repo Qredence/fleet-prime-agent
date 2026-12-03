@@ -265,6 +265,7 @@ describe("shared composer submission and editing", () => {
 		fireEvent.keyDown(prompt, { key: "Enter", shiftKey: true });
 		fireEvent.compositionStart(prompt);
 		fireEvent.keyDown(prompt, { key: "Enter", isComposing: true });
+		fireEvent.keyDown(prompt, { key: "Enter", isComposing: false, keyCode: 229 });
 		expect(prompt.value).toBe("/set");
 		expect(onSend).not.toHaveBeenCalled();
 		expect(onSlashCommandSelect).not.toHaveBeenCalled();

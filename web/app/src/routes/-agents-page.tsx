@@ -1,10 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Activity, ArrowUpRight, Bot, CalendarClock, Clock3 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import { chatClient } from "@/lib/chat/chat-client";
-import { useChatProjects } from "@/hooks/chat/chat-queries";
+import { useChatProjects, useChatSessions } from "@/hooks/chat/chat-queries";
 import { ProductPageHeader } from "@/components/layout/product-page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -15,10 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 export function AgentsPage() {
 	const [visibleCount, setVisibleCount] = useState(20);
 	const projects = useChatProjects();
-	const sessions = useQuery({
-		queryKey: ["chat", "sessions", "all"],
-		queryFn: () => chatClient.listSessions(),
-	});
+	const sessions = useChatSessions();
 	const projectNames = new Map((projects.data?.projects ?? []).map((project) => [project.projectId, project.name]));
 	const sortedSessions = [...(sessions.data ?? [])].sort(
 		(left, right) => Date.parse(right.updatedAt) - Date.parse(left.updatedAt),

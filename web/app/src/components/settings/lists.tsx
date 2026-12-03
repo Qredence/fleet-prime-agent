@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Select } from "@/components/ui/select";
+import { isImeComposition } from "@/lib/keyboard/ime-enter";
 import {
 	addUniqueSettingsResource,
 	resourceOptionValue,
@@ -124,7 +125,7 @@ export function CatalogValueList({
 					value={custom}
 					onChange={(event) => setCustom(event.target.value)}
 					onKeyDown={(event) => {
-						if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+						if (event.key === "Enter" && !isImeComposition(event.nativeEvent)) {
 							event.preventDefault();
 							addCustom();
 						}

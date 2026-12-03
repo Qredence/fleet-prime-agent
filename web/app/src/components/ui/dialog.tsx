@@ -1,7 +1,6 @@
 "use client";
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
-import { m } from "motion/react";
 import {
 	type ButtonHTMLAttributes,
 	createContext,
@@ -24,11 +23,14 @@ import { omit } from "@/lib/fluid/omit";
 import { useShape } from "@/lib/fluid/shape-context";
 import { useSize, useSizeVariant, typeClass } from "@/lib/fluid/size-context";
 import { exitFallbackMs, spring } from "@/lib/fluid/springs";
-import { surfaceClasses } from "@/lib/fluid/surface-classes";
+import { FOCUS_RING, surfaceClasses } from "@/lib/fluid/surface-classes";
 import { SurfaceProvider, useSurface } from "@/lib/fluid/surface-context";
 import { cn } from "@/lib/utils";
 
 const DIALOG_OFFSET = 4;
+const DIALOG_FADE_CLASS =
+	"opacity-100 transition-[opacity,scale] duration-[240ms] ease-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-[160ms]";
+const DIALOG_POPUP_MOTION_CLASS = "scale-100 data-starting-style:scale-[0.97] data-ending-style:scale-[0.97]";
 
 type DialogChangeEventDetails = DialogPrimitive.Root.ChangeEventDetails;
 
@@ -156,65 +158,40 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
 		return (
 			<DialogPrimitive.Portal container={container ?? undefined}>
 				<DialogPrimitive.Backdrop
-					render={(backdropProps, state) => {
-						const exiting = state.transitionStatus === "ending";
-						const rest = omit(backdropProps as HTMLAttributes<HTMLDivElement>, [
-							"style",
-							"onDrag",
-							"onDragStart",
-							"onDragEnd",
-							"onAnimationStart",
-							"onAnimationEnd",
-							"onAnimationIteration",
-						]);
+					render={(backdropProps) => {
+						const rest = omit(backdropProps as HTMLAttributes<HTMLDivElement>, ["style"]);
 						return (
-							<m.div
+							<div
 								{...rest}
 								data-slot="dialog-overlay"
 								className={cn(
 									container ? "absolute" : "fixed",
 									"inset-0 z-[var(--z-overlay,40)] bg-black/40 dark:bg-black/80",
+									DIALOG_FADE_CLASS,
 									overlayClassName,
 								)}
-								initial={{ opacity: 0 }}
-								animate={{ opacity: exiting ? 0 : 1 }}
-								transition={exiting ? spring.slow.exit : spring.slow}
 							/>
 						);
 					}}
 				/>
 				<DialogPrimitive.Popup
 					ref={ref}
-					render={(popupProps, state) => {
-						const exiting = state.transitionStatus === "ending";
+					render={(popupProps) => {
 						const { style: baseStyle, ...baseProps } = popupProps as HTMLAttributes<HTMLDivElement>;
-						const rest = omit(baseProps, [
-							"onDrag",
-							"onDragStart",
-							"onDragEnd",
-							"onAnimationStart",
-							"onAnimationEnd",
-							"onAnimationIteration",
-						]);
-						const consumerRest = omit(props as HTMLAttributes<HTMLDivElement>, [
-							"onDrag",
-							"onDragStart",
-							"onDragEnd",
-							"onAnimationStart",
-							"onAnimationEnd",
-							"onAnimationIteration",
-						]);
 						return (
-							<m.div
-								{...rest}
-								{...consumerRest}
+							<div
+								{...baseProps}
+								{...props}
 								data-slot="dialog-content"
 								className={cn(
 									container ? "absolute" : "fixed",
-									"left-1/2 z-[var(--z-modal,50)] w-[calc(100%-2rem)]",
-									position === "top" ? "top-[12dvh]" : "top-1/2",
+									"left-1/2 -translate-x-1/2 z-[var(--z-modal,50)] w-[calc(100%-2rem)]",
+									position === "top" ? "top-[12dvh]" : "top-1/2 -translate-y-1/2",
 									surfaceClasses(dialogLevel),
-									"p-6 focus:outline-none",
+									"p-6 outline-none",
+									FOCUS_RING,
+									DIALOG_FADE_CLASS,
+									DIALOG_POPUP_MOTION_CLASS,
 									size === "sm" && (compact ? "max-w-[360px]" : "max-w-[400px]"),
 									size === "lg" && (compact ? "max-w-[480px]" : "max-w-[540px]"),
 									size === "xl" && (compact ? "max-w-[800px]" : "max-w-[880px]"),
@@ -225,16 +202,11 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
 									...baseStyle,
 									...props.style,
 								}}
-								initial={{ opacity: 0, scale: 0.97, x: "-50%", y: position === "top" ? 0 : "-50%" }}
-								animate={{
-									opacity: exiting ? 0 : 1,
-									scale: exiting ? 0.97 : 1,
-									x: "-50%",
-									y: position === "top" ? 0 : "-50%",
-								}}
-								transition={exiting ? spring.slow.exit : spring.slow}
-								onAnimationComplete={() => {
-									if (exiting) exitActionsRef?.current?.unmount();
+								onTransitionEnd={(event) => {
+									props.onTransitionEnd?.(event);
+									if (event.target !== event.currentTarget || event.propertyName !== "opacity" || exitOpen)
+										return;
+									exitActionsRef?.current?.unmount();
 								}}
 							>
 								<SurfaceProvider value={dialogLevel}>
@@ -251,7 +223,7 @@ const DialogContent = forwardRef<HTMLDivElement, DialogContentProps>(
 										/>
 									)}
 								</SurfaceProvider>
-							</m.div>
+							</div>
 						);
 					}}
 				/>

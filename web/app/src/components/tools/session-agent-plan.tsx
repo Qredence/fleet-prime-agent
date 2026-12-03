@@ -18,6 +18,7 @@ import {
 	TraceTitle,
 } from "@/components/ui/trace";
 import { usePlanDecision } from "@/hooks/chat/use-pi-chat-plan-decisions";
+import { isImeComposition } from "@/lib/keyboard/ime-enter";
 import { cn } from "@/lib/utils";
 
 type SessionPlanItemState = "pending" | "in_progress" | "completed" | "cancelled";
@@ -394,7 +395,11 @@ export function SessionAgentPlanDecision({
 											setRefineText("");
 											return;
 										}
-										if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+										if (
+											event.key === "Enter" &&
+											(event.metaKey || event.ctrlKey) &&
+											!isImeComposition(event.nativeEvent)
+										) {
 											event.preventDefault();
 											void runAction("refine", onRefine, refineText);
 										}

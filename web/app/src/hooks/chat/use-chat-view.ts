@@ -1,13 +1,6 @@
-import type {
-	ChatResourcesResponse,
-	ChatSessionInfo,
-	PrimeAgentSessionPresentation,
-	WorkspaceTreeResponse,
-} from "@prime-agent/web-protocol/chat-protocol";
+import type { ChatResourcesResponse, WorkspaceTreeResponse } from "@prime-agent/web-protocol/chat-protocol";
 import type { ChatMessage, ChatToolPart } from "@prime-agent/web-protocol/chat-types";
-import { meaningfulSessionLabel, sessionListTitle } from "@prime-agent/web-protocol/session-label";
 import { useMemo } from "react";
-import { normalizeSessionLabel } from "@/lib/chat/chat-helpers";
 import type { SuggestionItem } from "@/lib/chat/types";
 import { isAbortedToolPart } from "@/lib/tools/tool-output-normalizer";
 
@@ -195,35 +188,4 @@ function extractMessageText(message: ChatMessage | undefined) {
 		)
 		.map((part) => part.text)
 		.join(" ");
-}
-
-export function getActiveSessionLabel(
-	activeSessionId: string | undefined,
-	sessions: Array<ChatSessionInfo>,
-	messages: Array<ChatMessage>,
-	presentation?: PrimeAgentSessionPresentation,
-) {
-	const named = meaningfulSessionLabel(presentation?.sessionName);
-	if (named) return normalizeSessionLabel(named);
-	const activeSession = sessions.find((session) => session.sessionId === activeSessionId);
-	const titled = meaningfulSessionLabel(activeSession?.title);
-	if (titled) return normalizeSessionLabel(titled);
-
-	const lastUserMessage = [...messages]
-		.reverse()
-		.find((message) => message.role === "user" && message.source !== "local");
-	const fromTranscript = normalizeSessionLabel(extractMessageText(lastUserMessage).trim());
-	if (fromTranscript) return fromTranscript;
-
-	if (activeSession) {
-		return normalizeSessionLabel(
-			sessionListTitle({
-				sessionId: activeSession.sessionId,
-				title: activeSession.title,
-				firstMessage: activeSession.firstMessage,
-			}),
-		);
-	}
-
-	return "Session";
 }

@@ -225,6 +225,10 @@ describe("ChatWorkspaceShell new session chrome", () => {
 
 		render(<ChatWorkspaceShell />);
 
+		expect(screen.getByRole("link", { name: "Skip to conversation" }).getAttribute("href")).toBe("#conversation");
+		expect(document.getElementById("conversation")?.tagName).toBe("DIV");
+		expect(screen.getAllByRole("main")).toHaveLength(1);
+
 		const newChatButtons = screen.getAllByRole("button", { name: "New chat" });
 		const headerNewChat = newChatButtons.find((button) => button.getAttribute("data-testid") === "new-chat-tab");
 		const sidebarNewChat = newChatButtons.find((button) => button.getAttribute("data-testid") !== "new-chat-tab");

@@ -185,6 +185,7 @@ function renderPanel(
 					sessionId={data.sessionId}
 					snapshot={data.sessionTreeSnapshot}
 					loading={data.sessionTreeLoading}
+					refreshing={data.sessionTreeRefreshing}
 					error={data.sessionTreeError}
 					isStreaming={data.isSessionTreeStreaming}
 					selectedEntryId={data.selectedSessionTreeEntryId}

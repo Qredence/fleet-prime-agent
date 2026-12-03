@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { SessionToolRenderer, SpecializedToolRenderer } from "@/components/tools/session-tool-renderer";
+import { SessionToolRenderer } from "@/components/tools/session-tool-renderer";
 import { CodeBlock } from "@/components/tools/tool-code-block";
 import { normalizeToolPart } from "@/lib/tools/tool-output-normalizer";
 import { ToolResultOutput } from "@/components/tools/tool-result";
@@ -261,7 +261,7 @@ describe("normalizeToolPart", () => {
 		expect(reportedErrorMarkup).toContain('data-variant="destructive"');
 
 		const ipythonMarkup = renderToStaticMarkup(
-			createElement(SpecializedToolRenderer, {
+			createElement(SessionToolRenderer, {
 				part: {
 					type: "tool-IPython",
 					toolCallId: "python-1",
@@ -278,7 +278,7 @@ describe("normalizeToolPart", () => {
 		expect(ipythonMarkup).not.toContain("Ready");
 
 		const outputMarkup = renderToStaticMarkup(
-			createElement(SpecializedToolRenderer, {
+			createElement(SessionToolRenderer, {
 				part: {
 					type: "tool-Bash",
 					toolCallId: "bash-1",
@@ -292,7 +292,7 @@ describe("normalizeToolPart", () => {
 		expect(outputMarkup).toContain(">stderr<");
 
 		const citationMarkup = renderToStaticMarkup(
-			createElement(SpecializedToolRenderer, {
+			createElement(SessionToolRenderer, {
 				part: {
 					type: "tool-WebSearch",
 					state: "output-available",

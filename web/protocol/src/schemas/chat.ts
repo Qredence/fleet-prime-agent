@@ -230,8 +230,6 @@ export const FleetErrorEnvelopeDecodeSchema = z.union([
 		.transform(({ error }): z.infer<typeof FleetErrorEnvelopeSchema> => ({ code: "UNKNOWN_ERROR", message: error })),
 ]);
 
-export const ChatErrorEnvelopeSchema = FleetErrorEnvelopeSchema;
-
 export const ChatToolCategorySchema = z.enum(["kernel", "system", "mcp", "rlm", "plan", "question", "custom"]);
 
 export const ChatTodoStatusSchema = z.enum(["pending", "in-progress", "completed", "cancelled"]);

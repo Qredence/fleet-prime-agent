@@ -564,9 +564,13 @@ describe("review regressions", () => {
 		expect(details.getAttribute("aria-expanded")).toBe("false");
 		expect(progress.textContent).toContain("print('done')");
 		expect(progress.textContent).toContain("3.2 s");
+		const output = progress.querySelector("[data-slot=trace-collapsible-content]");
+		expect(output?.getAttribute("hidden")).toBe("until-found");
 		fireEvent.click(details);
 		expect(answer.compareDocumentPosition(progress) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-		expect(await findByText("done", { exact: true })).toBeTruthy();
+		expect(details.getAttribute("aria-expanded")).toBe("true");
+		expect(output?.hasAttribute("hidden")).toBe(false);
+		expect(output?.textContent).toContain("done");
 		expect(document.querySelector("[data-testid='agent-activity']")).toBeNull();
 	});
 

@@ -21,7 +21,7 @@ import { useKeyboardNavGate } from "@/hooks/use-keyboard-nav-gate";
 import { Elevated } from "@/lib/fluid/elevated";
 import { popupMotionClass, popupScrollAreaClass, popupViewportClass } from "@/lib/fluid/popup";
 import { usePopupShape, useShape } from "@/lib/fluid/shape-context";
-import { SizeProvider, type SizeVariant, useSize } from "@/lib/fluid/size-context";
+import { SizeProvider, type SizeVariant, typeClass, useSize } from "@/lib/fluid/size-context";
 import { exitFallbackMs, spring } from "@/lib/fluid/springs";
 import { FOCUS_RING } from "@/lib/fluid/surface-classes";
 import { cn } from "@/lib/utils";
@@ -263,9 +263,7 @@ const SelectTrigger = forwardRef<HTMLButtonElement, SelectTriggerProps>(
 		return (
 			<div className="flex flex-col gap-1">
 				{trigger}
-				<span className="text-[length:var(--fs-caption,12px)] leading-[var(--lh-caption,16px)] text-destructive pl-3">
-					{error}
-				</span>
+				<span className={cn(typeClass("caption"), "text-destructive pl-3")}>{error}</span>
 			</div>
 		);
 	},

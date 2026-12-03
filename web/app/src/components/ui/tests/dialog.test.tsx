@@ -15,6 +15,9 @@ describe("Dialog", () => {
 
 		const dialog = await screen.findByRole("dialog", { name: "Settings" });
 		expect(dialog).toBeTruthy();
+		expect(dialog.className).toContain("focus-visible:ring-1");
+		expect(dialog.className).toContain("data-starting-style:opacity-0");
+		expect(dialog.className).toContain("duration-[240ms]");
 		fireEvent.keyDown(dialog, { key: "Escape" });
 		await waitFor(() => expect(screen.queryByRole("dialog", { name: "Settings" })).toBeNull());
 	});

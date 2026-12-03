@@ -319,4 +319,3 @@ export const SessionToolRenderer = memo(function SessionToolRenderer({
 		</ToolResult>
 	);
 });
-export { SessionToolRenderer as SpecializedToolRenderer };

@@ -1,7 +1,12 @@
 // @vitest-environment happy-dom
 
-import { afterEach, describe, expect, it } from "vitest";
-import { clampResourceCanvasWidth, getResourceCanvasMaxWidth } from "@/lib/layout/canvas-utils";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+	clampResourceCanvasWidth,
+	getResourceCanvasMaxWidth,
+	THEME_PREFERENCE_STORAGE_KEY,
+	themeBootstrapScript,
+} from "@/lib/layout/canvas-utils";
 import { RESOURCE_CANVAS_MAIN_CONTENT_MIN_WIDTH_PX, SESSION_SIDEBAR_WIDTH_REM } from "@/lib/layout-constants";
 
 describe("resource canvas width", () => {
@@ -36,6 +41,56 @@ describe("resource canvas width", () => {
 		const maxPanelWidth = getResourceCanvasMaxWidth();
 		expect(maxPanelWidth).toBe(570);
 		expect(1280 - sessionSidebarWidthPx - maxPanelWidth).toBe(RESOURCE_CANVAS_MAIN_CONTENT_MIN_WIDTH_PX);
+	});
+
+	it("applies the stored theme class before paint", () => {
+		const root = document.documentElement;
+		const applyBootstrap = () => {
+			const run = new Function(themeBootstrapScript()) as () => void;
+			run();
+		};
+
+		root.classList.remove("dark");
+		delete root.dataset.theme;
+		localStorage.setItem(THEME_PREFERENCE_STORAGE_KEY, "dark");
+		applyBootstrap();
+		expect(root.classList.contains("dark")).toBe(true);
+		expect(root.dataset.theme).toBe("dark");
+
+		localStorage.setItem(THEME_PREFERENCE_STORAGE_KEY, "light");
+		applyBootstrap();
+		expect(root.classList.contains("dark")).toBe(false);
+		expect(root.dataset.theme).toBe("light");
+		localStorage.removeItem(THEME_PREFERENCE_STORAGE_KEY);
+	});
+
+	it("follows the system theme when the stored preference cannot be read", () => {
+		const root = document.documentElement;
+		root.classList.remove("dark");
+		delete root.dataset.theme;
+		vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+			throw new Error("unreadable");
+		});
+		vi.spyOn(window, "matchMedia").mockImplementation(
+			(query: string) =>
+				({
+					matches: query.includes("dark"),
+					media: query,
+					onchange: null,
+					addListener: () => undefined,
+					removeListener: () => undefined,
+					addEventListener: () => undefined,
+					removeEventListener: () => undefined,
+					dispatchEvent: () => false,
+				}) as MediaQueryList,
+		);
+
+		const run = new Function(themeBootstrapScript()) as () => void;
+		run();
+
+		expect(root.classList.contains("dark")).toBe(true);
+		expect(root.dataset.theme).toBe("dark");
+		vi.restoreAllMocks();
 	});
 
 	it("floors at the panel minimum on narrow viewports", () => {

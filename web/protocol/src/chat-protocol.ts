@@ -103,7 +103,6 @@ export type FleetErrorCode = z.infer<typeof FleetErrorCodeSchema>;
 export type FleetErrorRemediationAction = z.infer<typeof FleetErrorRemediationActionSchema>;
 export type FleetErrorRemediation = z.infer<typeof FleetErrorRemediationSchema>;
 export type FleetErrorEnvelope = z.infer<typeof FleetErrorEnvelopeSchema>;
-export type ChatErrorEnvelope = FleetErrorEnvelope;
 export type ChatErrorStreamEvent = z.infer<typeof ChatErrorEventSchema>;
 
 /** Canonical user-facing message for NETWORK_DISCONNECTED error envelopes. */

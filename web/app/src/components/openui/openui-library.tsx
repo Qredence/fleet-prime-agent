@@ -61,7 +61,7 @@ import { Progress, ProgressLabel, ProgressValue } from "@/components/ui/progress
 import { Select } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { StackedTable } from "@/components/ui/table";
 import { isSafeExternalUrl } from "@/lib/safe-external-url";
 import { cn } from "@/lib/utils";
 
@@ -510,26 +510,14 @@ const TableDef = defineComponent({
 	}),
 	component: ({ props: { columns, rows } }) => {
 		return (
-			<div className="w-full overflow-x-auto rounded-lg border">
-				<Table className="min-w-max">
-					<TableHeader className="bg-muted/60">
-						<TableRow>
-							{columns.map((column) => (
-								<TableHead key={column}>{column}</TableHead>
-							))}
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{rows.map((row, rowIndex) => (
-							<TableRow key={rowIndex}>
-								{row.map((cell, cellIndex) => (
-									<TableCell key={`${rowIndex}-${cellIndex}`}>{cell}</TableCell>
-								))}
-							</TableRow>
-						))}
-					</TableBody>
-				</Table>
-			</div>
+			<StackedTable
+				label="Data table"
+				columns={columns.map((column) => ({ id: column, label: column, header: column }))}
+				rows={rows.map((row, rowIndex) => ({
+					id: String(rowIndex),
+					cells: row.map((cell, cellIndex) => ({ id: `${rowIndex}-${cellIndex}`, children: cell })),
+				}))}
+			/>
 		);
 	},
 });

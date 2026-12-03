@@ -15,6 +15,7 @@ import {
 	useState,
 } from "react";
 import { PROMPT_GHOST_CLASS, PROMPT_GHOST_PREFIX_CLASS, PROMPT_TEXT_METRICS } from "@/hooks/chat/inline-completion";
+import { isImeComposition } from "@/lib/keyboard/ime-enter";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupTextarea } from "@/components/ui/input-group";
 import { SPRING_SWAP } from "@/lib/fluid/ease";
 import { cn } from "@/lib/utils";
@@ -157,7 +158,7 @@ export function PromptInput({
 
 	const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
 		onKeyDown?.(event);
-		if (event.defaultPrevented || event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) {
+		if (event.defaultPrevented || event.key !== "Enter" || event.shiftKey || isImeComposition(event.nativeEvent)) {
 			return;
 		}
 		event.preventDefault();

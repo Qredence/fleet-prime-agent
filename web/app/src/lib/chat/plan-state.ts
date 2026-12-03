@@ -1,57 +1,15 @@
-import type {
-	ChatMode,
-	ChatPlanAction,
-	ChatPlanState,
-	ChatQuestionAnswer,
-	ChatQuestionAnswerResponse,
-} from "@prime-agent/web-protocol/chat-protocol";
+import type { ChatMode, ChatPlanState, ChatPlanTodo } from "@prime-agent/web-protocol/chat-protocol";
 import type { ChatToolPart } from "@prime-agent/web-protocol/chat-types";
-import type { TodoItem } from "@/lib/chat/plan-parser";
 
 const PLAN_DECISION_TOOL_PREFIX = "plan-mode-decision";
 
 export type PlanModeState = {
 	enabled: boolean;
 	executing: boolean;
-	todos: Array<TodoItem>;
+	todos: Array<ChatPlanTodo>;
 	pendingDecision?: boolean;
 	pendingDecisionToolCallId?: string;
 };
-
-export function createEmptyPlanState(): PlanModeState {
-	return {
-		enabled: false,
-		executing: false,
-		todos: [],
-		pendingDecision: false,
-		pendingDecisionToolCallId: undefined,
-	};
-}
-
-export function applyPlanModeSelection(state: PlanModeState, mode?: ChatMode, planAction?: ChatPlanAction) {
-	const nextState = cloneState(state);
-
-	if (planAction === "execute") {
-		nextState.enabled = false;
-		nextState.executing = nextState.todos.some((todo) => !todo.completed);
-		nextState.pendingDecision = false;
-		nextState.pendingDecisionToolCallId = undefined;
-		return nextState;
-	}
-
-	if (planAction === "refine" || mode === "plan") {
-		nextState.enabled = true;
-		nextState.executing = false;
-		nextState.pendingDecisionToolCallId = undefined;
-		return nextState;
-	}
-
-	nextState.enabled = false;
-	nextState.executing = false;
-	nextState.pendingDecision = false;
-	nextState.pendingDecisionToolCallId = undefined;
-	return nextState;
-}
 
 function planStateFromChatPlanState(state: ChatPlanState, assistantId: string): PlanModeState {
 	return {
@@ -102,67 +60,6 @@ export function isPlanDecisionToolCall(toolCallId?: string) {
 	return Boolean(toolCallId?.startsWith(PLAN_DECISION_TOOL_PREFIX));
 }
 
-export function bindPendingPlanDecisionToolCallId(state: PlanModeState, assistantId: string) {
-	if (!state.pendingDecision) return state;
-
-	const toolCallId = `${PLAN_DECISION_TOOL_PREFIX}-${assistantId}`;
-	if (state.pendingDecisionToolCallId === toolCallId) return state;
-
-	return {
-		...cloneState(state),
-		pendingDecisionToolCallId: toolCallId,
-	};
-}
-
-export function resolvePlanDecision(
-	state: PlanModeState,
-	answer: ChatQuestionAnswer,
-): {
-	state: PlanModeState;
-	response: ChatQuestionAnswerResponse;
-} {
-	const nextState = cloneState(state);
-	const selected = answer.selectedIds?.[0];
-	nextState.pendingDecision = false;
-	nextState.pendingDecisionToolCallId = undefined;
-
-	if (selected === "execute") {
-		nextState.enabled = false;
-		nextState.executing = nextState.todos.some((todo) => !todo.completed);
-		const first = nextState.todos.find((todo) => !todo.completed);
-		return {
-			state: nextState,
-			response: {
-				ok: true,
-				message: first ? `Execute the plan. Start with: ${first.text}` : "Execute the plan you just created.",
-				mode: "agent",
-				planAction: "execute",
-			},
-		};
-	}
-
-	if (selected === "refine" || (!selected && answer.text?.trim())) {
-		nextState.enabled = true;
-		nextState.executing = false;
-		return {
-			state: nextState,
-			response: {
-				ok: true,
-				message: answer.text?.trim() || "Refine the plan.",
-				mode: "plan",
-				planAction: "refine",
-			},
-		};
-	}
-
-	nextState.enabled = true;
-	nextState.executing = false;
-	return {
-		state: nextState,
-		response: { ok: true },
-	};
-}
-
 function toChatPlanState(state: PlanModeState): ChatPlanState {
 	const completed = state.todos.filter((todo) => todo.completed).length;
 	const total = state.todos.length;
@@ -185,16 +82,6 @@ function toChatPlanState(state: PlanModeState): ChatPlanState {
 		total,
 		todos: state.todos.map((todo) => ({ ...todo })),
 		message,
-	};
-}
-
-function cloneState(state: PlanModeState): PlanModeState {
-	return {
-		enabled: state.enabled,
-		executing: state.executing,
-		todos: state.todos.map((todo) => ({ ...todo })),
-		pendingDecision: Boolean(state.pendingDecision),
-		pendingDecisionToolCallId: state.pendingDecisionToolCallId,
 	};
 }
 

@@ -4,6 +4,7 @@ import { Pencil, X } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { isImeComposition } from "@/lib/keyboard/ime-enter";
 import { notify } from "@/lib/notify";
 import { cn } from "@/lib/utils";
 
@@ -114,7 +115,11 @@ export function MessageQueue({ queue, onDelete, onEdit, className }: MessageQueu
 														cancelEdit();
 														return;
 													}
-													if (event.key === "Enter" && !event.shiftKey) {
+													if (
+														event.key === "Enter" &&
+														!event.shiftKey &&
+														!isImeComposition(event.nativeEvent)
+													) {
 														event.preventDefault();
 														void handleSaveEdit(key, index, text);
 													}

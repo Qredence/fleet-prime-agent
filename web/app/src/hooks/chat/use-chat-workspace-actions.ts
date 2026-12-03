@@ -1,7 +1,9 @@
 import type { ProjectId, ProjectListResponse } from "@prime-agent/web-protocol";
 import type { ChatSessionInfo, ChatSessionMetadata } from "@prime-agent/web-protocol/chat-protocol";
 import type { UploadedAttachment, WorkspaceAttachment } from "@prime-agent/web-protocol/fleet-contract";
-import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { type Dispatch, type SetStateAction, useCallback, useRef } from "react";
+import { chatQueryKeys, useCreateProject, useRenameProject, useUnregisterProject } from "@/hooks/chat/chat-queries";
 import { chatClient } from "@/lib/chat/chat-client";
 import { notifyChatError } from "@/lib/chat/chat-error-notify";
 import {
@@ -14,9 +16,7 @@ type UseChatWorkspaceActionsArgs = {
 	activeProjectId: ProjectId | undefined;
 	deleteSession: (sessionId: string) => Promise<boolean>;
 	getSessionMetadata: () => ChatSessionMetadata;
-	refetchProjects: () => Promise<{ data?: ProjectListResponse }>;
 	resumeSession: (metadata: ChatSessionMetadata, options?: { preserveRunning?: boolean }) => Promise<boolean>;
-	sessionId: string | undefined;
 	sessions: Array<ChatSessionInfo>;
 	setActiveProjectId: Dispatch<SetStateAction<ProjectId | undefined>>;
 	setSelectedWorkspacePath: Dispatch<SetStateAction<string | null>>;
@@ -30,9 +30,7 @@ export function useChatWorkspaceActions({
 	activeProjectId,
 	deleteSession,
 	getSessionMetadata,
-	refetchProjects,
 	resumeSession,
-	sessionId,
 	sessions,
 	setActiveProjectId,
 	setSelectedWorkspacePath,
@@ -41,6 +39,10 @@ export function useChatWorkspaceActions({
 	startNewSession,
 	switchProject,
 }: UseChatWorkspaceActionsArgs) {
+	const queryClient = useQueryClient();
+	const createProjectMutation = useCreateProject();
+	const renameProjectMutation = useRenameProject();
+	const unregisterProjectMutation = useUnregisterProject();
 	const clearPendingAttachments = useCallback(() => {
 		setUploadedAttachments([]);
 		setWorkspaceAttachments([]);
@@ -124,13 +126,13 @@ export function useChatWorkspaceActions({
 			} else if (shouldClear) {
 				clearPendingAttachments();
 			}
-			await refetchProjects();
+			await queryClient.invalidateQueries({ queryKey: chatQueryKeys.projects.list });
 		},
 		[
 			activeProjectId,
 			clearPendingAttachments,
 			getSessionMetadata,
-			refetchProjects,
+			queryClient,
 			setActiveProjectId,
 			setSelectedWorkspacePath,
 			sessions,
@@ -143,9 +145,8 @@ export function useChatWorkspaceActions({
 			setActiveProjectId(targetProjectId);
 			setSelectedWorkspacePath(null);
 			await startNewSessionForWorkspace({ projectId: targetProjectId });
-			await refetchProjects();
 		},
-		[refetchProjects, setActiveProjectId, setSelectedWorkspacePath, startNewSessionForWorkspace],
+		[setActiveProjectId, setSelectedWorkspacePath, startNewSessionForWorkspace],
 	);
 
 	const deleteSessionForWorkspace = useCallback(
@@ -159,27 +160,25 @@ export function useChatWorkspaceActions({
 
 	const createProject = useCallback(
 		async (request: { path?: string; directoryToken?: string; name?: string }) => {
-			const project = await chatClient.createProject(request);
-			await refetchProjects();
+			const project = await createProjectMutation.mutateAsync(request);
 			await selectProject(project.projectId);
 		},
-		[refetchProjects, selectProject],
+		[createProjectMutation, selectProject],
 	);
 
 	const renameProject = useCallback(
 		async (projectId: ProjectId, name: string) => {
-			await chatClient.renameProject(projectId, name);
-			await refetchProjects();
+			await renameProjectMutation.mutateAsync({ projectId, name });
 		},
-		[refetchProjects],
+		[renameProjectMutation],
 	);
 
 	const unregisterProject = useCallback(
 		async (projectId: ProjectId) => {
-			await chatClient.unregisterProject(projectId);
-			const refreshed = await refetchProjects();
+			await unregisterProjectMutation.mutateAsync(projectId);
 			if (activeProjectId === projectId) {
-				const fallback = refreshed.data?.projects.find((project) => project.projectId !== projectId);
+				const refreshed = queryClient.getQueryData<ProjectListResponse>(chatQueryKeys.projects.list);
+				const fallback = refreshed?.projects.find((project) => project.projectId !== projectId);
 				if (fallback) await selectProject(fallback.projectId);
 				else {
 					setActiveProjectId(undefined);
@@ -192,11 +191,12 @@ export function useChatWorkspaceActions({
 		[
 			activeProjectId,
 			clearPendingAttachments,
-			refetchProjects,
+			queryClient,
 			selectProject,
 			setActiveProjectId,
 			setSelectedWorkspacePath,
 			switchProject,
+			unregisterProjectMutation,
 		],
 	);
 
@@ -204,10 +204,6 @@ export function useChatWorkspaceActions({
 		(input: { path?: string; token?: string }) => chatClient.browseProjectDirectories(input),
 		[],
 	);
-
-	useEffect(() => {
-		if (sessionId) void refetchProjects();
-	}, [refetchProjects, sessionId]);
 
 	const handleAttach = useCallback(() => {
 		const input = document.createElement("input");

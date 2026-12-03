@@ -103,9 +103,9 @@ describe("conversation turn rendering", () => {
 		const { container } = render(<>{elements}</>);
 
 		expect(
-			Array.from(container.querySelectorAll("[data-order], [data-testid='assistant-tool-trace']")).map(
-				(node) => node.getAttribute("data-order") ?? "tool",
-			),
+			Array.from(container.querySelectorAll("[data-order], [data-testid='assistant-tool-trace']"))
+				.filter((node) => !node.parentElement?.closest("[data-testid='assistant-tool-trace']"))
+				.map((node) => node.getAttribute("data-order") ?? "tool"),
 		).toEqual(["text", "tool", "text"]);
 		expect(container.textContent).toContain("Before");
 		expect(container.textContent).toContain("After");

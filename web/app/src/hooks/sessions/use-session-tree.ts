@@ -1,7 +1,9 @@
-import type { ChatSessionMetadata, SessionTreeSnapshot } from "@prime-agent/web-protocol/chat-protocol";
+import type { ChatSessionMetadata } from "@prime-agent/web-protocol/chat-protocol";
 import type { ChatStatus } from "@prime-agent/web-protocol/chat-types";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { chatClient } from "@/lib/chat/chat-client";
+import { sessionTreeOptions } from "@/hooks/chat/chat-queries";
 
 type UseSessionTreeArgs = {
 	sessionMetadata: ChatSessionMetadata;
@@ -10,68 +12,51 @@ type UseSessionTreeArgs = {
 	rightPanel: string | null;
 };
 
+function errorMessage(error: unknown): string | null {
+	if (!error) return null;
+	return error instanceof Error ? error.message : String(error);
+}
+
+/** Reads the tree after a navigation. Drops any request that started earlier so its response cannot replace the new tree. */
+function fetchSessionTreeAfterNavigation(queryClient: QueryClient, sessionId: string) {
+	const options = sessionTreeOptions(sessionId);
+	return queryClient.cancelQueries({ queryKey: options.queryKey }).then(() =>
+		queryClient.fetchQuery({
+			...options,
+			staleTime: 0,
+		}),
+	);
+}
+
 export function useSessionTree({ sessionMetadata, status, resumeSession, rightPanel }: UseSessionTreeArgs) {
 	const sessionId = sessionMetadata.sessionId;
-	const [snapshot, setSnapshot] = useState<SessionTreeSnapshot | null>(null);
-	const [loading, setLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const queryClient = useQueryClient();
+	const treeQuery = useQuery({
+		...sessionTreeOptions(sessionId || "none"),
+		enabled: rightPanel === "session-tree" && Boolean(sessionId),
+	});
 	const [selectedEntryId, setSelectedEntryId] = useState<string | null>(null);
 	const [highlightedMessageId, setHighlightedMessageId] = useState<string | null>(null);
+	const [rewindPending, setRewindPending] = useState(false);
 	const treeGenerationRef = useRef(0);
-	const activeSessionIdRef = useRef(sessionId);
 	const [boundSessionId, setBoundSessionId] = useState(sessionId);
 
 	if (sessionId !== boundSessionId) {
 		setBoundSessionId(sessionId);
-		setLoading(false);
+		setRewindPending(false);
 		setSelectedEntryId(null);
 		setHighlightedMessageId(null);
-		setSnapshot(null);
-		setError(null);
 	}
 
 	useLayoutEffect(() => {
-		activeSessionIdRef.current = sessionId;
 		treeGenerationRef.current += 1;
 	}, [sessionId]);
 
 	const refreshSessionTree = useCallback(async () => {
-		if (!sessionId) {
-			setSnapshot(null);
-			setError(null);
-			setLoading(false);
-			return;
-		}
-		const refreshSessionId = sessionId;
-		const refreshGeneration = ++treeGenerationRef.current;
-		const isCurrentRefresh = () =>
-			treeGenerationRef.current === refreshGeneration && activeSessionIdRef.current === refreshSessionId;
-		setLoading(true);
-		setError(null);
-		try {
-			const next = await chatClient.getSessionTree(refreshSessionId);
-			if (!isCurrentRefresh()) return;
-			setSnapshot(next);
-		} catch (refreshError) {
-			if (!isCurrentRefresh()) return;
-			setError(refreshError instanceof Error ? refreshError.message : String(refreshError));
-		} finally {
-			if (isCurrentRefresh()) setLoading(false);
-		}
-	}, [sessionId]);
-
-	useEffect(() => {
-		if (rightPanel !== "session-tree") return;
-		let cancelled = false;
-		void (async () => {
-			await Promise.resolve();
-			if (cancelled) return;
-			await refreshSessionTree();
-		})();
-		return () => {
-			cancelled = true;
-		};
-	}, [refreshSessionTree, rightPanel]);
+		if (!sessionId) return;
+		treeGenerationRef.current += 1;
+		await queryClient.fetchQuery({ ...sessionTreeOptions(sessionId), staleTime: 0 });
+	}, [queryClient, sessionId]);
 
 	const selectSessionTreeEntry = useCallback((entryId: string, messageId?: string) => {
 		setSelectedEntryId(entryId);
@@ -88,9 +73,7 @@ export function useSessionTree({ sessionMetadata, status, resumeSession, rightPa
 			const rewindGeneration = ++treeGenerationRef.current;
 			const isCurrentRewind = () => treeGenerationRef.current === rewindGeneration;
 
-			setLoading(true);
-			// Dialog owns rewind failure copy (confirmError). Clear any prior refresh banner.
-			setError(null);
+			setRewindPending(true);
 			try {
 				await chatClient.navigateSessionTree({
 					sessionId: rewindSessionId,
@@ -108,38 +91,33 @@ export function useSessionTree({ sessionMetadata, status, resumeSession, rightPa
 				if (!resumed) {
 					throw new Error("Failed to resume session after rewind.");
 				}
-				// Resume can reshape transcripts; refresh markers, then commit once.
-				const after = await chatClient.getSessionTree(rewindSessionId);
+				const after = await fetchSessionTreeAfterNavigation(queryClient, rewindSessionId);
 				if (!isCurrentRewind()) {
 					throw new Error("Session changed during rewind.");
 				}
-				setSnapshot(after);
 				setSelectedEntryId(after.leafId);
 			} catch (rewindError) {
 				if (isCurrentRewind()) {
-					// Navigate may have succeeded before resume/refresh failed — reconcile UI to server.
 					try {
-						const after = await chatClient.getSessionTree(rewindSessionId);
-						if (isCurrentRewind()) {
-							setSnapshot(after);
-							setSelectedEntryId(after.leafId);
-						}
+						const after = await fetchSessionTreeAfterNavigation(queryClient, rewindSessionId);
+						if (isCurrentRewind()) setSelectedEntryId(after.leafId);
 					} catch {
-						/* keep prior snapshot if reconcile also fails */
+						/* keep the cached snapshot if reconcile also fails */
 					}
 				}
 				throw rewindError;
 			} finally {
-				if (isCurrentRewind()) setLoading(false);
+				if (isCurrentRewind()) setRewindPending(false);
 			}
 		},
-		[resumeSession, sessionMetadata, sessionId],
+		[queryClient, resumeSession, sessionMetadata, sessionId],
 	);
 
 	return {
-		sessionTreeSnapshot: snapshot,
-		sessionTreeLoading: loading,
-		sessionTreeError: error,
+		sessionTreeSnapshot: sessionId ? (treeQuery.data ?? null) : null,
+		sessionTreeLoading: (treeQuery.isPending && treeQuery.fetchStatus === "fetching") || rewindPending,
+		sessionTreeRefreshing: treeQuery.isFetching,
+		sessionTreeError: treeQuery.isError ? errorMessage(treeQuery.error) : null,
 		selectedSessionTreeEntryId: selectedEntryId,
 		highlightedTranscriptMessageId: highlightedMessageId,
 		refreshSessionTree,

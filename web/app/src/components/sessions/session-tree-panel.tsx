@@ -16,6 +16,8 @@ export type SessionTreePanelProps = {
 	sessionId?: string;
 	snapshot: SessionTreeSnapshot | null;
 	loading: boolean;
+	/** A background refetch. Keeps the current rows on screen and disables Refresh. */
+	refreshing?: boolean;
 	error?: string | null;
 	isStreaming: boolean;
 	selectedEntryId?: string | null;
@@ -80,6 +82,7 @@ export function SessionTreePanel({
 	sessionId,
 	snapshot,
 	loading,
+	refreshing = false,
 	error,
 	isStreaming,
 	selectedEntryId,
@@ -184,7 +187,7 @@ export function SessionTreePanel({
 					<GitBranch className="size-4" aria-hidden="true" />
 					<span>Branch history</span>
 				</div>
-				<Button type="button" size="compact" variant="outline" onClick={onRefresh} disabled={loading}>
+				<Button type="button" size="compact" variant="outline" onClick={onRefresh} disabled={loading || refreshing}>
 					Refresh
 				</Button>
 			</div>

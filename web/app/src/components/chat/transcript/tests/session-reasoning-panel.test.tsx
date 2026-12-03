@@ -19,11 +19,15 @@ describe("SessionReasoningPanel", () => {
 			restingLabel: "Completed",
 		};
 		const { container } = render(<SessionReasoningPanel presentation={presentation} />);
+		const panel = container.querySelector("[data-slot=trace-collapsible-content]");
+		const trigger = screen.getByRole("button", { name: /Completed/ });
 
-		expect(container.textContent).not.toContain("Checked the workspace.");
-		fireEvent.click(screen.getByRole("button", { name: /Completed/ }));
-		expect(container.textContent).toContain("Checked the workspace.");
-		expect(container.textContent).toContain("Updated the requested file.");
+		expect(panel?.getAttribute("hidden")).toBe("until-found");
+		expect(panel?.textContent).toContain("Checked the workspace.");
+		expect(trigger.textContent).not.toContain("Checked the workspace.");
+		fireEvent.click(trigger);
+		expect(panel?.hasAttribute("hidden")).toBe(false);
+		expect(panel?.textContent).toContain("Updated the requested file.");
 		expect(container.querySelectorAll("ol li")).toHaveLength(2);
 	});
 });

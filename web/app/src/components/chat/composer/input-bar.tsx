@@ -21,6 +21,7 @@ import { type InlineCompletion, useComposerGhost } from "@/hooks/chat/inline-com
 import { ProviderBrandIcon } from "@/components/settings/providers/provider-brand-icon";
 import { formatProviderLabel } from "@/lib/settings/provider-metadata";
 import { PromptInput } from "@/components/chat/composer/prompt-input";
+import { isImeComposition } from "@/lib/keyboard/ime-enter";
 import { type ModelSelectorModel, ModelSelector } from "@/components/chat/model-selector";
 import type { InputSuggestions, SuggestionItem } from "@/lib/chat/types";
 import { InputGroupButton } from "@/components/ui/input-group";
@@ -223,7 +224,7 @@ export function InputBar({
 	);
 
 	const handlePromptKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-		if (event.nativeEvent.isComposing) return;
+		if (event.nativeEvent.isComposing || (event.key === "Enter" && isImeComposition(event.nativeEvent))) return;
 		if (event.key === "Backspace" && value.length === 0 && workspaceReferences.length > 0) {
 			const lastReference = workspaceReferences[workspaceReferences.length - 1];
 			if (lastReference) {
