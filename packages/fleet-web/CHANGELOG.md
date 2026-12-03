@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.10
+
+### Patch Changes
+
+- 227f47b: Plan steps continue to come from the structured plan. The unused freeform checklist parser is gone.
+- c7a15cf: Typing with an IME no longer sends the composer, a rename, or a settings row when you confirm a character with Enter. Dialogs and switches open instantly when reduced motion is on, and a dialog keeps a visible focus ring. The saved light or dark theme is applied before the first paint, including dashboard cards. A skip link jumps to the conversation. Closed tool and reasoning sections stay findable in the page. Dashboard tables keep their headers visible while scrolling and stack into labeled cells in a narrow card. Checkbox, switch, and slider controls have a larger touch target. Text in the interface follows the operating system's text size.
+- 5d5f8bf: Dialogs fade with CSS, so reduced motion turns the animation off with the rest of the page. Dashboard tables keep the same sticky headers and stacked cells, and control text still follows the system text size.
+- c6376a8: Session and project lists now share one cache. Renaming or deleting a session updates that list immediately, and a failed rename puts the previous list back. The agents page and the workspace stay in sync, and switching sessions no longer reloads every project.
+- 23095fa: The conversation is a single landmark, so Skip to conversation lands in the chat. A folder that stays closed no longer shows its children. Narrow data tables keep their sort controls. Removing a project takes its sessions out of the list immediately, and a failed removal puts them back. Replacing a session the server no longer accepts updates the project list. Refreshing or rewinding the session tree keeps the latest tree, and a failed refresh stays on the panel. If the saved theme cannot be read, the page follows the system appearance.
+
 ## 0.13.9
 
 ### Patch Changes
