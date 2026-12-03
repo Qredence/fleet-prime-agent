@@ -1,0 +1,62 @@
+web/app/src/hooks/sessions/use-session-tree.ts
+  s_d2eb605adbdf36::t_6ea0ac28e07cc5 20-30
+  s_d2eb605adbdf36::t_4888dec8e7e9f7 94,102
+  s_d2eb605adbdf36::t_fc333fab376f49 3
+web/app/src/lib/layout/canvas-utils.ts
+  s_d2eb605adbdf36::t_4f241ef9036629 68
+web/app/src/components/sessions/session-sidebar/resource-tree.tsx
+  s_d2eb605adbdf36::t_54bde1d4238ab6 85
+web/app/src/hooks/chat/chat-queries.test.tsx
+  s_d2eb605adbdf36::t_3a89e561c366ef 234-259,263
+  s_d2eb605adbdf36::t_d8d09ea3df946f 38
+  s_d2eb605adbdf36::t_77afee4d5d2f68 16
+  s_d2eb605adbdf36::t_9335cf310cbc83 30
+  s_d2eb605adbdf36::t_f697dbe8ef0fc5 260-262
+web/app/src/components/layout/chat-workspace-shell.tsx
+  s_d2eb605adbdf36::t_3ca7d97783c87f 286
+  s_d2eb605adbdf36::t_e8238f6cddba9c 276
+web/app/src/components/layout/tests/chat-workspace-shell.test.tsx
+  s_d2eb605adbdf36::t_bba949423430c8 229-230
+web/app/src/components/sessions/session-sidebar/tests/resource-tree.test.tsx
+  s_d2eb605adbdf36::t_7af7448cb7018e 1-33
+web/app/src/lib/chat/forbidden-session-recovery.ts
+  s_d2eb605adbdf36::t_66eadc06990472 44
+  s_d2eb605adbdf36::t_84c9e4ab2bdd3b 15
+web/app/src/lib/layout/canvas-utils.test.ts
+  s_d2eb605adbdf36::t_02689b420fb20f 3
+  s_d2eb605adbdf36::t_893d68b7394f7f 67-95
+web/app/src/components/openui/tests/openui-catalog.test.tsx
+  s_d2eb605adbdf36::t_807c53595cb119 2
+  s_d2eb605adbdf36::t_69528fe2eb362c 18
+web/app/src/components/ui/table.tsx
+  s_d2eb605adbdf36::t_f697dbe8ef0fc5 158-159
+  s_d2eb605adbdf36::t_cb9f237cdaa31e 198-202
+.changeset/web-review-corrections.md
+  s_d2eb605adbdf36::t_fcc9f893f4c070 1-5
+web/app/src/hooks/sessions/use-session-tree.test.ts
+  s_d2eb605adbdf36::t_f54869be2c3ecb 79-101,103,105-122
+  s_d2eb605adbdf36::t_30b2636bda7c6d 102,104
+web/app/src/hooks/chat/chat-queries.ts
+  s_d2eb605adbdf36::t_dc34062e0b8533 331,333,343-346,350-356
+web/app/src/hooks/chat/use-chat-workspace-data.ts
+  s_d2eb605adbdf36::t_a95019a4068473 566-568
+web/app/src/hooks/chat/use-pi-chat.ts
+  s_d2eb605adbdf36::t_7e8e3445d08c5a 319
+  s_d2eb605adbdf36::t_69ab82ea822f91 332
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "23095fa09537e36d2ce5c491c1ef69e1884bf539",
+  "prompts": {},
+  "sessions": {
+    "s_d2eb605adbdf36": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4175726d-2a49-4b6a-aa2a-350b77832273",
+        "model": "headless"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
