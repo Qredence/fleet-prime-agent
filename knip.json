@@ -27,9 +27,8 @@
 		"scripts/browser-smoke-entry.ts": ["unlisted"],
 		// This generated bundle path exists only after build-web-release.
 		"scripts/prime-agent-web-launcher.mjs": ["unresolved"],
-		// These aliases deliberately expose two names for identical API schemas.
-		"web/protocol/src/schemas/catalog.ts": ["duplicates"],
-		"web/protocol/src/schemas/chat.ts": ["duplicates"]
+		// Remove and update responses share one schema under two names.
+		"web/protocol/src/schemas/catalog.ts": ["duplicates"]
 	},
 	"workspaces": {
 		".": {

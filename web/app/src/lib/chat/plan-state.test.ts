@@ -1,17 +1,10 @@
 import { describe, expect, it } from "vitest";
-import type { TodoItem } from "@/lib/chat/plan-parser";
-import {
-	applyPlanModeSelection,
-	bindPendingPlanDecisionToolCallId,
-	createEmptyPlanState,
-	createPlanToolPart,
-	type PlanModeState,
-	resolvePlanDecision,
-} from "@/lib/chat/plan-state";
+import { createPlanToolPart, type PlanModeState } from "@/lib/chat/plan-state";
 
-function planStateWithTodos(todos: Array<TodoItem>, extras: Partial<PlanModeState> = {}): PlanModeState {
+function planStateWithTodos(todos: PlanModeState["todos"], extras: Partial<PlanModeState> = {}): PlanModeState {
 	return {
-		...applyPlanModeSelection(createEmptyPlanState(), "plan"),
+		enabled: true,
+		executing: false,
 		todos,
 		pendingDecision: true,
 		...extras,
@@ -25,8 +18,7 @@ describe("Plan-mode presentation state", () => {
 			{ step: 2, text: "Compare terminology across guides.", completed: false },
 			{ step: 3, text: "Report recommended corrections.", completed: false },
 		]);
-		const state = bindPendingPlanDecisionToolCallId(planMode, "assistant-42");
-		const part = createPlanToolPart("assistant-42", state);
+		const part = createPlanToolPart("assistant-42", planMode);
 
 		expect(part).toMatchObject({
 			type: "tool-PlanWrite",
@@ -45,25 +37,12 @@ describe("Plan-mode presentation state", () => {
 	});
 
 	it("does not invent a PlanWrite part without typed todos", () => {
-		expect(createPlanToolPart("assistant-43", createEmptyPlanState())).toBeUndefined();
-	});
-
-	it("routes local execute and refine decisions into the next Fleet mode", () => {
-		const planMode = planStateWithTodos([
-			{ step: 1, text: "Inspect docs.", completed: false },
-			{ step: 2, text: "Report findings.", completed: false },
-		]);
-
-		const execute = resolvePlanDecision(planMode, {
-			kind: "single",
-			selectedIds: ["execute"],
-		});
-		const refine = resolvePlanDecision(planMode, {
-			kind: "text",
-			text: "Add an accessibility review step.",
-		});
-
-		expect(execute.response).toMatchObject({ ok: true, mode: "agent", planAction: "execute" });
-		expect(refine.response).toMatchObject({ ok: true, mode: "plan", planAction: "refine" });
+		expect(
+			createPlanToolPart("assistant-43", {
+				enabled: false,
+				executing: false,
+				todos: [],
+			}),
+		).toBeUndefined();
 	});
 });

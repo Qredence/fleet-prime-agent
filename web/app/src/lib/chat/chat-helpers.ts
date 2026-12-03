@@ -302,13 +302,6 @@ export function stripLegacyThinkingParts(message: ChatMessage): ChatMessage {
 	return parts.length === message.parts.length ? message : { ...message, parts };
 }
 
-export function assistantTextFromMessage(message: ChatMessage): string {
-	return message.parts
-		.filter((part): part is Extract<ChatMessagePart, { type: "text" }> => part.type === "text")
-		.map((part) => part.text)
-		.join("");
-}
-
 export type ChatModelOption = ModelOption & {
 	provider: string;
 	modelId: string;
