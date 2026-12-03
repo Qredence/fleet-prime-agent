@@ -1,0 +1,25 @@
+.changeset/web-drop-unused-plan-parser.md
+  s_d2eb605adbdf36::t_43bdf26a8ad2c6 2
+.changeset/web-guidance-behavior.md
+  s_d2eb605adbdf36::t_1d046b74a04cf7 2
+.changeset/web-guidance-code-cuts.md
+  s_d2eb605adbdf36::t_915edfa15c46a8 2
+.changeset/web-query-server-state.md
+  s_d2eb605adbdf36::t_df5dafce65113b 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e7286c1cb09e29b2bb16430031c4e4932ef19815",
+  "prompts": {},
+  "sessions": {
+    "s_d2eb605adbdf36": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4175726d-2a49-4b6a-aa2a-350b77832273",
+        "model": "headless"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
