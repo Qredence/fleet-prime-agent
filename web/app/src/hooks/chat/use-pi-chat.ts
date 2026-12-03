@@ -316,6 +316,7 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 				client,
 				projectId: projectIdOverride ?? projectIdRef.current,
 				refreshSessions,
+				refreshProjects: () => queryClient.invalidateQueries({ queryKey: chatQueryKeys.projects.list }),
 				setActivityLabelSynced,
 				setError,
 				setMessagesSynced,
@@ -328,6 +329,7 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 		},
 		[
 			client,
+			queryClient,
 			refreshSessions,
 			setActivityLabelSynced,
 			setMessagesSynced,

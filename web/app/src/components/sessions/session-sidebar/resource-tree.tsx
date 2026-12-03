@@ -82,7 +82,7 @@ function flattenResources(
 ): FlatResource[] {
 	return items.flatMap((item) => {
 		const row = { item, depth, parentId };
-		if (!item.children?.length || !expanded.has(item.id)) return [row];
+		if (!item.children?.length || !isExpandable(item) || !expanded.has(item.id)) return [row];
 		return [row, ...flattenResources(item.children, expanded, depth + 1, item.id)];
 	});
 }

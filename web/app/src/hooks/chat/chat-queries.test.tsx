@@ -13,6 +13,7 @@ import {
 	useChatSettings,
 	useRenameChatSession,
 	useRenameProject,
+	useUnregisterProject,
 	useUpdateChatSettings,
 	useWorkspaceTree,
 } from "@/hooks/chat/chat-queries";
@@ -26,6 +27,7 @@ vi.mock("@/lib/chat/chat-client", () => ({
 		listSessions: vi.fn(),
 		renameProject: vi.fn(),
 		renameSession: vi.fn(),
+		unregisterProject: vi.fn(),
 		updateSettings: vi.fn(),
 		getWorkspaceTree: vi.fn(),
 	},
@@ -33,6 +35,7 @@ vi.mock("@/lib/chat/chat-client", () => ({
 
 const listSessions = vi.mocked(chatClient.listSessions);
 const renameProject = vi.mocked(chatClient.renameProject);
+const unregisterProject = vi.mocked(chatClient.unregisterProject);
 const renameSession = vi.mocked(chatClient.renameSession);
 const updateSettings = vi.mocked(chatClient.updateSettings);
 const getCommands = vi.mocked(chatClient.getCommands);
@@ -227,5 +230,35 @@ describe("project list cache", () => {
 		expect(queryClient.getQueryData<typeof savedProjectList>(chatQueryKeys.projects.list)?.projects[0]?.name).toBe(
 			"Alpha",
 		);
+	});
+
+	it("drops the project's sessions from the session list and restores them when unregister fails", async () => {
+		const queryClient = new QueryClient({
+			defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
+		});
+		const otherSession = { ...savedSession, projectId: "project-2", sessionId: "session-2" };
+		queryClient.setQueryData(chatQueryKeys.sessions.list(), [savedSession, otherSession]);
+		queryClient.setQueryData(chatQueryKeys.projects.list, { ...savedProjectList, sessions: [savedSession] });
+		const seen: number[] = [];
+		queryClient.getQueryCache().subscribe(() => {
+			const rows = queryClient.getQueryData<Array<typeof savedSession>>(chatQueryKeys.sessions.list());
+			if (rows) seen.push(rows.length);
+		});
+		unregisterProject.mockRejectedValue(new Error("unregister failed"));
+
+		const { result } = renderHook(() => useUnregisterProject(), { wrapper: createWrapper(queryClient) });
+
+		await act(async () => {
+			await expect(result.current.mutateAsync("project-1")).rejects.toThrow("unregister failed");
+		});
+
+		expect(seen).toContain(1);
+		expect(queryClient.getQueryData<Array<typeof savedSession>>(chatQueryKeys.sessions.list())).toEqual([
+			savedSession,
+			otherSession,
+		]);
+		expect(queryClient.getQueryData<typeof savedProjectList>(chatQueryKeys.projects.list)?.sessions).toEqual([
+			savedSession,
+		]);
 	});
 });

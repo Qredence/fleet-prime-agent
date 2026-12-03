@@ -1,5 +1,5 @@
 import { Renderer } from "@openuidev/react-lang";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AccordionDef, KeyValueListDef, StepsDef, TabsDef } from "@/components/openui/openui-extra-components";
 import { openUILibrary } from "@/components/openui/openui-library";
@@ -15,7 +15,7 @@ describe("OpenUI catalog rendering", () => {
 			'root = Root([DataTable("Mixed", [{key: "name", label: "Name"}], [null, 3, "invalid", [], {name: "Zebra"}, {name: "Alpha"}])])',
 		);
 		expect(await screen.findByText("Zebra")).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: /Name/ }));
+		fireEvent.click(within(screen.getByRole("columnheader", { name: "Name" })).getByRole("button", { name: /Name/ }));
 		expect(screen.getByRole("region", { name: "Mixed" }).className).toContain("overflow-auto");
 		expect(screen.getByRole("columnheader", { name: "Name" }).className).toContain("sticky");
 		expect(

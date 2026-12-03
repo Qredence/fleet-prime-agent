@@ -273,7 +273,7 @@ export function ChatWorkspaceShell() {
 												/>
 											</div>
 										</header>
-										<main id="conversation" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+										<div id="conversation" className="flex min-h-0 flex-1 flex-col overflow-hidden">
 											<div
 												aria-labelledby={agentTabTriggerId(agentTabs.activeTabId)}
 												className="flex min-h-0 min-w-0 flex-1 flex-col"
@@ -283,7 +283,7 @@ export function ChatWorkspaceShell() {
 											>
 												{activeConversationPanel}
 											</div>
-										</main>
+										</div>
 									</div>
 									<UiErrorBoundary>
 										<RightPanelShell

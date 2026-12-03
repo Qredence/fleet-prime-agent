@@ -155,6 +155,8 @@ const tableScrollRegionClass =
 const tableStickyHeadClass = "sticky top-0 z-10 bg-muted";
 const tableStackClass = "min-w-max @max-md/table:block @max-md/table:min-w-0";
 const tableStackHeaderClass = "bg-muted/60 @max-md/table:hidden";
+const tableStackSortClass =
+	"hidden gap-2 border-b border-border/60 px-3 py-2 @max-md/table:flex @max-md/table:flex-wrap";
 const tableStackBodyClass = "@max-md/table:block";
 const tableStackRowClass = "@max-md/table:block @max-md/table:border-b @max-md/table:border-border/60";
 const tableStackCellClass = "@max-md/table:block";
@@ -193,6 +195,11 @@ function StackedTable({
 }) {
 	return (
 		<div role="region" tabIndex={0} aria-label={label} className={tableScrollRegionClass}>
+			<div className={tableStackSortClass}>
+				{columns.map((column) => (
+					<div key={column.id}>{column.header}</div>
+				))}
+			</div>
 			<Table className={tableStackClass}>
 				<TableHeader className={tableStackHeaderClass}>
 					<TableRow>

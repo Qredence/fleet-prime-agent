@@ -563,7 +563,9 @@ export function useChatWorkspaceData() {
 		sessionTreeError: sessionTree.sessionTreeError,
 		selectedSessionTreeEntryId: sessionTree.selectedSessionTreeEntryId,
 		isSessionTreeStreaming: sessionTree.isSessionTreeStreaming,
-		refreshSessionTree: () => void sessionTree.refreshSessionTree(),
+		refreshSessionTree: () => {
+			void sessionTree.refreshSessionTree().catch(() => undefined);
+		},
 		selectSessionTreeEntry: sessionTree.selectSessionTreeEntry,
 		rewindSessionTree: sessionTree.rewindSessionTree,
 		transcriptSummary: useThrottledTranscriptSummary(messages, status, sessionMetadata.sessionId ?? ""),

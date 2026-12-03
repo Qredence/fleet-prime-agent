@@ -328,7 +328,9 @@ export function useUnregisterProject() {
 		mutationFn: (projectId: ProjectId) => chatClient.unregisterProject(projectId),
 		onMutate: async (projectId) => {
 			await queryClient.cancelQueries({ queryKey: keys.projects.list });
+			await queryClient.cancelQueries({ queryKey: keys.sessions.all });
 			const previous = queryClient.getQueryData<ProjectListResponse>(keys.projects.list);
+			const previousSessions = queryClient.getQueriesData<ChatSessionInfo[]>({ queryKey: keys.sessions.all });
 			queryClient.setQueryData<ProjectListResponse>(keys.projects.list, (current) =>
 				current
 					? {
@@ -338,11 +340,20 @@ export function useUnregisterProject() {
 						}
 					: current,
 			);
-			return { previous };
+			queryClient.setQueriesData<ChatSessionInfo[]>({ queryKey: keys.sessions.all }, (current) =>
+				current?.filter((session) => session.projectId !== projectId),
+			);
+			return { previous, previousSessions };
 		},
 		onError: (_error, _projectId, context) => {
 			if (context?.previous) queryClient.setQueryData(keys.projects.list, context.previous);
+			for (const [queryKey, data] of context?.previousSessions ?? []) {
+				queryClient.setQueryData(queryKey, data);
+			}
 		},
-		onSettled: () => queryClient.invalidateQueries({ queryKey: keys.projects.list }),
+		onSettled: () => {
+			void queryClient.invalidateQueries({ queryKey: keys.projects.list });
+			void queryClient.invalidateQueries({ queryKey: keys.sessions.all });
+		},
 	});
 }

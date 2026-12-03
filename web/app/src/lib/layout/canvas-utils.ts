@@ -65,7 +65,7 @@ export function storeThemePreference(preference: ThemePreference) {
  */
 export function themeBootstrapScript(): string {
 	const key = JSON.stringify(THEME_PREFERENCE_STORAGE_KEY);
-	return `try{var stored=localStorage.getItem(${key});var preference=stored==="light"||stored==="dark"||stored==="system"?stored:"system";var dark=preference==="dark"||(preference!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var root=document.documentElement;root.classList.toggle("dark",dark);root.dataset.theme=dark?"dark":"light";}catch(e){}`;
+	return `var preference="system";try{var stored=localStorage.getItem(${key});if(stored==="light"||stored==="dark"||stored==="system")preference=stored;}catch(e){}try{var dark=preference==="dark"||(preference!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var root=document.documentElement;root.classList.toggle("dark",dark);root.dataset.theme=dark?"dark":"light";}catch(e){}`;
 }
 
 export function applyThemePreference(preference: ThemePreference) {

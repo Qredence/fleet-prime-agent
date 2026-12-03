@@ -1,6 +1,6 @@
 import type { ChatSessionMetadata } from "@prime-agent/web-protocol/chat-protocol";
 import type { ChatStatus } from "@prime-agent/web-protocol/chat-types";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { type QueryClient, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { chatClient } from "@/lib/chat/chat-client";
 import { sessionTreeOptions } from "@/hooks/chat/chat-queries";
@@ -15,6 +15,17 @@ type UseSessionTreeArgs = {
 function errorMessage(error: unknown): string | null {
 	if (!error) return null;
 	return error instanceof Error ? error.message : String(error);
+}
+
+/** Reads the tree after a navigation. Drops any request that started earlier so its response cannot replace the new tree. */
+function fetchSessionTreeAfterNavigation(queryClient: QueryClient, sessionId: string) {
+	const options = sessionTreeOptions(sessionId);
+	return queryClient.cancelQueries({ queryKey: options.queryKey }).then(() =>
+		queryClient.fetchQuery({
+			...options,
+			staleTime: 0,
+		}),
+	);
 }
 
 export function useSessionTree({ sessionMetadata, status, resumeSession, rightPanel }: UseSessionTreeArgs) {
@@ -80,10 +91,7 @@ export function useSessionTree({ sessionMetadata, status, resumeSession, rightPa
 				if (!resumed) {
 					throw new Error("Failed to resume session after rewind.");
 				}
-				const after = await queryClient.fetchQuery({
-					...sessionTreeOptions(rewindSessionId),
-					staleTime: 0,
-				});
+				const after = await fetchSessionTreeAfterNavigation(queryClient, rewindSessionId);
 				if (!isCurrentRewind()) {
 					throw new Error("Session changed during rewind.");
 				}
@@ -91,10 +99,7 @@ export function useSessionTree({ sessionMetadata, status, resumeSession, rightPa
 			} catch (rewindError) {
 				if (isCurrentRewind()) {
 					try {
-						const after = await queryClient.fetchQuery({
-							...sessionTreeOptions(rewindSessionId),
-							staleTime: 0,
-						});
+						const after = await fetchSessionTreeAfterNavigation(queryClient, rewindSessionId);
 						if (isCurrentRewind()) setSelectedEntryId(after.leafId);
 					} catch {
 						/* keep the cached snapshot if reconcile also fails */

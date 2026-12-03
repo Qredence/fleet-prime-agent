@@ -76,6 +76,50 @@ describe("useSessionTree.rewindSessionTree", () => {
 		expect(result.current.sessionTreeLoading).toBe(false);
 	});
 
+	it("does not keep a tree response that started before rewind", async () => {
+		let resolveStale: (value: typeof afterResumeSnapshot) => void = () => undefined;
+		let calls = 0;
+		getSessionTree.mockImplementation(() => {
+			calls += 1;
+			if (calls === 1) {
+				return new Promise((resolve) => {
+					resolveStale = resolve;
+				});
+			}
+			return Promise.resolve(navigatedSnapshot);
+		});
+		navigateSessionTree.mockResolvedValue(navigatedSnapshot);
+		const resumeSession = vi.fn().mockResolvedValue(true);
+		const { result } = renderTree(() =>
+			useSessionTree({
+				sessionMetadata,
+				status: "ready",
+				resumeSession,
+				rightPanel: null,
+			}),
+		);
+
+		let refreshPromise: Promise<unknown> = Promise.resolve();
+		act(() => {
+			refreshPromise = result.current.refreshSessionTree().catch(() => undefined);
+		});
+
+		await act(async () => {
+			await result.current.rewindSessionTree("user-1", "assistant-1");
+		});
+
+		expect(result.current.selectedSessionTreeEntryId).toBe(navigatedSnapshot.leafId);
+		expect(result.current.sessionTreeSnapshot).toEqual(navigatedSnapshot);
+
+		await act(async () => {
+			resolveStale(afterResumeSnapshot);
+			await refreshPromise.catch(() => undefined);
+		});
+
+		expect(result.current.selectedSessionTreeEntryId).toBe(navigatedSnapshot.leafId);
+		expect(result.current.sessionTreeSnapshot).toEqual(navigatedSnapshot);
+	});
+
 	it("reconciles the tree after a post-navigate failure without setting a banner error", async () => {
 		navigateSessionTree.mockResolvedValue(navigatedSnapshot);
 		const resumeSession = vi.fn().mockRejectedValue(new Error("resume failed"));
