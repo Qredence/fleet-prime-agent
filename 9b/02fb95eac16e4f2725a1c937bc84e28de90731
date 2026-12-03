@@ -1,0 +1,24 @@
+web/app/src/components/chat/transcript/tests/conversation-turn-rendering.test.tsx
+  s_d2eb605adbdf36::t_d135dc47938330 106-108
+web/app/src/components/chat/transcript/tests/session-reasoning-panel.test.tsx
+  s_d2eb605adbdf36::t_c7966cf1e93bb8 22-23,25-30
+web/app/src/test/review-regressions.test.tsx
+  s_d2eb605adbdf36::t_3f37332c0c7a8b 568,571-573
+  s_d2eb605adbdf36::t_56e77e21eb1368 567
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9b02fb95eac16e4f2725a1c937bc84e28de90731",
+  "prompts": {},
+  "sessions": {
+    "s_d2eb605adbdf36": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4175726d-2a49-4b6a-aa2a-350b77832273",
+        "model": "headless"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
