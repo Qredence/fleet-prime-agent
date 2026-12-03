@@ -1,0 +1,38 @@
+web/app/src/lib/chat/plan-state.ts
+  s_d2eb605adbdf36::t_a36a3ba5b4ac4d 9
+  s_d2eb605adbdf36::t_9ae007fbf672bb 1
+.changeset/web-drop-unused-plan-parser.md
+  s_d2eb605adbdf36::t_c6d7dace7825e6 1-5
+web/app/src/lib/chat/plan-state.test.ts
+  s_d2eb605adbdf36::t_b46ed23afa1900 21
+  s_d2eb605adbdf36::t_87898e042bfab3 2,4,6-7
+  s_d2eb605adbdf36::t_815c0dde975087 40-46
+web/app/src/hooks/chat/use-chat-view.test.ts
+  s_d2eb605adbdf36::t_f9471278a2bad1 3
+web/app/src/lib/tools/tool-output-normalizer.test.ts
+  s_d2eb605adbdf36::t_6d4dc028e1f206 4
+  s_d2eb605adbdf36::t_7fb78bf9f6f9e7 264,281,295
+web/app/src/lib/chat/chat-stream-state.test.ts
+  s_d2eb605adbdf36::t_289e6e6520bdfe 4
+  s_d2eb605adbdf36::t_05e93c18d295be 105
+web/app/src/hooks/chat/use-chat-view.ts
+  s_d2eb605adbdf36::t_b09f4ffff6a781 1
+knip.json
+  s_d2eb605adbdf36::t_359a00e2674dc5 30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "227f47bb5c0e029622724cde2b729aeb25ed88f0",
+  "prompts": {},
+  "sessions": {
+    "s_d2eb605adbdf36": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "4175726d-2a49-4b6a-aa2a-350b77832273",
+        "model": "headless"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
