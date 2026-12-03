@@ -1,7 +1,20 @@
-import { act, renderHook } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { chatClient } from "@/lib/chat/chat-client";
 import { useSessionTree } from "@/hooks/sessions/use-session-tree";
+
+function renderTree<Result, Props>(callback: (props: Props) => Result, options?: { initialProps: Props }) {
+	const queryClient = new QueryClient({
+		defaultOptions: { queries: { retry: false } },
+	});
+	return renderHook(callback, {
+		...options,
+		wrapper: ({ children }: { children: ReactNode }) =>
+			createElement(QueryClientProvider, { client: queryClient }, children),
+	});
+}
 
 vi.mock("@/lib/chat/chat-client", () => ({
 	chatClient: {
@@ -37,7 +50,7 @@ describe("useSessionTree.rewindSessionTree", () => {
 		getSessionTree.mockResolvedValue(afterResumeSnapshot);
 		const resumeSession = vi.fn().mockResolvedValue(true);
 
-		const { result } = renderHook(() =>
+		const { result } = renderTree(() =>
 			useSessionTree({
 				sessionMetadata,
 				status: "ready",
@@ -68,7 +81,7 @@ describe("useSessionTree.rewindSessionTree", () => {
 		const resumeSession = vi.fn().mockRejectedValue(new Error("resume failed"));
 		getSessionTree.mockResolvedValue(afterResumeSnapshot);
 
-		const { result } = renderHook(() =>
+		const { result } = renderTree(() =>
 			useSessionTree({
 				sessionMetadata,
 				status: "ready",
@@ -93,7 +106,7 @@ describe("useSessionTree.rewindSessionTree", () => {
 		const resumeSession = vi.fn().mockResolvedValue(false);
 		getSessionTree.mockResolvedValue(afterResumeSnapshot);
 
-		const { result } = renderHook(() =>
+		const { result } = renderTree(() =>
 			useSessionTree({
 				sessionMetadata,
 				status: "ready",
@@ -117,7 +130,7 @@ describe("useSessionTree.rewindSessionTree", () => {
 
 	it("rejects rewind when there is no active session", async () => {
 		const resumeSession = vi.fn();
-		const { result } = renderHook(() =>
+		const { result } = renderTree(() =>
 			useSessionTree({
 				sessionMetadata: { sessionId: "", projectId: "project-1" },
 				status: "ready",
@@ -145,7 +158,7 @@ describe("useSessionTree.rewindSessionTree", () => {
 		getSessionTree.mockResolvedValue(afterResumeSnapshot);
 		const resumeSession = vi.fn().mockResolvedValue(true);
 
-		const { result, rerender } = renderHook(
+		const { result, rerender } = renderTree(
 			({ metadata }) =>
 				useSessionTree({
 					sessionMetadata: metadata,
@@ -190,7 +203,7 @@ describe("useSessionTree.refreshSessionTree", () => {
 		);
 		const resumeSession = vi.fn().mockResolvedValue(true);
 
-		const { result, rerender } = renderHook(
+		const { result, rerender } = renderTree(
 			({ metadata }) =>
 				useSessionTree({
 					sessionMetadata: metadata,
@@ -215,5 +228,51 @@ describe("useSessionTree.refreshSessionTree", () => {
 
 		expect(result.current.sessionTreeSnapshot).toBeNull();
 		expect(result.current.sessionTreeLoading).toBe(false);
+	});
+
+	it("keeps the cached tree while a background refresh is in flight", async () => {
+		getSessionTree.mockResolvedValue(afterResumeSnapshot);
+		const resumeSession = vi.fn().mockResolvedValue(true);
+		const { result } = renderTree(() =>
+			useSessionTree({
+				sessionMetadata,
+				status: "ready",
+				resumeSession,
+				rightPanel: "session-tree",
+			}),
+		);
+
+		await waitFor(() => {
+			expect(result.current.sessionTreeSnapshot).toEqual(afterResumeSnapshot);
+		});
+
+		let resolveRefresh: (value: typeof navigatedSnapshot) => void = () => undefined;
+		getSessionTree.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					resolveRefresh = resolve;
+				}),
+		);
+
+		let refreshPromise: Promise<void> = Promise.resolve();
+		act(() => {
+			refreshPromise = result.current.refreshSessionTree();
+		});
+
+		await waitFor(() => {
+			expect(result.current.sessionTreeRefreshing).toBe(true);
+		});
+		expect(result.current.sessionTreeSnapshot).toEqual(afterResumeSnapshot);
+		expect(result.current.sessionTreeLoading).toBe(false);
+
+		await act(async () => {
+			resolveRefresh(navigatedSnapshot);
+			await refreshPromise;
+		});
+
+		await waitFor(() => {
+			expect(result.current.sessionTreeSnapshot).toEqual(navigatedSnapshot);
+		});
+		expect(result.current.sessionTreeRefreshing).toBe(false);
 	});
 });

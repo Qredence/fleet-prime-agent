@@ -7,8 +7,9 @@ import type {
 	ChatStreamEvent,
 	PrimeAgentSessionPresentation,
 } from "@prime-agent/web-protocol/chat-protocol";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { StrictMode } from "react";
+import { StrictMode, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ChatClient } from "@/lib/chat/chat-client";
 import { ChatRequestError, ChatStreamContractError } from "@/lib/chat/chat-fetch";
@@ -115,6 +116,18 @@ function deferred<T>() {
 	return { promise, reject, resolve };
 }
 
+function createQueryWrapper() {
+	const queryClient = new QueryClient({
+		defaultOptions: {
+			mutations: { retry: false },
+			queries: { retry: false, refetchOnWindowFocus: false },
+		},
+	});
+	return function QueryWrapper({ children }: { children: ReactNode }) {
+		return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+	};
+}
+
 function createHarness(sessionId = "session-a", availableSessions: Array<ChatSessionInfo> = [], strictMode = false) {
 	const discoveredSessions =
 		availableSessions.length > 0
@@ -186,6 +199,7 @@ function createHarness(sessionId = "session-a", availableSessions: Array<ChatSes
 		),
 	} as unknown as ChatClient;
 
+	const QueryWrapper = createQueryWrapper();
 	const hook = strictMode
 		? renderHook(
 				() =>
@@ -194,14 +208,22 @@ function createHarness(sessionId = "session-a", availableSessions: Array<ChatSes
 						initialSessionMetadata: { sessionId },
 						persistSession,
 					}),
-				{ wrapper: StrictMode },
+				{
+					wrapper: ({ children }) => (
+						<StrictMode>
+							<QueryWrapper>{children}</QueryWrapper>
+						</StrictMode>
+					),
+				},
 			)
-		: renderHook(() =>
-				usePiChat(undefined, {
-					client,
-					initialSessionMetadata: { sessionId },
-					persistSession,
-				}),
+		: renderHook(
+				() =>
+					usePiChat(undefined, {
+						client,
+						initialSessionMetadata: { sessionId },
+						persistSession,
+					}),
+				{ wrapper: QueryWrapper },
 			);
 
 	return { client, ...hook, eventSources, loadSession, streams };
@@ -249,7 +271,12 @@ describe("usePiChat stream admission", () => {
 			resumeSession: vi.fn().mockResolvedValue(sessionResponse({ sessionId: "new" })),
 		} as unknown as ChatClient;
 		const persistSession = vi.fn();
-		const { result } = renderHook(() => usePiChat(undefined, { client, initialSessionMetadata: {}, persistSession }));
+		const { result } = renderHook(
+			() => usePiChat(undefined, { client, initialSessionMetadata: {}, persistSession }),
+			{
+				wrapper: createQueryWrapper(),
+			},
+		);
 		await act(async () => flush());
 		await act(async () => {
 			await result.current.resumeSession({ sessionId: "new" });
@@ -270,7 +297,12 @@ describe("usePiChat stream admission", () => {
 			createSession: vi.fn().mockResolvedValue(sessionResponse({ sessionId: "replacement" })),
 		} as unknown as ChatClient;
 		const persistSession = vi.fn();
-		const { result } = renderHook(() => usePiChat(undefined, { client, initialSessionMetadata: {}, persistSession }));
+		const { result } = renderHook(
+			() => usePiChat(undefined, { client, initialSessionMetadata: {}, persistSession }),
+			{
+				wrapper: createQueryWrapper(),
+			},
+		);
 		await act(async () => flush());
 		expect(result.current.sessionMetadata.sessionId).toBe("replacement");
 		expect(persistSession).toHaveBeenCalledWith({ sessionId: "replacement" });
@@ -292,7 +324,12 @@ describe("usePiChat stream admission", () => {
 			resumeSession: vi.fn().mockResolvedValue(sessionResponse({ sessionId: "new" })),
 		} as unknown as ChatClient;
 		const persistSession = vi.fn();
-		const { result } = renderHook(() => usePiChat(undefined, { client, initialSessionMetadata: {}, persistSession }));
+		const { result } = renderHook(
+			() => usePiChat(undefined, { client, initialSessionMetadata: {}, persistSession }),
+			{
+				wrapper: createQueryWrapper(),
+			},
+		);
 		await act(async () => flush());
 		await act(async () => {
 			await result.current.resumeSession({ sessionId: "new" });

@@ -4,9 +4,11 @@ import type { ChatQuestionAnswer } from "@prime-agent/web-protocol/chat-protocol
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { derivePrimeAgentArtifactRuns } from "@/lib/artifacts/prime-agent-artifacts";
 import { chatClient } from "@/lib/chat/chat-client";
+import { getQueryClient } from "@/lib/query-client";
 import { notifyChatError, runWorkspaceAction } from "@/lib/chat/chat-error-notify";
 import { queueLabel } from "@/lib/chat/chat-helpers";
 import {
+	sessionTreeOptions,
 	useChatCommands,
 	useChatModels,
 	useChatProjects,
@@ -21,12 +23,13 @@ import type { InlineCompletion } from "@/hooks/chat/inline-completion";
 import type { SettingsSectionId } from "@/lib/settings/settings-sections";
 import {
 	canonicalCommandName,
+	classifyRuntimeCommand,
 	commandInsertsPrefix,
 	commandSuggestions,
+	isLocalRuntimeCommand,
 	isLocalUiCommand,
-	isSessionTransportCommand,
 	parseSlashInput,
-	TUI_ONLY_COMMANDS,
+	type LocalRuntimeCommand,
 } from "@/lib/chat/runtime-commands";
 import { buildWorkspaceReferenceSuggestions } from "@/lib/chat/workspace-suggestions";
 import { useSkipPendingQuestion } from "@/hooks/chat/use-skip-pending-question";
@@ -76,7 +79,7 @@ export function useChatWorkspaceData() {
 		storage.sessionMetadata.projectId ?? undefined,
 	);
 	const defaultedProjectRef = useRef(false);
-	const { data: projectsData, refetch: refetchProjects } = useChatProjects();
+	const { data: projectsData } = useChatProjects();
 	const { data: modelsData } = useChatModels(activeProjectId);
 	const {
 		commandPaletteOpen,
@@ -214,9 +217,7 @@ export function useChatWorkspaceData() {
 		activeProjectId,
 		deleteSession,
 		getSessionMetadata,
-		refetchProjects,
 		resumeSession,
-		sessionId: sessionMetadata.sessionId,
 		sessions,
 		setActiveProjectId,
 		setSelectedWorkspacePath,
@@ -297,101 +298,113 @@ export function useChatWorkspaceData() {
 	const runRuntimeCommand = useCallback(
 		(command: string, args: string) => {
 			const name = canonicalCommandName(command);
-			if (commandsData?.commands.some((item) => item.name === command && item.source === "prompt")) return false;
-			if (TUI_ONLY_COMMANDS.has(name) || TUI_ONLY_COMMANDS.has(command)) return true;
-			if (name === "settings") {
-				openSettings();
-				return true;
-			}
-			if (name === "model") {
-				setModelPickerOpen(true);
-				return true;
-			}
-			if (name === "effort") {
-				setEffortPickerOpen(true);
-				return true;
-			}
-			if (name === "new") {
-				runWorkspaceAction(() => startNewSession());
-				return true;
-			}
-			if (name === "openui") {
-				if (args) {
-					const uploaded = [...uploadedAttachments];
-					const workspace = [...workspaceAttachments];
-					clearUploadedAttachments();
-					clearWorkspaceAttachments();
-					runWorkspaceAction(async () => {
-						try {
-							const sent = await sendMessage({
-								text: args,
-								mode: chatMode,
-								openUI: true,
-								openUIArtifact: true,
-								attachments: [...workspace, ...uploaded],
+			const runLocalCommand = (localName: LocalRuntimeCommand, localArgs: string) => {
+				switch (localName) {
+					case "settings":
+						openSettings();
+						return true;
+					case "model":
+						setModelPickerOpen(true);
+						return true;
+					case "effort":
+						setEffortPickerOpen(true);
+						return true;
+					case "new":
+						runWorkspaceAction(() => startNewSession());
+						return true;
+					case "openui":
+						if (localArgs) {
+							const uploaded = [...uploadedAttachments];
+							const workspace = [...workspaceAttachments];
+							clearUploadedAttachments();
+							clearWorkspaceAttachments();
+							runWorkspaceAction(async () => {
+								try {
+									const sent = await sendMessage({
+										text: localArgs,
+										mode: chatMode,
+										openUI: true,
+										openUIArtifact: true,
+										attachments: [...workspace, ...uploaded],
+									});
+									if (!sent) restoreAttachments(uploaded, workspace);
+								} catch (error) {
+									restoreAttachments(uploaded, workspace);
+									throw error;
+								}
 							});
-							if (!sent) restoreAttachments(uploaded, workspace);
-						} catch (error) {
-							restoreAttachments(uploaded, workspace);
-							throw error;
 						}
-					});
-				}
-				return true;
-			}
-			if (name === "copy") {
-				const reply = [...messages]
-					.reverse()
-					.find((message) => message.role === "assistant" && message.source !== "local");
-				const text =
-					reply?.parts
-						.filter((part) => part.type === "text")
-						.map((part) => part.text)
-						.join("\n") ?? "";
-				if (text) runWorkspaceAction(() => navigator.clipboard.writeText(text));
-				return true;
-			}
-			if (isSessionTransportCommand(name)) return false;
-			// Only these names are owned by /api/chat/command. All other slash
-			// input (including skills and extensions) follows the normal turn path.
-			if (
-				!["session", "name", "context", "system-prompt", "export", "reload", "tree", "fork", "clone"].includes(name)
-			)
-				return false;
-			const sessionId = getSessionMetadata().sessionId;
-			if (!sessionId) return false;
-			if (name === "fork" && !args) {
-				runWorkspaceAction(async () => {
-					const tree = await chatClient.getSessionTree(sessionId);
-					if (getSessionMetadata().sessionId !== sessionId) return;
-					const entries: Array<{ id: string; preview: string }> = [];
-					const visit = (nodes: Array<SessionTreeNode>) => {
-						for (const node of nodes) {
-							if (node.kind === "message" && node.role === "user")
-								entries.push({ id: node.id, preview: node.preview });
-							visit(node.children);
-						}
-					};
-					visit(tree.nodes);
-					if (entries.length) setForkPickerEntries(entries);
-					else appendLocalMessage("No fork points available.");
-				});
-				return true;
-			}
-			void chatClient
-				.runChatCommand({ sessionId, command: name, args })
-				.then(async (payload) => {
-					if (getSessionMetadata().sessionId !== sessionId) return;
-					if (name === "fork" && typeof payload.newSessionId === "string") {
-						setForkPickerEntries(null);
-						await resumeSession({ ...getSessionMetadata(), sessionId: payload.newSessionId });
-						return;
+						return true;
+					case "copy": {
+						const reply = [...messages]
+							.reverse()
+							.find((message) => message.role === "assistant" && message.source !== "local");
+						const text =
+							reply?.parts
+								.filter((part) => part.type === "text")
+								.map((part) => part.text)
+								.join("\n") ?? "";
+						if (text) runWorkspaceAction(() => navigator.clipboard.writeText(text));
+						return true;
 					}
-					const message = typeof payload.message === "string" ? payload.message : `/${name} completed.`;
-					appendLocalMessage(message);
-				})
-				.catch((error: unknown) => notifyChatError(error));
-			return true;
+					default: {
+						const exhaustive: never = localName;
+						return exhaustive;
+					}
+				}
+			};
+			const runServerCommand = (serverName: string, serverArgs: string) => {
+				const sessionId = getSessionMetadata().sessionId;
+				if (!sessionId) return false;
+				if (serverName === "fork" && !serverArgs) {
+					runWorkspaceAction(async () => {
+						const tree = await getQueryClient().fetchQuery({ ...sessionTreeOptions(sessionId), staleTime: 0 });
+						if (getSessionMetadata().sessionId !== sessionId) return;
+						const entries: Array<{ id: string; preview: string }> = [];
+						const visit = (nodes: Array<SessionTreeNode>) => {
+							for (const node of nodes) {
+								if (node.kind === "message" && node.role === "user")
+									entries.push({ id: node.id, preview: node.preview });
+								visit(node.children);
+							}
+						};
+						visit(tree.nodes);
+						if (entries.length) setForkPickerEntries(entries);
+						else appendLocalMessage("No fork points available.");
+					});
+					return true;
+				}
+				void chatClient
+					.runChatCommand({ sessionId, command: serverName, args: serverArgs })
+					.then(async (payload) => {
+						if (getSessionMetadata().sessionId !== sessionId) return;
+						if (serverName === "fork" && typeof payload.newSessionId === "string") {
+							setForkPickerEntries(null);
+							await resumeSession({ ...getSessionMetadata(), sessionId: payload.newSessionId });
+							return;
+						}
+						const message = typeof payload.message === "string" ? payload.message : `/${serverName} completed.`;
+						appendLocalMessage(message);
+					})
+					.catch((error: unknown) => notifyChatError(error));
+				return true;
+			};
+
+			const kind = classifyRuntimeCommand(command, commandsData);
+			switch (kind) {
+				case "turn":
+					return false;
+				case "tui":
+					return true;
+				case "local":
+					return isLocalRuntimeCommand(name) ? runLocalCommand(name, args) : false;
+				case "server":
+					return runServerCommand(name, args);
+				default: {
+					const exhaustive: never = kind;
+					return exhaustive;
+				}
+			}
 		},
 		[
 			appendLocalMessage,
@@ -546,6 +559,7 @@ export function useChatWorkspaceData() {
 		thinkingLevel,
 		sessionTreeSnapshot: sessionTree.sessionTreeSnapshot,
 		sessionTreeLoading: sessionTree.sessionTreeLoading,
+		sessionTreeRefreshing: sessionTree.sessionTreeRefreshing,
 		sessionTreeError: sessionTree.sessionTreeError,
 		selectedSessionTreeEntryId: sessionTree.selectedSessionTreeEntryId,
 		isSessionTreeStreaming: sessionTree.isSessionTreeStreaming,

@@ -27,6 +27,8 @@ export interface SidebarResource {
 	kind: SidebarResourceKind;
 	children?: SidebarResource[];
 	disabled?: boolean;
+	/** When false, a folder or project stays closed. Omitted containers stay expandable. */
+	expandable?: boolean;
 	/** Extra visual nesting for relationships that stay in the flat resource list. */
 	indent?: number;
 }
@@ -49,6 +51,10 @@ export interface AISidebarProps {
 	renderSecondaryAction?: (item: SidebarResource) => ReactNode;
 	renderMenu?: (item: SidebarResource, controls: SidebarResourceMenuControls) => ReactNode;
 	className?: string;
+	ariaLabel?: string;
+	/** Hides rename and the row action menu. Session rows keep both. */
+	hideActions?: boolean;
+	density?: "default" | "compact";
 }
 
 interface FlatResource {
@@ -62,6 +68,10 @@ const EMPTY_EXPANDED_IDS: string[] = [];
 
 function canContain(item: SidebarResource) {
 	return item.kind === "folder" || item.kind === "project";
+}
+
+function isExpandable(item: SidebarResource) {
+	return canContain(item) && item.expandable !== false;
 }
 
 function flattenResources(
@@ -259,8 +269,18 @@ function getResourceRowClassName(
 	active: boolean,
 	containerActive: boolean,
 	kind: SidebarResourceKind,
+	density: "default" | "compact",
 	disabled?: boolean,
 ) {
+	if (density === "compact") {
+		return cn(
+			"group/resource relative flex h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-sm pe-1 text-xs font-normal outline-none",
+			"text-foreground/65 transition-colors hover:bg-foreground/5 hover:text-foreground/80",
+			"focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
+			"aria-selected:bg-foreground/8 aria-selected:text-foreground/80",
+			disabled && "cursor-not-allowed opacity-45",
+		);
+	}
 	return cn(
 		"group/resource relative flex min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-sm pe-0 text-sm outline-none",
 		"text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
@@ -293,24 +313,30 @@ interface ResourceRowProps {
 	renderSecondaryAction?: AISidebarProps["renderSecondaryAction"];
 	renderMenu?: AISidebarProps["renderMenu"];
 	rowId: string;
+	hideActions: boolean;
+	density: "default" | "compact";
 }
 
 function ResourceRow(props: ResourceRowProps) {
 	const reduce = useReducedMotion() ?? false;
 	const [hovered, setHovered] = useState(false);
 	const acceptsChildren = canContain(props.row.item);
+	const expandable = isExpandable(props.row.item);
 	const renderedIcon = props.renderIcon?.(props.row.item);
 	const icon = renderedIcon === undefined ? defaultIcon(props.row.item, props.expanded) : renderedIcon;
 	const { item } = props.row;
 
 	const handleClick = (event: MouseEvent<HTMLDivElement>) => {
 		if (event.defaultPrevented || props.renaming || item.disabled) return;
-		if (acceptsChildren) props.onContainerSelect();
-		else props.onSelect();
+		if (acceptsChildren) {
+			if (expandable) props.onContainerSelect();
+			return;
+		}
+		props.onSelect();
 	};
 
 	const handleDoubleClick = (event: MouseEvent<HTMLDivElement>) => {
-		if (acceptsChildren || item.kind === "action" || item.disabled) return;
+		if (props.hideActions || acceptsChildren || item.kind === "action" || item.disabled) return;
 		event.preventDefault();
 		props.onRenameStart();
 	};
@@ -322,8 +348,8 @@ function ResourceRow(props: ResourceRowProps) {
 			transition={reduce ? { duration: 0 } : SPRING_LAYOUT}
 			role="treeitem"
 			aria-level={props.row.depth + 1}
-			aria-selected={acceptsChildren ? undefined : props.active}
-			aria-expanded={acceptsChildren ? props.expanded : undefined}
+			aria-selected={acceptsChildren ? (props.hideActions ? false : undefined) : props.active}
+			aria-expanded={expandable ? props.expanded : undefined}
 			aria-disabled={item.disabled || undefined}
 			tabIndex={props.focused ? 0 : -1}
 			data-menu-open={props.menuOpen || undefined}
@@ -339,12 +365,19 @@ function ResourceRow(props: ResourceRowProps) {
 				props.active,
 				props.containerActive,
 				item.kind,
+				props.density,
 				item.disabled,
 			)}
 			style={{ paddingInlineStart: `${8 + (props.row.depth + (item.indent ?? 0)) * 14}px` }}
 		>
 			{icon !== null && (
-				<span aria-hidden="true" className="grid size-4 shrink-0 place-items-center">
+				<span
+					aria-hidden="true"
+					className={cn(
+						"grid shrink-0 place-items-center",
+						props.density === "compact" ? "size-3.5 text-foreground/35" : "size-4",
+					)}
+				>
 					{icon}
 				</span>
 			)}
@@ -354,7 +387,7 @@ function ResourceRow(props: ResourceRowProps) {
 				<>
 					<MarqueeLabel active={hovered || props.menuOpen}>{item.label}</MarqueeLabel>
 					{props.renderSecondaryAction?.(item)}
-					{!item.disabled && item.kind !== "action" && (
+					{!props.hideActions && !item.disabled && item.kind !== "action" && (
 						<ResourceActionMenu
 							item={item}
 							menuOpen={props.menuOpen}
@@ -382,6 +415,9 @@ export function AISidebar({
 	renderSecondaryAction,
 	renderMenu,
 	className,
+	ariaLabel = "Projects and sessions",
+	hideActions = false,
+	density = "default",
 }: AISidebarProps) {
 	const [internalItems, setInternalItems] = useState(items);
 	const [internalExpandedIds, setInternalExpandedIds] = useState(() => new Set(EMPTY_EXPANDED_IDS));
@@ -425,9 +461,13 @@ export function AISidebar({
 
 	const focusRow = useCallback((id: string) => {
 		setFocusedId(id);
-		requestAnimationFrame(() => {
-			document.querySelector<HTMLElement>(`[data-resource-row-id="${CSS.escape(id)}"]`)?.focus();
-		});
+		const row = document.querySelector<HTMLElement>(`[data-resource-row-id="${CSS.escape(id)}"]`);
+		if (row) row.focus();
+		else {
+			requestAnimationFrame(() => {
+				document.querySelector<HTMLElement>(`[data-resource-row-id="${CSS.escape(id)}"]`)?.focus();
+			});
+		}
 	}, []);
 
 	const toggle = useCallback(
@@ -481,36 +521,36 @@ export function AISidebar({
 				return;
 			}
 
-			if (event.key === "ArrowRight" && canContain(row.item)) {
+			if (event.key === "ArrowRight" && isExpandable(row.item)) {
 				event.preventDefault();
 				if (!expandedIds.has(row.item.id)) toggle(row.item.id);
 				else if (next?.parentId === row.item.id) focusRow(next.item.id);
 			} else if (event.key === "ArrowLeft") {
 				event.preventDefault();
-				if (expandedIds.has(row.item.id)) toggle(row.item.id);
+				if (isExpandable(row.item) && expandedIds.has(row.item.id)) toggle(row.item.id);
 				else if (row.parentId) focusRow(row.parentId);
 			} else if (event.key === "Enter" || event.key === " ") {
 				event.preventDefault();
-				if (canContain(row.item)) {
+				if (isExpandable(row.item)) {
 					if (onContainerSelect) onContainerSelect(row.item.id);
 					else toggle(row.item.id);
-				} else onActiveChange?.(row.item.id);
-			} else if (event.key === "F2" && row.item.kind !== "action") {
+				} else if (!canContain(row.item)) onActiveChange?.(row.item.id);
+			} else if (!hideActions && event.key === "F2" && row.item.kind !== "action") {
 				event.preventDefault();
 				setRenamingId(row.item.id);
-			} else if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
+			} else if (!hideActions && (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) {
 				event.preventDefault();
 				setMenuOpenId(row.item.id);
 			}
 		},
-		[expandedIds, flat, focusRow, onActiveChange, onContainerSelect, toggle],
+		[expandedIds, flat, focusRow, hideActions, onActiveChange, onContainerSelect, toggle],
 	);
 
 	return (
 		<>
 			<div
 				role="tree"
-				aria-label="Projects and sessions"
+				aria-label={ariaLabel}
 				aria-multiselectable="false"
 				className={cn(
 					"relative flex min-w-0 flex-col gap-0.5 [overflow-anchor:none] group-data-[state=collapsed]/sidebar:hidden",
@@ -556,6 +596,8 @@ export function AISidebar({
 							renderSecondaryAction={renderSecondaryAction}
 							renderMenu={renderMenu}
 							rowId={row.item.id}
+							hideActions={hideActions}
+							density={density}
 						/>
 					))}
 				</AnimatePresence>

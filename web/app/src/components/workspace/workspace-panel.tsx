@@ -4,12 +4,12 @@ import type {
 	WorkspaceTreeResponse,
 } from "@prime-agent/web-protocol/chat-protocol";
 import { CircleAlert, FileText, HardDrive, type LucideIcon } from "lucide-react";
-import type { ReactNode, RefObject } from "react";
+import type { RefObject } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LazyMarkdown } from "@/components/chat/markdown/lazy-markdown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
-import { FileTree, FileTreeFile, FileTreeFolder } from "@/components/workspace/file-tree";
+import { AISidebar, type SidebarResource } from "@/components/sessions/session-sidebar/resource-tree";
 import { ResourceChipSection } from "@/components/workspace/resources-panel";
 import {
 	nextWorkspaceTreeWidthFromKey,
@@ -172,6 +172,7 @@ export function WorkspacePanelContent({
 			nodes: [scopedNode],
 		};
 	}, [scopeLabel, scopePath, workspace]);
+	const fileResources = useMemo(() => workspaceResources(scopedView.nodes), [scopedView.nodes]);
 
 	const effectiveSelectedPath = useMemo(() => {
 		if (!selectedPath || !workspace) return null;
@@ -283,23 +284,19 @@ export function WorkspacePanelContent({
 						{scopedView.headerLabel}
 					</span>
 				</div>
-				<FileTree
+				<AISidebar
 					ariaLabel={scopePath ? `Files in ${scopedView.headerLabel}` : "Workspace files"}
 					className="gap-0.5"
-					classNames={{
-						item: "h-8 gap-1.5 rounded-sm text-xs font-normal text-foreground/65 hover:bg-foreground/5 hover:text-foreground/80 aria-selected:bg-foreground/8 aria-selected:text-foreground/80",
-						icon: "size-3.5 text-foreground/35",
-						label: "text-xs",
-					}}
-					value={effectiveSelectedPath}
-					onValueChange={(path) => {
+					density="compact"
+					hideActions
+					items={fileResources}
+					activeId={effectiveSelectedPath}
+					onActiveChange={(path) => {
 						if (findWorkspaceNode(workspace.nodes, path)?.type === "file") {
 							setSelectedPath(path);
 						}
 					}}
-				>
-					{scopedView.nodes.map((node) => renderWorkspaceNode(node))}
-				</FileTree>
+				/>
 				{workspace.diagnostics.length > 0 && !scopePath && (
 					<div className="mt-2 border-t border-border/60 pt-2">
 						<ResourceChipSection
@@ -373,16 +370,20 @@ export function WorkspacePanelContent({
 	);
 }
 
-function renderWorkspaceNode(node: WorkspaceTreeNode): ReactNode {
-	if (node.type === "directory") {
-		return (
-			<FileTreeFolder key={node.path} value={node.path} name={node.name}>
-				{node.children?.map((child) => renderWorkspaceNode(child))}
-			</FileTreeFolder>
-		);
-	}
-
-	return <FileTreeFile key={node.path} value={node.path} name={node.name} />;
+function workspaceResources(nodes: Array<WorkspaceTreeNode>): Array<SidebarResource> {
+	return nodes.map((node) => {
+		if (node.type === "directory") {
+			const children = node.children ? workspaceResources(node.children) : undefined;
+			return {
+				id: node.path,
+				label: node.name,
+				kind: "folder",
+				expandable: Boolean(children?.length),
+				children,
+			};
+		}
+		return { id: node.path, label: node.name, kind: "file" };
+	});
 }
 
 /** Renders the selected workspace file or the appropriate loading, error, and empty states. */

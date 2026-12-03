@@ -1,12 +1,30 @@
 import type { ChatCommandsResponse } from "@prime-agent/web-protocol/chat-protocol";
 
 /** Commands the terminal client owns. The web menu does not offer them. */
-export const TUI_ONLY_COMMANDS = new Set(["fullscreen", "quit", "traces", "update"]);
+const TUI_ONLY_COMMANDS = new Set(["fullscreen", "quit", "traces", "update"]);
 
 /** Commands the browser applies itself because they open product UI. */
 const LOCAL_UI_COMMANDS = new Set(["clear", "effort", "model", "new", "settings", "thinking"]);
 
+const LOCAL_RUNTIME_COMMANDS = ["copy", "effort", "model", "new", "openui", "settings"] as const;
+
+const SERVER_COMMANDS = new Set([
+	"clone",
+	"context",
+	"export",
+	"fork",
+	"name",
+	"reload",
+	"session",
+	"system-prompt",
+	"tree",
+]);
+
 const SESSION_TRANSPORT_COMMANDS = new Set(["autonomous", "compact", "goal", "refine"]);
+
+export type RuntimeCommandKind = "local" | "server" | "tui" | "turn";
+
+export type LocalRuntimeCommand = (typeof LOCAL_RUNTIME_COMMANDS)[number];
 
 const ALIASES: Record<string, string> = {
 	clear: "new",
@@ -40,9 +58,25 @@ export function isLocalUiCommand(command: string): boolean {
 	return LOCAL_UI_COMMANDS.has(command) || LOCAL_UI_COMMANDS.has(canonicalCommandName(command));
 }
 
-/** Session commands the daemon executes when the text is sent as a turn. */
-export function isSessionTransportCommand(command: string): boolean {
-	return SESSION_TRANSPORT_COMMANDS.has(canonicalCommandName(command));
+export function isLocalRuntimeCommand(command: string): command is LocalRuntimeCommand {
+	return (LOCAL_RUNTIME_COMMANDS as ReadonlyArray<string>).includes(command);
+}
+
+/**
+ * Classifies a slash command after alias canonicalization.
+ * A prompt-sourced command is a turn even when a builtin shares its name.
+ */
+export function classifyRuntimeCommand(
+	command: string,
+	commands: ChatCommandsResponse | undefined,
+): RuntimeCommandKind {
+	if (commands?.commands.some((item) => item.name === command && item.source === "prompt")) return "turn";
+	const name = canonicalCommandName(command);
+	if (TUI_ONLY_COMMANDS.has(command) || TUI_ONLY_COMMANDS.has(name)) return "tui";
+	if (SESSION_TRANSPORT_COMMANDS.has(name)) return "turn";
+	if (isLocalRuntimeCommand(name)) return "local";
+	if (SERVER_COMMANDS.has(name)) return "server";
+	return "turn";
 }
 
 const LOCAL_UI_LIST = [

@@ -1,4 +1,4 @@
-import type { ProjectId } from "@prime-agent/web-protocol";
+import type { ProjectId, ProjectListResponse } from "@prime-agent/web-protocol";
 import type {
 	ChatMcpDeleteRequest,
 	ChatMcpListResponse,
@@ -9,10 +9,11 @@ import type {
 	ChatProviderRemoveResponse,
 	ChatProviderUpdateRequest,
 	ChatProviderUpdateResponse,
+	ChatSessionInfo,
 	ChatSettingsUpdateRequest,
 } from "@prime-agent/web-protocol/chat-protocol";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { chatClient } from "@/lib/chat/chat-client";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { chatClient, type ChatClient } from "@/lib/chat/chat-client";
 
 export const chatQueryKeys = {
 	models: (projectId?: ProjectId) => ["chat", "models", projectId ?? "default"] as const,
@@ -23,7 +24,17 @@ export const chatQueryKeys = {
 	commands: (projectId?: ProjectId) => ["chat", "commands", projectId ?? "default"] as const,
 	settings: (projectId?: ProjectId) => ["chat", "settings", projectId ?? "default"] as const,
 	workspace: (projectId?: ProjectId) => ["workspace", "tree", projectId ?? "default"] as const,
-	projects: ["projects"] as const,
+	projects: {
+		list: ["projects"] as const,
+	},
+	sessions: {
+		all: ["sessions"] as const,
+		list: (projectId?: ProjectId) => ["sessions", "list", projectId ?? "all"] as const,
+	},
+	sessionTree: {
+		all: ["session-tree"] as const,
+		bySession: (sessionId: string) => ["session-tree", sessionId] as const,
+	},
 } as const;
 
 const keys = chatQueryKeys;
@@ -36,11 +47,34 @@ export function useChatModels(projectId?: ProjectId) {
 	});
 }
 
-export function useChatProjects() {
-	return useQuery({
-		queryKey: keys.projects,
+function projectsListOptions() {
+	return queryOptions({
+		queryKey: keys.projects.list,
 		queryFn: () => chatClient.listProjects(),
 		staleTime: 5_000,
+	});
+}
+
+export function useChatProjects() {
+	return useQuery(projectsListOptions());
+}
+
+export function sessionsListOptions(projectId?: ProjectId, client: Pick<ChatClient, "listSessions"> = chatClient) {
+	return queryOptions({
+		queryKey: keys.sessions.list(projectId),
+		queryFn: () => client.listSessions(projectId),
+		staleTime: 60_000,
+	});
+}
+
+export function useChatSessions(projectId?: ProjectId) {
+	return useQuery(sessionsListOptions(projectId));
+}
+
+export function sessionTreeOptions(sessionId: string) {
+	return queryOptions({
+		queryKey: keys.sessionTree.bySession(sessionId),
+		queryFn: () => chatClient.getSessionTree(sessionId),
 	});
 }
 
@@ -183,5 +217,132 @@ export function useRemoveChatProvider() {
 			void queryClient.invalidateQueries({ queryKey: ["chat", "models"] });
 			void queryClient.invalidateQueries({ queryKey: ["chat", "settings"] });
 		},
+	});
+}
+
+type SessionListSnapshot = Array<[readonly unknown[], Array<ChatSessionInfo> | undefined]>;
+
+function restoreSessionLists(
+	queryClient: ReturnType<typeof useQueryClient>,
+	previous: SessionListSnapshot | undefined,
+) {
+	for (const [key, data] of previous ?? []) {
+		queryClient.setQueryData(key, data);
+	}
+}
+
+export function useRenameChatSession(client: Pick<ChatClient, "renameSession"> = chatClient) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (input: { sessionId: string; title: string }) => client.renameSession(input.sessionId, input.title),
+		onMutate: async ({ sessionId, title }) => {
+			await queryClient.cancelQueries({ queryKey: keys.sessions.all });
+			const previous = queryClient.getQueriesData<Array<ChatSessionInfo>>({ queryKey: keys.sessions.all });
+			queryClient.setQueriesData<Array<ChatSessionInfo>>({ queryKey: keys.sessions.all }, (current) =>
+				current?.map((session) => (session.sessionId === sessionId ? { ...session, title } : session)),
+			);
+			return { previous };
+		},
+		onError: (_error, _input, context) => {
+			restoreSessionLists(queryClient, context?.previous);
+		},
+		onSettled: () => queryClient.invalidateQueries({ queryKey: keys.sessions.all }),
+	});
+}
+
+export function useDeleteChatSession(client: Pick<ChatClient, "deleteSession"> = chatClient) {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (sessionId: string) => client.deleteSession(sessionId),
+		onMutate: async (sessionId) => {
+			await queryClient.cancelQueries({ queryKey: keys.sessions.all });
+			const previous = queryClient.getQueriesData<Array<ChatSessionInfo>>({ queryKey: keys.sessions.all });
+			queryClient.setQueriesData<Array<ChatSessionInfo>>({ queryKey: keys.sessions.all }, (current) =>
+				current?.filter((session) => session.sessionId !== sessionId),
+			);
+			return { previous };
+		},
+		onError: (_error, _sessionId, context) => {
+			restoreSessionLists(queryClient, context?.previous);
+		},
+		onSettled: (_data, _error, sessionId) =>
+			Promise.all([
+				queryClient.invalidateQueries({ queryKey: keys.sessions.all }),
+				queryClient.invalidateQueries({ queryKey: keys.projects.list }),
+				queryClient.invalidateQueries({ queryKey: keys.sessionTree.bySession(sessionId) }),
+			]),
+	});
+}
+
+export function useCreateProject() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (request: { path?: string; directoryToken?: string; name?: string }) =>
+			chatClient.createProject(request),
+		onSuccess: (project) => {
+			queryClient.setQueryData<ProjectListResponse>(keys.projects.list, (current) => {
+				if (!current) return current;
+				if (current.projects.some((item) => item.projectId === project.projectId)) {
+					return {
+						...current,
+						projects: current.projects.map((item) => (item.projectId === project.projectId ? project : item)),
+					};
+				}
+				return { ...current, projects: [...current.projects, project] };
+			});
+		},
+		onSettled: () => queryClient.invalidateQueries({ queryKey: keys.projects.list }),
+	});
+}
+
+export function useRenameProject() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (input: { projectId: ProjectId; name: string }) =>
+			chatClient.renameProject(input.projectId, input.name),
+		onMutate: async ({ projectId, name }) => {
+			await queryClient.cancelQueries({ queryKey: keys.projects.list });
+			const previous = queryClient.getQueryData<ProjectListResponse>(keys.projects.list);
+			queryClient.setQueryData<ProjectListResponse>(keys.projects.list, (current) =>
+				current
+					? {
+							...current,
+							projects: current.projects.map((project) =>
+								project.projectId === projectId ? { ...project, name } : project,
+							),
+						}
+					: current,
+			);
+			return { previous };
+		},
+		onError: (_error, _input, context) => {
+			if (context?.previous) queryClient.setQueryData(keys.projects.list, context.previous);
+		},
+		onSettled: () => queryClient.invalidateQueries({ queryKey: keys.projects.list }),
+	});
+}
+
+export function useUnregisterProject() {
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: (projectId: ProjectId) => chatClient.unregisterProject(projectId),
+		onMutate: async (projectId) => {
+			await queryClient.cancelQueries({ queryKey: keys.projects.list });
+			const previous = queryClient.getQueryData<ProjectListResponse>(keys.projects.list);
+			queryClient.setQueryData<ProjectListResponse>(keys.projects.list, (current) =>
+				current
+					? {
+							...current,
+							projects: current.projects.filter((project) => project.projectId !== projectId),
+							sessions: current.sessions.filter((session) => session.projectId !== projectId),
+						}
+					: current,
+			);
+			return { previous };
+		},
+		onError: (_error, _projectId, context) => {
+			if (context?.previous) queryClient.setQueryData(keys.projects.list, context.previous);
+		},
+		onSettled: () => queryClient.invalidateQueries({ queryKey: keys.projects.list }),
 	});
 }

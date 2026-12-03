@@ -1,5 +1,7 @@
 import type { ChatSessionMetadata } from "@prime-agent/web-protocol/chat-protocol";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ChatClient } from "@/lib/chat/chat-client";
 import { usePiChat } from "@/hooks/chat/use-pi-chat";
@@ -76,12 +78,21 @@ describe("React Doctor lifecycle and accessibility regressions", () => {
 		} as unknown as ChatClient;
 		const persistSession = vi.fn();
 
-		const { unmount } = renderHook(() =>
-			usePiChat(undefined, {
-				client,
-				initialSessionMetadata: metadata,
-				persistSession,
-			}),
+		const queryClient = new QueryClient({
+			defaultOptions: { queries: { retry: false, refetchOnWindowFocus: false } },
+		});
+		const { unmount } = renderHook(
+			() =>
+				usePiChat(undefined, {
+					client,
+					initialSessionMetadata: metadata,
+					persistSession,
+				}),
+			{
+				wrapper: ({ children }: { children: ReactNode }) => (
+					<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+				),
+			},
 		);
 
 		await act(async () => {

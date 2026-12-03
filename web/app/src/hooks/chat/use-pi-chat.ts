@@ -15,6 +15,7 @@ import type {
 } from "@prime-agent/web-protocol/chat-protocol";
 import type { ChatMessage, ChatStatus } from "@prime-agent/web-protocol/chat-types";
 import type { ChatAttachment, ProjectId } from "@prime-agent/web-protocol/fleet-contract";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type MutableRefObject, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import type { ChatClient } from "@/lib/chat/chat-client";
 import { chatClient } from "@/lib/chat/chat-client";
@@ -28,6 +29,12 @@ import {
 } from "@/lib/chat/chat-stream-state";
 import { hydratePlanPresentationMessages, planPresentationForToolCall } from "@/lib/chat/plan-presentation";
 import { isPlanDecisionToolCall } from "@/lib/chat/plan-state";
+import {
+	chatQueryKeys,
+	sessionsListOptions,
+	useDeleteChatSession,
+	useRenameChatSession,
+} from "@/hooks/chat/chat-queries";
 import { resolvePlanDecisionMessages } from "@/hooks/chat/use-pi-chat-plan-decisions";
 import { usePiChatMessaging, usePiChatSessionEvents } from "@/hooks/chat/use-pi-chat-stream";
 import {
@@ -202,11 +209,15 @@ function useSyncedState<T>(initialValue: T | (() => T)): [T, RefObject<T>, (upda
  */
 export function usePiChat(model: ChatModelSelection | undefined, options: UsePiChatOptions) {
 	const { client = chatClient, initialSessionMetadata, persistSession, projectId } = options;
+	const queryClient = useQueryClient();
+	const sessionsQuery = useQuery(sessionsListOptions(undefined, client));
+	const sessions = sessionsQuery.data ?? [];
+	const renameChatSession = useRenameChatSession(client);
+	const deleteChatSession = useDeleteChatSession(client);
 	const [messages, messagesRef, setMessagesSynced] = useSyncedState<Array<ChatMessage>>([]);
 	const [status, setStatus] = useState<ChatStatus>("ready");
 	const [error, setError] = useState<Error | null>(null);
 	const [sessionMetadata, setSessionMetadata] = useState<ChatSessionMetadata>(() => initialSessionMetadata);
-	const [sessions, setSessions] = useState<Array<ChatSessionInfo>>([]);
 	const [activityLabel, activityLabelRef, setActivityLabelSynced] = useSyncedState<string | undefined>(undefined);
 	const [planLabel, planLabelRef, setPlanLabelSynced] = useSyncedState<string | undefined>(undefined);
 	const [queue, setQueue] = useState<QueueState>(EMPTY_QUEUE_STATE);
@@ -221,7 +232,6 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 	const queuedMutationTailRef = useRef<Promise<unknown> | null>(null);
 	const pendingSendControllerRef = useRef<AbortController | null>(null);
 	const streamControllersRef = useRef(new Map<string, AbortController>());
-	const refreshSessionsPromiseRef = useRef<Promise<Array<ChatSessionInfo>> | null>(null);
 	const resumeRequestRef = useRef(0);
 	const statusRef = useRef(status);
 	const initializedRef = useRef(false);
@@ -290,23 +300,11 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 	}, [projectId]);
 
 	const refreshSessions = useCallback(async () => {
-		const pendingRefresh = refreshSessionsPromiseRef.current;
-		if (pendingRefresh) return pendingRefresh;
-
-		const refreshRequest = client.listSessions().then((nextSessions) => {
-			setSessions(nextSessions);
-			return nextSessions;
+		return queryClient.fetchQuery({
+			...sessionsListOptions(undefined, client),
+			staleTime: 0,
 		});
-		refreshSessionsPromiseRef.current = refreshRequest;
-
-		try {
-			return await refreshRequest;
-		} finally {
-			if (refreshSessionsPromiseRef.current === refreshRequest) {
-				refreshSessionsPromiseRef.current = null;
-			}
-		}
-	}, [client]);
+	}, [client, queryClient]);
 
 	const recoverFromForbiddenSession = useCallback(
 		// An override recovers into the project the caller asked to resume,
@@ -715,9 +713,11 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 			setStatus(streamControllersRef.current.has(result.session.sessionId ?? "") ? "streaming" : "ready");
 			notify.success("New session started");
 			await refreshSessions();
+			await queryClient.invalidateQueries({ queryKey: chatQueryKeys.projects.list });
 		},
 		[
 			client,
+			queryClient,
 			refreshSessions,
 			setActivityLabelSynced,
 			setMessagesSynced,
@@ -843,15 +843,14 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 	const renameSession = useCallback(
 		async (sessionId: string, title: string): Promise<boolean> => {
 			try {
-				await client.renameSession(sessionId, title);
-				await refreshSessions();
+				await renameChatSession.mutateAsync({ sessionId, title });
 				return true;
 			} catch (err) {
 				notifyChatError(err);
 				return false;
 			}
 		},
-		[client, refreshSessions],
+		[renameChatSession],
 	);
 	/**
 	 * Deletes a session, clearing the conversation only if that session is still active when deletion completes.
@@ -864,7 +863,7 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 			const deletingActive = sessionMetadataRef.current.sessionId === sessionId;
 			if (deletingActive) stop();
 			try {
-				await client.deleteSession(sessionId);
+				await deleteChatSession.mutateAsync(sessionId);
 				removeSessionOpenUIState(sessionId);
 			} catch (err) {
 				notifyChatError(err);
@@ -875,10 +874,9 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 				setMessagesSynced([]);
 				setPresentationSynced(EMPTY_SESSION_PRESENTATION);
 			}
-			await refreshSessions();
 			return true;
 		},
-		[client, refreshSessions, setMessagesSynced, setPresentationSynced, setSessionMetadataSynced, stop],
+		[deleteChatSession, setMessagesSynced, setPresentationSynced, setSessionMetadataSynced, stop],
 	);
 
 	const getSessionMetadata = useCallback(() => sessionMetadataRef.current, []);
