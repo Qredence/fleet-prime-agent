@@ -69,6 +69,27 @@ describe("SessionTreePanel", () => {
 		expect(screen.getByRole("button", { name: "Rewind here" }).hasAttribute("disabled")).toBe(true);
 	});
 
+	it("offers to view a selected transcript message alongside rewind", () => {
+		const onViewInConversation = vi.fn();
+		render(
+			<SessionTreePanel
+				sessionId="session-1"
+				snapshot={snapshot}
+				loading={false}
+				isStreaming={false}
+				selectedEntryId="user-1"
+				onSelectEntry={vi.fn()}
+				onViewInConversation={onViewInConversation}
+				onRefresh={vi.fn()}
+				onRewind={vi.fn()}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "View in conversation" }));
+		expect(onViewInConversation).toHaveBeenCalledOnce();
+		expect(screen.getByRole("button", { name: "Rewind here" }).hasAttribute("disabled")).toBe(false);
+	});
+
 	it("keeps the confirm dialog open and shows the error when rewind fails", async () => {
 		const onRewind = vi
 			.fn()

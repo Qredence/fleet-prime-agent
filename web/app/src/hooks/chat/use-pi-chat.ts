@@ -798,6 +798,7 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 			if (nextSessionId) {
 				return resumeSession({ sessionId: nextSessionId, projectId: nextProjectId }, { preserveRunning: true });
 			}
+			resumeRequestRef.current++;
 			cancelStreamRecovery();
 			invalidateQueueMutations();
 			setSessionMetadataSynced({ projectId: nextProjectId });

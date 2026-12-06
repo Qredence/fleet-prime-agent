@@ -144,13 +144,13 @@ export function AddModelsDialog({
 				<DialogHeader className="shrink-0">
 					<DialogTitle>Add models</DialogTitle>
 					<DialogDescription>
-						Pick models discovered from your configured providers. For OpenAI Chat Completions, refresh runs{" "}
-						<span className="font-medium">GET {"{baseUrl}/models"}</span>.
+						{modelOptions.length} {modelOptions.length === 1 ? "model" : "models"} discovered. Select models to
+						make them available in chat.
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="max-h-28 shrink-0 overflow-y-auto">
-					<div className="flex min-w-0 flex-wrap gap-1.5 [&_button]:max-w-full [&_button]:h-auto [&_button]:whitespace-normal [&_button]:break-words">
+				{discoverableProviders.length > 0 ? (
+					<div className="flex max-h-28 shrink-0 flex-wrap gap-1.5 overflow-y-auto">
 						{discoverableProviders.map((providerId) => {
 							const discovering = discovery[providerId]?.loading ?? discoveringProviderId === providerId;
 							const activeCount = activeCountByProvider.get(providerId) ?? 0;
@@ -166,16 +166,18 @@ export function AddModelsDialog({
 									}}
 								>
 									{discovering ? <Spinner data-icon="inline-start" /> : <RefreshCw data-icon="inline-start" />}
-									Refresh {providerLabel(providerId)}
-									{discovery[providerId]?.error ? " · Refresh failed (stale)" : ""}
-									{activeCount > 0 ? (
-										<span className="tabular-nums text-muted-foreground">· {activeCount} active</span>
-									) : null}
+									<span className="min-w-0 truncate">
+										Refresh {providerLabel(providerId)}
+										{discovery[providerId]?.error ? " · Refresh failed (stale)" : ""}
+										{activeCount > 0 ? (
+											<span className="tabular-nums text-muted-foreground"> · {activeCount} active</span>
+										) : null}
+									</span>
 								</Button>
 							);
 						})}
 					</div>
-				</div>
+				) : null}
 				<InputGroup>
 					<InputGroupAddon align="inline-start">
 						<Search />
@@ -218,8 +220,8 @@ export function AddModelsDialog({
 											<label
 												key={model.id}
 												className={cn(
-													"flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left transition-[background-color,transform] duration-150",
-													"hover:bg-muted/60 has-focus-visible:ring-2 has-focus-visible:ring-ring active:scale-[0.98]",
+													"flex w-full cursor-pointer items-center gap-3 rounded-sm px-2 py-2 text-left transition-colors duration-80",
+													"hover:bg-muted/60 has-focus-visible:ring-1 has-focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
 													checked && "bg-muted/70",
 												)}
 											>

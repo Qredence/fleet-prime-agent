@@ -107,8 +107,10 @@ export function useChatWorkspaceActions({
 		[resumeSessionForWorkspaceWithResult],
 	);
 
+	const projectSelectionRef = useRef(0);
 	const selectProject = useCallback(
 		async (projectId: ProjectId) => {
+			const selection = ++projectSelectionRef.current;
 			const targetSession = sessions
 				.filter((session) => session.projectId === projectId)
 				.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
@@ -121,12 +123,14 @@ export function useChatWorkspaceActions({
 			setActiveProjectId(projectId);
 			setSelectedWorkspacePath(null);
 			const switched = await switchProject(projectId, targetSession?.sessionId);
+			if (selection !== projectSelectionRef.current) return false;
 			if (!switched) {
 				setActiveProjectId(previousProjectId);
 			} else if (shouldClear) {
 				clearPendingAttachments();
 			}
 			await queryClient.invalidateQueries({ queryKey: chatQueryKeys.projects.list });
+			return switched;
 		},
 		[
 			activeProjectId,

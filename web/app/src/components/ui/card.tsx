@@ -24,7 +24,7 @@ import { FluidHoverHighlight } from "@/components/ui/fluid-hover-highlight";
 
 // ---------------------------------------------------------------------------
 // Card is shadcn/ui's compositional card — the same parts and `data-slot`
-// contract (Card, CardHeader, CardTitle, CardDescription, CardAction,
+// contract (Card, CardHeader, CardTitle, CardDescription,
 // CardContent, CardFooter) — with the Fluid Functionalism layer on top:
 // design tokens, a weight-animated title, and a sibling CardGroup that owns
 // layout (stacked list, inline rows, or grid) plus the magnetic fluid hover
@@ -69,17 +69,12 @@ interface CardContextValue {
 	emphasized: boolean;
 	orientation: CardOrientation;
 	clickable: boolean;
-	/** An inline card holding a full CardImage centres its text + actions in a
-	 *  column beside the image, so the footer drops below the text (hugged and
-	 *  vertically centred) instead of trailing to the right. */
-	hasImage: boolean;
 }
 
 const CardContext = createContext<CardContextValue>({
 	emphasized: false,
 	orientation: "card",
 	clickable: false,
-	hasImage: false,
 });
 
 // ── CardGroup ────────────────────────────────────────────
@@ -284,15 +279,6 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
 		const showRight = divided && hasRight && !(touchesRight(activeIndex ?? -1) || touchesRight(selectedIndex));
 
 		const isInline = orientation === "inline";
-		// An inline card with a full-bleed image reflows so its actions stack under
-		// the text (see the body wrapper below + CardHeader/CardFooter). Match the
-		// image child by identity OR displayName so detection and the split below
-		// agree even when module identity drifts (e.g. HMR duplication).
-		const isCardImage = (child: ReactNode) =>
-			isValidElement(child) &&
-			(child.type === CardImage || (child.type as { displayName?: string })?.displayName === "CardImage");
-		const hasImage = Children.toArray(children).some(isCardImage);
-		const inlineImage = isInline && hasImage;
 		const clickable = !!href || !!onClick;
 		// Title weight follows the persistent selected state only — fluid hover
 		// previews via the highlight fill, not by bolding the label.
@@ -337,32 +323,9 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
 			) : null;
 
 		const cardContext = useMemo<CardContextValue>(
-			() => ({ emphasized, orientation, clickable, hasImage }),
-			[emphasized, orientation, clickable, hasImage],
+			() => ({ emphasized, orientation, clickable }),
+			[emphasized, orientation, clickable],
 		);
-
-		// Inline image cards wrap their non-image parts in a centred column so the
-		// title, description, and actions hug together and sit vertically centred
-		// against the image instead of stretching to its full height.
-		let body: ReactNode = children;
-		if (inlineImage) {
-			const parts = Children.toArray(children);
-			const image = parts.find(isCardImage);
-			const rest = parts.filter((part) => part !== image);
-			body = (
-				<>
-					{image}
-					<div
-						className={cn(
-							"flex min-w-0 flex-1 flex-col justify-center gap-2",
-							compact ? "py-2.5 pr-3" : "py-3.5 pr-4",
-						)}
-					>
-						{rest}
-					</div>
-				</>
-			);
-		}
 
 		const card = (
 			<CardContext.Provider value={cardContext}>
@@ -379,13 +342,9 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
 					aria-disabled={disabled || undefined}
 					className={cn(
 						"group/card relative z-10 min-w-0 min-h-[60px]",
-						inlineImage
-							? // Image on the left; the text + actions ride in a centred
-								// column beside it (see the wrapper in the body below).
-								cn("flex flex-row items-center", compact ? "gap-2.5" : "gap-3")
-							: isInline
-								? cn("flex flex-row items-center", compact ? "gap-2.5 pl-3" : "gap-3 pl-4")
-								: cn("flex flex-col", compact ? "pb-3" : "pb-4"),
+						isInline
+							? cn("flex flex-row items-center", compact ? "gap-2.5 pl-3" : "gap-3 pl-4")
+							: cn("flex flex-col", compact ? "pb-3" : "pb-4"),
 						// Standalone (no group) cards can't lean on the group highlight, so
 						// they carry their own hover tint when interactive.
 						!group && clickable && !disabled && "transition-colors duration-80 hover:bg-hover",
@@ -438,7 +397,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
 
 					{overlay}
 
-					{body}
+					{children}
 
 					{/* Dismiss control sits above the stretched overlay. */}
 					{dismissible && (
@@ -448,11 +407,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
 							aria-label="Dismiss"
 							className={cn(
 								"absolute right-2 top-2 z-30 flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer outline-none transition-colors duration-80 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
-								// Over media the control needs its own ground, or the icon
-								// reads against whatever the image happens to be. Elsewhere
-								// the usual hover fill is enough. The chip takes the button
-								// radius either way.
-								hasImage ? "bg-card/70 backdrop-blur-sm hover:bg-card" : "hover:bg-hover",
+								"hover:bg-hover",
 								// Revealed on hover / focus. focus-visible covers the keyboard
 								// path, since the control is the only way to dismiss.
 								// pointer-events gates alongside opacity: an invisible
@@ -480,13 +435,10 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
 Card.displayName = "Card";
 
 // ── CardHeader ───────────────────────────────────────────
-// shadcn's header grid: title + description stack, with CardAction pinned to
-// the top-right column. In an inline card it becomes the flexible text column
-// between the leading media and trailing footer.
+// The title and description stack in the flexible column between media and the footer.
 
 const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
-	const { orientation, hasImage } = useContext(CardContext);
-	const inlineImage = orientation === "inline" && hasImage;
+	const { orientation } = useContext(CardContext);
 	const sizeClasses = useSize();
 	const compact = sizeClasses.variant === "compact";
 	return (
@@ -494,14 +446,12 @@ const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({
 			ref={ref}
 			data-slot="card-header"
 			className={cn(
-				"grid auto-rows-min items-start gap-1 has-data-[slot=card-action]:grid-cols-[1fr_auto]",
-				inlineImage
-					? "min-w-0"
-					: orientation === "inline"
-						? cn("min-w-0 flex-1", compact ? "py-2.5" : "py-3.5")
-						: compact
-							? "px-3 pt-3"
-							: "px-4 pt-4",
+				"grid auto-rows-min items-start gap-1",
+				orientation === "inline"
+					? cn("min-w-0 flex-1", compact ? "py-2.5" : "py-3.5")
+					: compact
+						? "px-3 pt-3"
+						: "px-4 pt-4",
 				className,
 			)}
 			{...props}
@@ -588,21 +538,6 @@ const CardDescription = forwardRef<HTMLParagraphElement, HTMLAttributes<HTMLPara
 
 CardDescription.displayName = "CardDescription";
 
-// ── CardAction ───────────────────────────────────────────
-// Pinned to the header's top-right column (shadcn's slot). Sits above the
-// stretched overlay so any control inside stays independently clickable.
-
-const CardAction = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => (
-	<div
-		ref={ref}
-		data-slot="card-action"
-		className={cn("relative z-30 col-start-2 row-span-2 row-start-1 self-start justify-self-end", className)}
-		{...props}
-	/>
-));
-
-CardAction.displayName = "CardAction";
-
 // ── CardContent ──────────────────────────────────────────
 
 const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
@@ -626,8 +561,7 @@ CardContent.displayName = "CardContent";
 // clickable. In an inline card it becomes the trailing, right-aligned slot.
 
 const CardFooter = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
-	const { orientation, hasImage } = useContext(CardContext);
-	const inlineImage = orientation === "inline" && hasImage;
+	const { orientation } = useContext(CardContext);
 	const sizeClasses = useSize();
 	const compact = sizeClasses.variant === "compact";
 	return (
@@ -636,13 +570,9 @@ const CardFooter = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({
 			data-slot="card-footer"
 			className={cn(
 				"relative z-30 flex items-center gap-1",
-				inlineImage
-					? // Under the text, left-aligned in natural order (the inline
-						// wrapper owns the spacing).
-						"flex-wrap"
-					: orientation === "inline"
-						? cn("shrink-0 ml-auto", compact ? "pr-3" : "pr-4")
-						: cn("flex-wrap", compact ? "px-3 pt-2.5" : "px-4 pt-3"),
+				orientation === "inline"
+					? cn("shrink-0 ml-auto", compact ? "pr-3" : "pr-4")
+					: cn("flex-wrap", compact ? "px-3 pt-2.5" : "px-4 pt-3"),
 				className,
 			)}
 			{...props}
@@ -716,97 +646,6 @@ function CardMedia({ logo, logoAlt, icon: Icon, size = 22, className }: CardMedi
 		);
 	}
 	return null;
-}
-
-// ── CardImage ────────────────────────────────────────────
-// FF addition: the prominent, full-bleed image (distinct from a small logo).
-// Stacked → a top banner; inline → a full-height leading image on the left that
-// bleeds past the card's left inset to sit flush against the edge.
-
-interface CardImageProps {
-	src: string;
-	alt?: string;
-	className?: string;
-}
-
-function CardImage({ src, alt, className }: CardImageProps) {
-	const { orientation } = useContext(CardContext);
-	return (
-		// eslint-disable-next-line @next/next/no-img-element
-		<img
-			src={src}
-			alt={alt ?? ""}
-			data-slot="card-image"
-			// The image keeps a fixed 2px corner radius in every state — stacked or
-			// inline, framed or borderless — rather than inheriting a frame's larger
-			// clip. The inset outline paints over the edge pixels, so it neither
-			// changes this geometry nor disappears when a pale image meets the page.
-			// (A framed tile still clips the surrounding surface as before.)
-			className={cn(
-				"object-cover rounded-[2px] outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10",
-				orientation === "inline" ? "size-40 shrink-0" : "w-full aspect-[16/9]",
-				className,
-			)}
-		/>
-	);
-}
-
-// A stable marker so the Card can recognise an image child by name, surviving
-// module-identity mismatches (e.g. HMR duplication) that break `type ===`.
-CardImage.displayName = "CardImage";
-
-// ── CardEyebrow ──────────────────────────────────────────
-// Small label above the title (e.g. "New Model"). Deprecated: Fluid
-// Functionalism doesn't use eyebrows, a card starts with its title. Kept so
-// existing code keeps compiling.
-
-/** @deprecated No eyebrows: a card starts with its title. */
-const CardEyebrow = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpanElement>>(({ className, ...props }, ref) => {
-	const compact = useSize().variant === "compact";
-	return (
-		<span
-			ref={ref}
-			data-slot="card-eyebrow"
-			className={cn(typeClass("caption", compact ? "compact" : "default"), "text-muted-foreground", className)}
-			style={{ fontVariationSettings: fontWeights.semibold }}
-			{...props}
-		/>
-	);
-});
-
-CardEyebrow.displayName = "CardEyebrow";
-
-// ── CardFeature ──────────────────────────────────────────
-// FF addition: an icon + title + description row, for feature lists inside
-// CardContent.
-
-interface CardFeatureProps {
-	icon?: IconComponent;
-	title: string;
-	description?: string;
-}
-
-function CardFeature({ icon: Icon, title, description }: CardFeatureProps) {
-	const sizeClasses = useSize();
-	const compact = sizeClasses.variant === "compact";
-	return (
-		<div data-slot="card-feature" className={cn("flex items-start", sizeClasses.gap)}>
-			{Icon && <Icon size={sizeClasses.icon} strokeWidth={1.5} className="mt-0.5 shrink-0 text-muted-foreground" />}
-			<div className="flex flex-col gap-0.5 min-w-0">
-				<span
-					className={cn("text-foreground [text-box:trim-both_cap_alphabetic]", sizeClasses.text)}
-					style={{ fontVariationSettings: fontWeights.semibold }}
-				>
-					{title}
-				</span>
-				{description && (
-					<span className={cn("text-muted-foreground", typeClass("caption", compact ? "compact" : "default"))}>
-						{description}
-					</span>
-				)}
-			</div>
-		</div>
-	);
 }
 
 // ── CardButton ───────────────────────────────────────────
@@ -918,19 +757,4 @@ function CardButton({
 	);
 }
 
-export {
-	Card,
-	CardGroup,
-	CardHeader,
-	CardTitle,
-	CardDescription,
-	CardAction,
-	CardContent,
-	CardFooter,
-	CardMedia,
-	CardImage,
-	CardEyebrow,
-	CardFeature,
-	CardButton,
-};
-export type { CardProps, CardGroupProps, CardLogo, CardButtonProps, CardButtonVariant };
+export { Card, CardGroup, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardMedia, CardButton };

@@ -4,8 +4,20 @@ import type { ComponentProps } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export const SUGGESTION_ITEM_CLASS =
-	"h-auto justify-start rounded-full border border-border/70 bg-background/80 px-3 py-1.5 text-pretty text-sm font-normal text-foreground/65 shadow-sm transition-colors hover:border-border hover:bg-foreground/6 hover:text-foreground";
+export function PromptSuggestionButton({ className, ...props }: ComponentProps<typeof Button>) {
+	return (
+		<Button
+			type="button"
+			variant="outline"
+			size="compact"
+			className={cn(
+				"h-auto min-h-8 justify-start rounded-full border border-border/70 bg-background/80 px-3 py-2 text-pretty text-sm font-normal text-foreground/65 shadow-sm transition-colors hover:border-border hover:bg-foreground/6 hover:text-foreground",
+				className,
+			)}
+			{...props}
+		/>
+	);
+}
 
 export interface PromptSuggestionsProps extends Omit<ComponentProps<"div">, "children"> {
 	suggestions: readonly string[];
@@ -37,15 +49,11 @@ export function PromptSuggestions({
 			{...props}
 		>
 			{suggestions.map((suggestion, index) => (
-				<Button
+				<PromptSuggestionButton
 					key={suggestion}
-					type="button"
-					variant="outline"
-					size="compact"
 					aria-pressed={selectedSuggestion === suggestion}
 					onClick={() => onSuggestion(suggestion)}
 					className={cn(
-						SUGGESTION_ITEM_CLASS,
 						"fade-in slide-in-from-bottom-2 animate-in fill-mode-both cursor-pointer focus-visible:ring-2 focus-visible:ring-ring motion-reduce:animate-none",
 						list && "w-full justify-start rounded-2xl px-4 py-2.5 text-start",
 						selectedSuggestion === suggestion &&
@@ -54,7 +62,7 @@ export function PromptSuggestions({
 					style={{ animationDelay: `${index * 70}ms` }}
 				>
 					{suggestion}
-				</Button>
+				</PromptSuggestionButton>
 			))}
 		</div>
 	);

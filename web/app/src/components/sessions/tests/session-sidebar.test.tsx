@@ -24,7 +24,6 @@ function SidebarHarness({
 	onOpenPanelAction,
 	onBrowseDirectories,
 	onOpenSettings,
-	accountMenu,
 }: SessionSidebarDependencies) {
 	return (
 		<SessionSidebar
@@ -43,7 +42,6 @@ function SidebarHarness({
 				onUnregisterProject,
 			}}
 			navigationActions={{ onOpenPanelAction, onBrowseDirectories, onOpenSettings }}
-			slots={{ accountMenu }}
 		/>
 	);
 }
@@ -455,24 +453,21 @@ describe("SessionSidebar draft sessions", () => {
 		});
 	});
 
-	it("renders the current Fleet version badge in the sidebar footer", () => {
+	it("renders the version beside the brand and opens Settings directly from the footer", () => {
 		expect(fleetVersion()).toBeTruthy();
-		render(
-			<AnimatedSidebarProvider>
-				<SidebarHarness
-					sessions={[]}
-					projects={[project("alpha")]}
-					projectSessions={[]}
-					activeProjectId="alpha"
-					onNewSession={vi.fn()}
-					onResumeSession={vi.fn()}
-					onRenameSession={vi.fn()}
-					onDeleteSession={vi.fn()}
-				/>
-			</AnimatedSidebarProvider>,
-		);
+		const onOpenSettings = vi.fn();
+		renderAlphaProjectSidebar({ onOpenSettings });
 
-		expect(screen.getByLabelText(`Fleet version ${fleetVersion()}`)).toBeTruthy();
-		expect(screen.getByText(`v${fleetVersion()}`)).toBeTruthy();
+		const brand = screen.getByRole("button", { name: /^Qredence$/ });
+		const version = screen.getByLabelText(`Fleet version ${fleetVersion()}`);
+		expect(version.textContent).toBe(`v${fleetVersion()}`);
+		expect(version.previousElementSibling).toBe(brand);
+		const repository = screen.getByRole("link", { name: "GitHub" });
+		expect(repository.getAttribute("href")).toBe("https://github.com/qredence/fleet-prime-agent");
+		expect(repository.getAttribute("target")).toBe("_blank");
+		const settings = screen.getByRole("button", { name: /^Settings$/ });
+		fireEvent.click(settings);
+		expect(onOpenSettings).toHaveBeenCalledOnce();
+		expect(brand.getAttribute("aria-expanded")).toBe("false");
 	});
 });

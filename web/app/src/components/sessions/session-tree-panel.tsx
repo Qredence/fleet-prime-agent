@@ -22,6 +22,7 @@ export type SessionTreePanelProps = {
 	isStreaming: boolean;
 	selectedEntryId?: string | null;
 	onSelectEntry: (entryId: string, messageId?: string) => void;
+	onViewInConversation?: () => void;
 	onRefresh: () => void;
 	onRewind: (entryId: string, expectedLeafId: string | null) => Promise<void>;
 };
@@ -87,6 +88,7 @@ export function SessionTreePanel({
 	isStreaming,
 	selectedEntryId,
 	onSelectEntry,
+	onViewInConversation,
 	onRefresh,
 	onRewind,
 }: SessionTreePanelProps) {
@@ -229,6 +231,11 @@ export function SessionTreePanel({
 				<p className="text-xs text-foreground/45">
 					<span aria-hidden="true">*</span> marks the current leaf on the active branch.
 				</p>
+				{selectedNode && onViewInConversation ? (
+					<Button type="button" size="compact" variant="outline" onClick={onViewInConversation}>
+						View in conversation
+					</Button>
+				) : null}
 				<Button
 					type="button"
 					size="compact"

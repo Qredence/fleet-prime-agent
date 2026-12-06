@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils";
 export interface MessageScrollerProps extends ComponentPropsWithRef<"div"> {
 	/** Keep streamed output pinned while the reader remains near the end. */
 	followOutput?: boolean;
+	/** Start at the live edge unless the caller is revealing a turn. */
+	startAtEnd?: boolean;
 	/** Distance from the end that still counts as following the output. */
 	followThreshold?: number;
 	/** Smoothly follow growing content. */
@@ -42,6 +44,7 @@ export interface MessageScrollerProps extends ComponentPropsWithRef<"div"> {
 
 export function MessageScroller({
 	followOutput = true,
+	startAtEnd = true,
 	followThreshold = 56,
 	smooth = true,
 	onFollowChange,
@@ -145,14 +148,14 @@ export function MessageScroller({
 	}, []);
 
 	useLayoutEffect(() => {
-		followingRef.current = followOutput;
-		if (!followOutput) return;
+		followingRef.current = followOutput && startAtEnd;
+		if (!followingRef.current) return;
 
 		frameRef.current = requestAnimationFrame(() => scrollToEndEvent("auto"));
 		return () => {
 			if (frameRef.current) cancelAnimationFrame(frameRef.current);
 		};
-	}, [followOutput]);
+	}, [followOutput, startAtEnd]);
 
 	useEffect(() => {
 		const content = contentRef.current;

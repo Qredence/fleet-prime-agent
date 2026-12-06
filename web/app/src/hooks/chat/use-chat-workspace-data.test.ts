@@ -1,7 +1,7 @@
 import type { PrimeAgentSessionPresentation } from "@prime-agent/web-protocol/chat-protocol";
 import type { UploadedAttachment, WorkspaceAttachment } from "@prime-agent/web-protocol/fleet-contract";
 import type { ChatMessage, ChatStatus } from "@prime-agent/web-protocol/chat-types";
-import { act, renderHook } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { getQueryClient } from "@/lib/query-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -43,6 +43,13 @@ const harness = vi.hoisted(() => {
 		storedMetadata: {} as StoredMetadata,
 		persistSession: vi.fn(),
 		openPanelAction: vi.fn(),
+		openArtifact: vi.fn(),
+		setRightPanel: vi.fn(),
+		selectTab: vi.fn(),
+		selectScopedTab: vi.fn(),
+		activeTabId: "main",
+		workspaceTreeOptions: vi.fn(),
+		selectedTreeMessageId: undefined as string | undefined,
 		setThinkingLevel: vi.fn(),
 		selectProject: vi.fn(async () => true),
 		piChatCalls: [] as Array<{ modelSelection: unknown; options: Record<string, unknown> }>,
@@ -136,7 +143,10 @@ vi.mock("@/hooks/chat/chat-queries", () => ({
 	useUpdateChatProvider: () => ({ isPending: false, mutateAsync: vi.fn() }),
 	useUpdateChatSettings: () => ({ isPending: false, mutateAsync: vi.fn() }),
 	useUpdateMcpConnection: () => ({ isPending: false, mutateAsync: vi.fn() }),
-	useWorkspaceTree: () => ({ data: undefined, error: undefined, isLoading: false, refetch: vi.fn() }),
+	useWorkspaceTree: (projectId: string | undefined, options: { enabled: boolean }) => {
+		harness.workspaceTreeOptions(projectId, options);
+		return { data: undefined, error: undefined, isLoading: false, refetch: vi.fn() };
+	},
 }));
 
 vi.mock("@/hooks/chat/use-pi-chat", () => ({
@@ -217,18 +227,18 @@ vi.mock("@/components/layout/use-chat-shell-state", () => ({
 		modelKey: undefined,
 		modelSelection: undefined,
 		models: [],
-		openArtifact: vi.fn(),
+		openArtifact: harness.openArtifact,
 		openPanelAction: harness.openPanelAction,
 		openWorkspacePath: vi.fn(),
 		persistSession: harness.persistSession,
 		reopenRightPanel: vi.fn(),
 		resourceCanvasWidth: 420,
 		rightPanel: null,
-		selectedArtifactId: null,
+		selectedArtifacts: {},
 		selectedWorkspacePath: null,
 		setCommandPaletteOpen: vi.fn(),
 		setModelKey: vi.fn(),
-		setRightPanel: vi.fn(),
+		setRightPanel: harness.setRightPanel,
 		setSelectedWorkspacePath: vi.fn(),
 		// The real hook returns a `useCallback` whose identity changes when the
 		// model list reloads. Returning a fresh wrapper on every render reproduces
@@ -242,7 +252,7 @@ vi.mock("@/components/layout/use-chat-shell-state", () => ({
 vi.mock("@/components/settings/use-settings-actions", () => ({ useSettingsActions: () => ({}) }));
 
 vi.mock("@/components/layout/chat-header", () => ({
-	useChatWorkspaceHeader: () => ({ accountMenu: null, center: null, left: null, right: null }),
+	useChatWorkspaceHeader: () => ({ center: null, left: null, right: null }),
 }));
 
 vi.mock("@/components/layout/chat-workspace-dialogs", () => ({
@@ -257,20 +267,23 @@ vi.mock("@/components/layout/chat-workspace-dialogs", () => ({
 }));
 
 vi.mock("@/hooks/sessions/use-agent-tabs", () => ({
-	useAgentTabs: () => ({
-		activeTabId: "main",
+	useAgentTabs: ({ activeProjectId, rootSessionId }: { activeProjectId?: string; rootSessionId?: string }) => ({
+		activeTabId: harness.activeTabId,
 		closeTab: vi.fn(),
 		conversation: { marker: "child" },
 		openChildTab: vi.fn(),
 		selectedChild: undefined,
-		selectTab: vi.fn(),
+		selectTab: (tab: string) => {
+			harness.selectTab(tab);
+			harness.selectScopedTab(activeProjectId, rootSessionId, tab);
+		},
 		tabs: [],
 	}),
 }));
 
 vi.mock("@/hooks/sessions/use-session-tree", () => ({
 	useSessionTree: () => ({
-		highlightedTranscriptMessageId: undefined,
+		highlightedTranscriptMessageId: harness.selectedTreeMessageId,
 		isSessionTreeStreaming: false,
 		refreshSessionTree: vi.fn(),
 		rewindSessionTree: vi.fn(),
@@ -290,6 +303,14 @@ function assistantMessage(id: string, text: string): ChatMessage {
 
 function userMessage(id: string, text: string): ChatMessage {
 	return { id, parts: [{ text, type: "text" }], role: "user" };
+}
+
+function pendingProjectSwitch() {
+	let resolve!: (switched: boolean) => void;
+	const promise = new Promise<boolean>((complete) => {
+		resolve = complete;
+	});
+	return { promise, resolve };
 }
 
 function project(projectId: string, name: string) {
@@ -324,6 +345,8 @@ function resetHarness() {
 	};
 	harness.composerIntent.command = undefined;
 	harness.completion.inlineCompletion = undefined;
+	harness.activeTabId = "main";
+	harness.selectedTreeMessageId = undefined;
 	vi.clearAllMocks();
 }
 
@@ -602,7 +625,9 @@ describe("panel actions", () => {
 	it("switches project before applying a sidebar panel action from another project", async () => {
 		harness.storedMetadata = { projectId: "project-a" };
 		harness.projectsData = { projects: [project("project-a", "Alpha"), project("project-b", "Beta")] };
-		const { result } = renderHook(() => useChatWorkspaceData());
+		const { result, rerender } = renderHook(() => useChatWorkspaceData());
+		const destination = { projectId: "project-b", sessionId: "session-b" };
+		harness.piChat.getSessionMetadata.mockReturnValue(destination);
 
 		await act(async () => {
 			result.current.session.openPanelAction({ panel: "workspace", projectId: "project-b" });
@@ -610,7 +635,150 @@ describe("panel actions", () => {
 		});
 
 		expect(harness.selectProject).toHaveBeenCalledWith("project-b");
-		expect(harness.openPanelAction).toHaveBeenCalledWith({ panel: "workspace", projectId: "project-b" });
+		expect(harness.openPanelAction).not.toHaveBeenCalled();
+		harness.storedMetadata = destination;
+		harness.piChat.sessionMetadata = destination;
+		rerender();
+		await waitFor(() =>
+			expect(harness.openPanelAction).toHaveBeenCalledWith({ panel: "workspace", projectId: "project-b" }),
+		);
+	});
+
+	it.each([
+		["artifacts", "artifacts"],
+		["resources", "session"],
+	] as const)("opens %s using the destination session's tab scope", async (panel, tab) => {
+		harness.storedMetadata = { projectId: "project-a", sessionId: "session-a" };
+		const { result, rerender } = renderHook(() => useChatWorkspaceData());
+		const destination = { projectId: "project-b", sessionId: "session-b" };
+		harness.piChat.getSessionMetadata.mockReturnValue(destination);
+
+		await act(async () => result.current.session.openPanelAction({ panel, projectId: "project-b" }));
+		harness.storedMetadata = destination;
+		rerender();
+		expect(harness.selectTab).not.toHaveBeenCalled();
+
+		harness.piChat.sessionMetadata = destination;
+		rerender();
+		await waitFor(() =>
+			expect(harness.selectScopedTab).toHaveBeenCalledExactlyOnceWith("project-b", "session-b", tab),
+		);
+		if (panel === "resources") expect(result.current.panels.sessionView).toBe("resources");
+	});
+
+	it("discards failed and superseded sidebar requests", async () => {
+		harness.storedMetadata = { projectId: "project-a" };
+		const { result, rerender } = renderHook(() => useChatWorkspaceData());
+		const destination = { projectId: "project-b", sessionId: "session-b" };
+		harness.piChat.getSessionMetadata.mockReturnValue(destination);
+		harness.selectProject.mockResolvedValueOnce(false);
+
+		await act(async () => result.current.session.openPanelAction({ panel: "resources", projectId: "project-b" }));
+		expect(harness.selectTab).not.toHaveBeenCalled();
+
+		const pending = pendingProjectSwitch();
+		harness.selectProject.mockReturnValueOnce(pending.promise);
+		await act(async () => {
+			result.current.session.openPanelAction({ panel: "resources", projectId: "project-b" });
+			result.current.session.openPanelAction({ panel: "artifacts", projectId: "project-a" });
+			pending.resolve(true);
+		});
+		harness.storedMetadata = destination;
+		harness.piChat.sessionMetadata = destination;
+		rerender();
+
+		expect(harness.selectTab).toHaveBeenCalledExactlyOnceWith("artifacts");
+	});
+
+	it("keeps the newest panel request while the destination project is selected optimistically", async () => {
+		harness.storedMetadata = { projectId: "project-a" };
+		const { result, rerender } = renderHook(() => useChatWorkspaceData());
+		const destination = { projectId: "project-b", sessionId: "session-b" };
+		const pending = pendingProjectSwitch();
+		harness.selectProject.mockReturnValueOnce(pending.promise);
+		act(() => result.current.session.openPanelAction({ panel: "artifacts", projectId: "project-b" }));
+		harness.storedMetadata = destination;
+		rerender();
+		act(() => result.current.session.openPanelAction({ panel: "resources", projectId: "project-b" }));
+		expect(harness.selectTab).not.toHaveBeenCalled();
+		expect(harness.selectProject).toHaveBeenCalledOnce();
+
+		harness.piChat.sessionMetadata = destination;
+		harness.piChat.getSessionMetadata.mockReturnValue(destination);
+		await act(async () => pending.resolve(true));
+
+		await waitFor(() =>
+			expect(harness.selectScopedTab).toHaveBeenCalledExactlyOnceWith("project-b", "session-b", "session"),
+		);
+	});
+
+	it("opens Main agent and reveals the selected tree message only when it is in the transcript", () => {
+		harness.selectedTreeMessageId = "session-a-m1";
+		const { result, rerender } = renderHook(() => useChatWorkspaceData());
+		expect(result.current.panels.chatPanelData.viewSessionTreeMessage).toBeUndefined();
+
+		harness.piChat.messages = [userMessage("session-a-m1", "Earlier question")];
+		rerender();
+		act(() => result.current.panels.chatPanelData.viewSessionTreeMessage?.());
+
+		expect(harness.selectTab).toHaveBeenCalledExactlyOnceWith("main");
+		expect(result.current.conversation.highlightedTranscriptMessageId).toBe("session-a-m1");
+		expect(result.current.conversation.revealTranscriptMessage).toMatchObject({
+			messageId: "session-a-m1",
+			requestId: 1,
+		});
+		act(() => result.current.panels.chatPanelData.viewSessionTreeMessage?.());
+		expect(result.current.conversation.revealTranscriptMessage).toMatchObject({
+			messageId: "session-a-m1",
+			requestId: 2,
+		});
+	});
+
+	it("opens an artifact in the Artifacts chat tab instead of the side panel", () => {
+		const { result } = renderHook(() => useChatWorkspaceData());
+
+		act(() => {
+			result.current.conversation.openArtifact("artifact-1");
+		});
+
+		expect(harness.openArtifact).toHaveBeenCalledWith("artifact-1", "artifacts");
+		expect(harness.selectTab).toHaveBeenCalledWith("artifacts");
+		expect(harness.setRightPanel).not.toHaveBeenCalled();
+	});
+
+	it("stops loading the workspace tree when the active tab leaves Session Skills", () => {
+		harness.activeTabId = "session";
+		const { result, rerender } = renderHook(() => useChatWorkspaceData());
+		act(() => result.current.panels.setSessionView("resources"));
+		expect(harness.workspaceTreeOptions).toHaveBeenLastCalledWith(undefined, { enabled: true });
+
+		harness.activeTabId = "main";
+		rerender();
+		expect(harness.workspaceTreeOptions).toHaveBeenLastCalledWith(undefined, { enabled: false });
+	});
+
+	it("opens the session tree in the Session chat tab instead of the side panel", () => {
+		const { result } = renderHook(() => useChatWorkspaceData());
+
+		act(() => {
+			result.current.panels.setRightPanel("session-tree");
+		});
+
+		expect(harness.selectTab).toHaveBeenCalledWith("session");
+		expect(result.current.panels.sessionView).toBe("session-tree");
+		expect(harness.setRightPanel).not.toHaveBeenCalled();
+	});
+
+	it("returns to the main agent when the artifacts shortcut is pressed again", () => {
+		harness.activeTabId = "artifacts";
+		const { result } = renderHook(() => useChatWorkspaceData());
+
+		act(() => {
+			result.current.panels.toggleChatTab("artifacts");
+		});
+
+		expect(harness.selectTab).toHaveBeenCalledWith("main");
+		expect(harness.setRightPanel).not.toHaveBeenCalled();
 	});
 });
 

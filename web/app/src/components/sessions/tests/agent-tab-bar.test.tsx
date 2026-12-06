@@ -78,4 +78,29 @@ describe("AgentTabBar", () => {
 		expect(onNewSession).toHaveBeenCalledOnce();
 		expect(screen.getByTestId("new-chat-tab").className).toContain("hit-area-expand-dense");
 	});
+
+	it("shows the artifacts count and keeps the session label distinct from Activity", () => {
+		render(
+			<AgentTabBar
+				onValueChange={vi.fn()}
+				tabs={[
+					{ id: "main", label: "Main agent", kind: "main" },
+					{ id: "activity", label: "Activity", kind: "activity" },
+					{ id: "artifacts", label: "Artifacts", kind: "artifacts", badge: 3 },
+					{ id: "session", label: "Session", kind: "session", badge: 2 },
+				]}
+				value="artifacts"
+			/>,
+		);
+
+		const artifacts = screen.getByRole("tab", { name: "Artifacts" });
+		const session = screen.getByRole("tab", { name: "Session" });
+		expect(artifacts.textContent).toContain("3");
+		expect(artifacts.querySelector("svg")).toBeTruthy();
+		expect(session.textContent).toContain("2");
+		expect(session.textContent).toContain("Session");
+		expect(session.querySelector("svg")).toBeNull();
+		expect(screen.queryByRole("button", { name: "Close Artifacts tab" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Close Session tab" })).toBeNull();
+	});
 });

@@ -1,5 +1,6 @@
 import type { SessionTreeNode } from "@prime-agent/web-protocol/chat-protocol";
 import type { ProjectId } from "@prime-agent/web-protocol";
+import type { OpenPanelAction } from "@prime-agent/web-protocol/fleet-contract";
 import type { ChatQuestionAnswer } from "@prime-agent/web-protocol/chat-protocol";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { derivePrimeAgentArtifactRuns } from "@/lib/artifacts/prime-agent-artifacts";
@@ -39,12 +40,15 @@ import { useChatWorkspaceActions } from "@/hooks/chat/use-chat-workspace-actions
 import { usePiChat } from "@/hooks/chat/use-pi-chat";
 import { useChatWorkspaceHeader } from "@/components/layout/chat-header";
 import { useChatWorkspaceDialogs } from "@/components/layout/chat-workspace-dialogs";
+import { isChatColumnPanel, isSessionView, type SessionView } from "@/components/layout/right-panel-registry";
 import { useChatShellState } from "@/components/layout/use-chat-shell-state";
 import { useSettingsActions } from "@/components/settings/use-settings-actions";
 import { useThrottledTranscriptSummary, useThrottledWhileLive } from "@/hooks/chat/use-throttled-transcript-summary";
 import type { RightPanelData, WorkspacePanelData } from "@/components/layout/right-panel-data";
 import { useAgentTabs } from "@/hooks/sessions/use-agent-tabs";
 import { useSessionTree } from "@/hooks/sessions/use-session-tree";
+import type { RightPanel } from "@/lib/layout/canvas-utils";
+import { getResourceGroups } from "@/lib/workspace/resource-helpers";
 import { loadWorkspaceFile } from "@/lib/workspace/workspace-file";
 import { notify } from "@/lib/notify";
 
@@ -96,7 +100,7 @@ export function useChatWorkspaceData() {
 		reopenRightPanel,
 		resourceCanvasWidth,
 		rightPanel,
-		selectedArtifactId,
+		selectedArtifacts,
 		selectedWorkspacePath,
 		setCommandPaletteOpen,
 		setModelKey,
@@ -106,6 +110,14 @@ export function useChatWorkspaceData() {
 		themePreference,
 		thinkingLevel,
 	} = useChatShellState(modelsData, storage);
+	const [sessionView, setSessionView] = useState<SessionView>("session-insights");
+	const sidebarPanelRequest = useRef(0);
+	const sidebarPanelSwitch = useRef<{ projectId: ProjectId; result: Promise<boolean> } | undefined>(undefined);
+	const [pendingSidebarPanel, setPendingSidebarPanel] = useState<{
+		action: OpenPanelAction;
+		request: number;
+		sessionId: string | undefined;
+	}>();
 
 	const storedProjectId = initialSessionMetadata.projectId;
 	const firstProjectId = projectsData?.projects[0]?.projectId;
@@ -130,29 +142,12 @@ export function useChatWorkspaceData() {
 	const {
 		data: resourcesData,
 		isLoading: resourcesLoading,
+		isFetching: resourcesRefreshing,
 		error: resourcesError,
 		refetch: refetchResources,
 	} = useChatResources(activeProjectId, storage.sessionMetadata.sessionId ?? undefined);
 	const { data: commandsData } = useChatCommands(activeProjectId, storage.sessionMetadata.sessionId ?? undefined);
 	const { data: settingsData, isLoading: settingsLoading, error: settingsError } = useChatSettings(activeProjectId);
-	const shouldLoadWorkspaceTree = rightPanel === "workspace" || rightPanel === "resources";
-	const {
-		data: workspaceData,
-		isLoading: workspaceLoading,
-		error: workspaceError,
-		refetch: refetchWorkspace,
-	} = useWorkspaceTree(activeProjectId, { enabled: shouldLoadWorkspaceTree });
-
-	const resources = resourcesData ?? null;
-	const workspaceTree = workspaceData ?? null;
-
-	const refreshResources = useCallback(() => {
-		void refetchResources();
-	}, [refetchResources]);
-
-	const refreshWorkspace = useCallback(() => {
-		void refetchWorkspace();
-	}, [refetchWorkspace]);
 
 	const {
 		activityLabel,
@@ -182,6 +177,39 @@ export function useChatWorkspaceData() {
 		projectId: activeProjectId,
 		persistSession,
 	});
+	const loadSubagentSession = useCallback(
+		(parentSessionId: string, childId: string) => chatClient.loadSubagentSession(parentSessionId, childId),
+		[],
+	);
+	const agentTabs = useAgentTabs({
+		activeProjectId,
+		loadSubagentSession,
+		presentation,
+		rootSessionId: sessionMetadata.sessionId,
+	});
+	const { activeTabId, selectTab } = agentTabs;
+	const shouldLoadWorkspaceTree =
+		rightPanel === "workspace" ||
+		rightPanel === "resources" ||
+		(activeTabId === "session" && sessionView === "resources");
+	const {
+		data: workspaceData,
+		isLoading: workspaceLoading,
+		error: workspaceError,
+		refetch: refetchWorkspace,
+	} = useWorkspaceTree(activeProjectId, { enabled: shouldLoadWorkspaceTree });
+
+	const resources = resourcesData ?? null;
+	const workspaceTree = workspaceData ?? null;
+
+	const refreshResources = useCallback(() => {
+		void refetchResources();
+	}, [refetchResources]);
+
+	const refreshWorkspace = useCallback(() => {
+		void refetchWorkspace();
+	}, [refetchWorkspace]);
+
 	const artifactRuns = useMemo(
 		() => derivePrimeAgentArtifactRuns(messages, presentation, status),
 		[messages, presentation, status],
@@ -265,29 +293,6 @@ export function useChatWorkspaceData() {
 		() => buildWorkspaceReferenceSuggestions(workspaceTree),
 		[workspaceTree],
 	);
-	const openProjectPanelAction = useCallback(
-		(action: Parameters<typeof openPanelAction>[0]) => {
-			if (action.projectId && action.projectId !== activeProjectId) {
-				notify.error("This panel action targets a different project.");
-				return;
-			}
-			openPanelAction(action);
-		},
-		[activeProjectId, openPanelAction],
-	);
-	const openSidebarPanelAction = useCallback(
-		(action: Parameters<typeof openPanelAction>[0]) => {
-			if (!action.projectId || action.projectId === activeProjectId) {
-				openPanelAction(action);
-				return;
-			}
-			void selectProject(action.projectId)
-				.then(() => openPanelAction(action))
-				.catch((error) => notifyChatError(error));
-		},
-		[activeProjectId, openPanelAction, selectProject],
-	);
-
 	const openSettings = useCallback(
 		(tab?: SettingsSectionId) => {
 			setSettingsInitialTab(tab);
@@ -493,16 +498,133 @@ export function useChatWorkspaceData() {
 		(path: string, signal?: AbortSignal) => loadWorkspaceFile(path, activeProjectId, signal),
 		[activeProjectId],
 	);
-	const loadSubagentSession = useCallback(
-		(parentSessionId: string, childId: string) => chatClient.loadSubagentSession(parentSessionId, childId),
-		[],
+	const selectColumnTab = useCallback(
+		(tabId: string) => {
+			selectTab(tabId);
+			if ((tabId === "artifacts" || tabId === "session") && isChatColumnPanel(rightPanel)) {
+				setRightPanel(null);
+			}
+		},
+		[rightPanel, selectTab, setRightPanel],
 	);
-	const agentTabs = useAgentTabs({
-		activeProjectId,
-		loadSubagentSession,
-		presentation,
-		rootSessionId: sessionMetadata.sessionId,
-	});
+	const routePanel = useCallback(
+		(panel: RightPanel) => {
+			if (panel === "artifacts") {
+				selectColumnTab("artifacts");
+				return;
+			}
+			if (isSessionView(panel)) {
+				setSessionView(panel);
+				selectTab("session");
+				if (isChatColumnPanel(rightPanel)) setRightPanel(null);
+				return;
+			}
+			setRightPanel(panel);
+		},
+		[rightPanel, selectColumnTab, selectTab, setRightPanel],
+	);
+	const toggleChatTab = useCallback(
+		(target: "artifacts" | "resources") => {
+			if (target === "artifacts") {
+				if (activeTabId === "artifacts") {
+					selectTab("main");
+					return;
+				}
+				routePanel("artifacts");
+				return;
+			}
+			if (activeTabId === "session" && sessionView === "resources") {
+				selectTab("main");
+				return;
+			}
+			routePanel("resources");
+		},
+		[activeTabId, routePanel, selectTab, sessionView],
+	);
+	const dispatchPanelAction = useCallback(
+		(action: Parameters<typeof openPanelAction>[0]) => {
+			const panel = action.panel === "artifacts" && action.relativePath ? "workspace" : action.panel;
+			if (panel === "artifacts" || isSessionView(panel)) {
+				routePanel(panel);
+				if (action.focus) {
+					const target = panel === "artifacts" ? "chat-column-artifacts" : "chat-column-session";
+					window.requestAnimationFrame(() => {
+						document
+							.querySelector<HTMLElement>(`[data-fleet-column-panel-focus="${target}"]`)
+							?.focus({ preventScroll: true });
+					});
+				}
+				return;
+			}
+			openPanelAction(action);
+		},
+		[openPanelAction, routePanel],
+	);
+	const openProjectPanelAction = useCallback(
+		(action: Parameters<typeof openPanelAction>[0]) => {
+			if (action.projectId && action.projectId !== activeProjectId) {
+				notify.error("This panel action targets a different project.");
+				return;
+			}
+			dispatchPanelAction(action);
+		},
+		[activeProjectId, dispatchPanelAction],
+	);
+	const openSidebarPanelAction = useCallback(
+		(action: Parameters<typeof openPanelAction>[0]) => {
+			const request = ++sidebarPanelRequest.current;
+			const inFlight = sidebarPanelSwitch.current;
+			if (!action.projectId || (action.projectId === activeProjectId && inFlight?.projectId !== action.projectId)) {
+				dispatchPanelAction(action);
+				return;
+			}
+			const projectSwitch =
+				inFlight?.projectId === action.projectId
+					? inFlight
+					: { projectId: action.projectId, result: selectProject(action.projectId) };
+			sidebarPanelSwitch.current = projectSwitch;
+			void projectSwitch.result
+				.then((switched) => {
+					const destination = getSessionMetadata();
+					if (switched && request === sidebarPanelRequest.current && destination.projectId === action.projectId) {
+						setPendingSidebarPanel({ action, request, sessionId: destination.sessionId });
+					}
+				})
+				.catch((error) => {
+					if (request === sidebarPanelRequest.current) notifyChatError(error);
+				})
+				.finally(() => {
+					if (sidebarPanelSwitch.current === projectSwitch) sidebarPanelSwitch.current = undefined;
+				});
+		},
+		[activeProjectId, dispatchPanelAction, getSessionMetadata, selectProject],
+	);
+	useEffect(() => {
+		if (!pendingSidebarPanel || pendingSidebarPanel.request !== sidebarPanelRequest.current) return;
+		const { action, request, sessionId } = pendingSidebarPanel;
+		if (activeProjectId !== action.projectId || sessionMetadata.sessionId !== sessionId) return;
+		const frame = window.requestAnimationFrame(() => {
+			if (request !== sidebarPanelRequest.current) return;
+			sidebarPanelRequest.current++;
+			dispatchPanelAction(action);
+		});
+		return () => window.cancelAnimationFrame(frame);
+	}, [activeProjectId, dispatchPanelAction, pendingSidebarPanel, sessionMetadata.sessionId]);
+	const selectSidebarProject = useCallback(
+		async (projectId: ProjectId) => {
+			sidebarPanelRequest.current++;
+			sidebarPanelSwitch.current = undefined;
+			await selectProject(projectId);
+		},
+		[selectProject],
+	);
+	const openArtifactInColumn = useCallback(
+		(artifactId: string, target: Parameters<typeof openArtifact>[1] = "artifacts") => {
+			openArtifact(artifactId, target);
+			if (target === "artifacts") routePanel("artifacts");
+		},
+		[openArtifact, routePanel],
+	);
 	const sessionTree = useSessionTree({
 		sessionMetadata: {
 			sessionId: sessionMetadata.sessionId,
@@ -510,8 +632,28 @@ export function useChatWorkspaceData() {
 		},
 		status,
 		resumeSession: resumeSessionForWorkspaceWithResult,
-		rightPanel,
+		rightPanel: agentTabs.activeTabId === "session" && sessionView === "session-tree" ? "session-tree" : rightPanel,
 	});
+	const [transcriptReveal, setTranscriptReveal] = useState<{
+		sessionId: string | undefined;
+		messageId: string;
+		requestId: number;
+	}>();
+	const selectedTreeMessageId = sessionTree.highlightedTranscriptMessageId;
+	const canViewTreeMessage =
+		!!selectedTreeMessageId &&
+		messages.some(
+			(message) => message.id === selectedTreeMessageId && (message.role === "user" || message.role === "assistant"),
+		);
+	const viewSessionTreeMessage = () => {
+		if (!selectedTreeMessageId || !canViewTreeMessage) return;
+		setTranscriptReveal((previous) => ({
+			sessionId: sessionMetadata.sessionId,
+			messageId: selectedTreeMessageId,
+			requestId: (previous?.requestId ?? 0) + 1,
+		}));
+		selectColumnTab("main");
+	};
 
 	const settingsActions = useSettingsActions({
 		activeProjectId,
@@ -526,13 +668,33 @@ export function useChatWorkspaceData() {
 		themePreference,
 	});
 
+	const transcriptSummary = useThrottledTranscriptSummary(messages, status, sessionMetadata.sessionId ?? "");
+	const artifactBadge = useMemo(() => {
+		const openUIArtifacts = artifactRuns
+			.flatMap((run) => run.artifacts)
+			.filter((artifact) => artifact.kind === "openui-html").length;
+		const total = transcriptSummary.openUIBlocks.length + openUIArtifacts;
+		return total > 0 ? total : undefined;
+	}, [artifactRuns, transcriptSummary]);
+	const resourceBadge = useMemo(() => {
+		const total = getResourceGroups(resources, workspaceTree).reduce((count, group) => count + group.items.length, 0);
+		return total > 0 ? total : undefined;
+	}, [resources, workspaceTree]);
+	const headerTabs = useMemo(
+		() =>
+			agentTabs.tabs.map((tab) => {
+				if (tab.kind === "artifacts") return artifactBadge === undefined ? tab : { ...tab, badge: artifactBadge };
+				if (tab.kind === "session") return resourceBadge === undefined ? tab : { ...tab, badge: resourceBadge };
+				return tab;
+			}),
+		[agentTabs.tabs, artifactBadge, resourceBadge],
+	);
 	const header = useChatWorkspaceHeader({
 		activeTabId: agentTabs.activeTabId,
-		tabs: agentTabs.tabs,
+		tabs: headerTabs,
 		onCloseTab: agentTabs.closeTab,
 		onNewSession: () => runWorkspaceAction(() => startNewSessionForWorkspace()),
-		onSelectTab: agentTabs.selectTab,
-		onOpenSettings: () => openSettings(),
+		onSelectTab: selectColumnTab,
 	});
 
 	const chatPanelData: RightPanelData = {
@@ -549,12 +711,13 @@ export function useChatWorkspaceData() {
 		resources,
 		resourcesError,
 		resourcesLoading,
+		resourcesRefreshing,
 		reopenRightPanel,
 		rightPanel,
-		selectedArtifactId,
-		openArtifact,
+		selectedArtifacts,
+		openArtifact: openArtifactInColumn,
 		sessionId: sessionMetadata.sessionId,
-		setRightPanel,
+		setRightPanel: routePanel,
 		status,
 		thinkingLevel,
 		sessionTreeSnapshot: sessionTree.sessionTreeSnapshot,
@@ -567,8 +730,9 @@ export function useChatWorkspaceData() {
 			void sessionTree.refreshSessionTree().catch(() => undefined);
 		},
 		selectSessionTreeEntry: sessionTree.selectSessionTreeEntry,
+		viewSessionTreeMessage: canViewTreeMessage ? viewSessionTreeMessage : undefined,
 		rewindSessionTree: sessionTree.rewindSessionTree,
-		transcriptSummary: useThrottledTranscriptSummary(messages, status, sessionMetadata.sessionId ?? ""),
+		transcriptSummary,
 	};
 	const workspacePanelData: WorkspacePanelData = {
 		loadWorkspaceFile: loadProjectWorkspaceFile,
@@ -582,6 +746,7 @@ export function useChatWorkspaceData() {
 	return {
 		session: {
 			activeSessionId: sessionMetadata.sessionId,
+			conversationKey: JSON.stringify([sessionMetadata.projectId, sessionMetadata.sessionId]),
 			activeProjectId,
 			openPanelAction: openSidebarPanelAction,
 			projects: projectsData?.projects ?? [],
@@ -593,7 +758,7 @@ export function useChatWorkspaceData() {
 			renameProject,
 			renameSession,
 			resumeSession: resumeSessionForWorkspace,
-			selectProject,
+			selectProject: selectSidebarProject,
 			startNewSession: startNewSessionForWorkspace,
 			startNewSessionInProject,
 			unregisterProject,
@@ -606,8 +771,13 @@ export function useChatWorkspaceData() {
 			editQueuedMessage,
 			error,
 			highlightedTranscriptMessageId: sessionTree.highlightedTranscriptMessageId,
+			revealTranscriptMessage:
+				transcriptReveal?.sessionId === sessionMetadata.sessionId &&
+				transcriptReveal?.messageId === selectedTreeMessageId
+					? transcriptReveal
+					: undefined,
 			messages,
-			openArtifact,
+			openArtifact: openArtifactInColumn,
 			openPanelAction: openProjectPanelAction,
 			persistOpenUIArtifact,
 			presentation,
@@ -653,7 +823,10 @@ export function useChatWorkspaceData() {
 			handleResourceCanvasWidthChange,
 			resourceCanvasWidth,
 			rightPanel,
-			setRightPanel,
+			sessionView,
+			setSessionView,
+			setRightPanel: routePanel,
+			toggleChatTab,
 			workspacePanelData,
 		},
 		dialogs: {

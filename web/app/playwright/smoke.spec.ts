@@ -623,9 +623,49 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 		expect(browserErrors).toEqual([]);
 	});
 
+	test("Focus chat returns from Artifacts and Session without losing the draft", async ({ page }) => {
+		await mockEmptyWelcomeChat(page, "draft-tab-switch");
+		const commandsResponse = page.waitForResponse((response) => isGetPath(response, "/api/chat/commands"));
+		await page.goto("/");
+		await commandsResponse;
+		const prompt = page.getByRole("textbox", { name: "Prompt", exact: true });
+		await prompt.fill("Unsent draft");
+
+		for (const [label, panel] of [
+			[/^Artifacts/, "chat-column-artifacts"],
+			[/^Session/, "chat-column-session"],
+		] as const) {
+			await page.getByRole("tab", { name: label }).click();
+			await expect(page.getByTestId(panel)).toBeVisible();
+			await expect(prompt).toBeHidden();
+			await page.keyboard.press("Control+Shift+C");
+			await expect(prompt).toBeFocused();
+			await expect(prompt).toHaveValue("Unsent draft");
+		}
+	});
+
+	test("New chat starts empty after leaving a draft in Artifacts", async ({ page }) => {
+		await mockEmptyWelcomeChat(page, "draft-before-new-chat");
+		await page.route("**/api/chat/new", (route) =>
+			route.fulfill({ json: { session: { sessionId: "new-conversation" }, messages: [] } }),
+		);
+		const commandsResponse = page.waitForResponse((response) => isGetPath(response, "/api/chat/commands"));
+		await page.goto("/");
+		await commandsResponse;
+		const prompt = page.getByRole("textbox", { name: "Prompt", exact: true });
+		await prompt.fill("Draft for the original conversation");
+		await page.getByRole("tab", { name: /^Artifacts/ }).click();
+		await expect(page.getByTestId("chat-column-artifacts")).toBeVisible();
+		await page.getByTestId("new-chat-tab").click();
+		await expect(prompt).toBeVisible();
+		await expect(prompt).toHaveValue("");
+	});
+
 	test("Codex-style sidebar preserves the project hierarchy and chrome", async ({ page }) => {
 		await page.setViewportSize({ width: 1400, height: 900 });
+		const commandsResponse = page.waitForResponse((response) => isGetPath(response, "/api/chat/commands"));
 		await page.goto("/");
+		await commandsResponse;
 		await expect(page.getByRole("textbox", { name: "Prompt" })).toBeVisible({ timeout: 15_000 });
 
 		const sidebar = page.getByRole("complementary", { name: "Fleet projects and sessions" });
@@ -633,7 +673,7 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 		const sidebarWidth = await sidebar.evaluate((element) => Math.round(element.getBoundingClientRect().width));
 		expect(sidebarWidth).toBeGreaterThanOrEqual(240);
 		expect(sidebarWidth).toBeLessThanOrEqual(320);
-		const brandButton = sidebar.getByRole("button", { name: "Qredence Fleet", exact: true });
+		const brandButton = sidebar.getByRole("button", { name: "Qredence", exact: true });
 		await expect(brandButton).toBeVisible();
 		const brandLayout = await brandButton.evaluate((element) => {
 			const buttonStyle = getComputedStyle(element);
@@ -647,16 +687,20 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 			};
 		});
 		expect(brandLayout.flexGrow).toBe("0");
-		expect(brandLayout.flexShrink).toBe("0");
+		expect(brandLayout.flexShrink).toBe("1");
 		expect(brandLayout.buttonWidth).toBeLessThan(brandLayout.rowWidth);
 		await expect(sidebar.getByRole("button", { name: "New chat", exact: true })).toBeVisible();
 		await expect(sidebar.getByText("Projects", { exact: true })).toBeVisible();
 		await expect(sidebar.getByText("Recents", { exact: true })).toHaveCount(0);
-		const accountButton = sidebar.getByRole("button", { name: "Open account menu" });
-		await expect(accountButton).toContainText("Qredence");
-		expect(await accountButton.evaluate((element) => getComputedStyle(element).borderTopColor)).toMatch(
-			/transparent|rgba\(0, 0, 0, 0\)/,
-		);
+		const version = sidebar.getByLabel(/^Fleet version /);
+		await expect(version).toBeVisible();
+		expect(await version.evaluate((element) => element.previousElementSibling?.textContent?.trim())).toBe("Qredence");
+		const settings = sidebar.getByRole("button", { name: "Settings", exact: true });
+		await settings.press("Enter");
+		const settingsDialog = page.getByRole("dialog", { name: "Settings", exact: true });
+		await expect(settingsDialog).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(settingsDialog).toBeHidden();
 		await expect(page.locator('[data-openui-devtools-root] > div > button[aria-label^="Open OpenUI"]')).toBeHidden();
 
 		await expect(sidebar.getByRole("button", { name: "Search projects and sessions" })).toBeVisible();
@@ -929,7 +973,13 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 		await expect(sidebarDialog).toBeVisible();
 		const sidebarBox = await sidebarDialog.boundingBox();
 		expect(sidebarBox?.width).toBeLessThanOrEqual(700 * 0.88);
-		await expect(sidebarDialog.getByRole("button", { name: "Open account menu" })).toContainText("Qredence");
+		await expect(sidebarDialog.getByLabel(/^Fleet version /)).toBeVisible();
+		await expect(sidebarDialog.getByRole("link", { name: "GitHub" })).toBeVisible();
+		await sidebarDialog.getByRole("button", { name: "Settings", exact: true }).press("Enter");
+		const settingsDialog = page.getByRole("dialog", { name: "Settings", exact: true });
+		await expect(settingsDialog).toBeVisible();
+		await page.keyboard.press("Escape");
+		await expect(settingsDialog).toBeHidden();
 		await page.keyboard.press("Escape");
 		await expect(sidebarDialog).toHaveCount(0);
 		await openWorkspaceFromLauncher(page);

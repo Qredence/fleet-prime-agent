@@ -79,12 +79,17 @@ export function usePanelKeybindings({
 	enabled = true,
 	onCommandPaletteToggle,
 	onClosePanel,
+	onFocusChat,
+	onToggleChatTab,
 	rightPanel,
 	setRightPanel,
 }: {
 	enabled?: boolean;
 	onCommandPaletteToggle?: () => void;
 	onClosePanel?: () => void;
+	onFocusChat: () => void;
+	/** Artifacts and resources shortcuts toggle the chat column. Pressing again returns to Main agent. */
+	onToggleChatTab: (target: "artifacts" | "resources") => void;
 	rightPanel: RightPanelState;
 	setRightPanel: (panel: RightPanelState) => void;
 }): void {
@@ -94,9 +99,9 @@ export function usePanelKeybindings({
 		const handleKeyDown = (event: KeyboardEvent) => {
 			const match = (action: FleetPanelKeybindingAction) => matches(event, keybindings[action]);
 			let handled = true;
-			if (match("toggleResources")) setRightPanel(rightPanel === "resources" ? null : "resources");
+			if (match("toggleResources")) onToggleChatTab("resources");
 			else if (match("toggleWorkspace")) setRightPanel(rightPanel === "workspace" ? null : "workspace");
-			else if (match("toggleArtifacts")) setRightPanel(rightPanel === "artifacts" ? null : "artifacts");
+			else if (match("toggleArtifacts")) onToggleChatTab("artifacts");
 			else if (match("toggleSubagents")) setRightPanel(rightPanel === "subagents" ? null : "subagents");
 			else if (onCommandPaletteToggle && match("toggleCommandPalette")) onCommandPaletteToggle();
 			else if (rightPanel && match("closePanel")) {
@@ -105,9 +110,12 @@ export function usePanelKeybindings({
 					setRightPanel(null);
 					focusChatComposer();
 				}
-			} else if (rightPanel && match("focusPanel")) {
-				document.querySelector<HTMLElement>("[data-fleet-panel-focus]")?.focus({ preventScroll: true });
-			} else if (match("focusChat")) focusChatComposer();
+			} else if (match("focusPanel")) {
+				const sidePanel = rightPanel && document.querySelector<HTMLElement>("[data-fleet-panel-focus]");
+				const target = sidePanel || document.querySelector<HTMLElement>("[data-fleet-column-panel-focus]");
+				target?.focus({ preventScroll: true });
+				handled = Boolean(target);
+			} else if (match("focusChat")) onFocusChat();
 			else handled = false;
 
 			if (handled) {
@@ -118,5 +126,5 @@ export function usePanelKeybindings({
 
 		document.addEventListener("keydown", handleKeyDown);
 		return () => document.removeEventListener("keydown", handleKeyDown);
-	}, [enabled, onCommandPaletteToggle, onClosePanel, rightPanel, setRightPanel]);
+	}, [enabled, onClosePanel, onCommandPaletteToggle, onFocusChat, onToggleChatTab, rightPanel, setRightPanel]);
 }

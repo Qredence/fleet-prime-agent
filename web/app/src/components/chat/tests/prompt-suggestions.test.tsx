@@ -14,6 +14,8 @@ describe("PromptSuggestions", () => {
 		);
 
 		const suggestion = screen.getByRole("button", { name: "Go deeper on this" });
+		expect(suggestion.classList.contains("py-2")).toBe(true);
+		expect(suggestion.classList.contains("min-h-8")).toBe(true);
 		expect(suggestion.className).toContain("!text-background");
 		expect(suggestion.className).toContain("hover:!text-background");
 		expect(suggestion.className).toContain("focus-visible:!text-background");

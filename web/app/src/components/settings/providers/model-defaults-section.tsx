@@ -138,18 +138,6 @@ export function ModelDefaultsSection({
 	return (
 		<SettingsPane
 			title="LLM Models"
-			description={
-				<>
-					Models available in chat. <span className="tabular-nums">{listedModels.length}</span> in list
-					{modelOptions.length > 0 ? (
-						<>
-							{" "}
-							· <span className="tabular-nums">{modelOptions.length}</span> discovered
-						</>
-					) : null}
-					.
-				</>
-			}
 			actions={
 				<SettingsCommitActions
 					dirty={modelDirty}
@@ -170,7 +158,7 @@ export function ModelDefaultsSection({
 						value={modelFilter}
 						onChange={(event) => onModelFilterChange(event.target.value)}
 						placeholder="Search listed models…"
-						disabled={disabled || listedModels.length === 0}
+						disabled={disabled}
 					/>
 				</InputGroup>
 				<Button type="button" variant="outline" size="compact" disabled={disabled} onClick={openAddDialog}>
@@ -183,12 +171,6 @@ export function ModelDefaultsSection({
 				{emptyMessage ? (
 					<div className="flex flex-col items-center gap-3 py-8">
 						<p className="px-1 text-center text-xs text-pretty text-muted-foreground">{emptyMessage}</p>
-						{!normalizedFilter ? (
-							<Button type="button" variant="outline" size="compact" disabled={disabled} onClick={openAddDialog}>
-								<Plus data-icon="inline-start" />
-								Add models
-							</Button>
-						) : null}
 					</div>
 				) : (
 					groupedListed.map(([provider, models]) => (
@@ -209,9 +191,9 @@ export function ModelDefaultsSection({
 											<ProviderCardMedia provider={model.provider} />
 											<CardHeader>
 												<CardTitle className="truncate">{model.name}</CardTitle>
-												<CardDescription className="truncate">
-													{`${providerLabel(model.provider)} · ${model.modelId}`}
-												</CardDescription>
+												{model.name !== model.modelId ? (
+													<CardDescription className="truncate">{model.modelId}</CardDescription>
+												) : null}
 											</CardHeader>
 											<CardFooter>
 												{isDefault ? (

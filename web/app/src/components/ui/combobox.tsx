@@ -15,7 +15,7 @@ import {
 	type HTMLAttributes,
 	type InputHTMLAttributes,
 } from "react";
-import { m, AnimatePresence, animate, useMotionValue } from "motion/react";
+import { m, AnimatePresence } from "motion/react";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import { useIcons, type IconComponent } from "@/lib/fluid/icon-context";
@@ -30,7 +30,7 @@ import {
 } from "@/hooks/use-fluid-hover";
 import { useMergeSplitBlocks, useSelectionRuns, SelectionBackgrounds } from "@/hooks/use-merge-split";
 import { useShape, usePopupShape } from "@/lib/fluid/shape-context";
-import { SizeProvider, useSize, typeClass, type SizeVariant } from "@/lib/fluid/size-context";
+import { SizeProvider, useSize, type SizeVariant } from "@/lib/fluid/size-context";
 import { Elevated } from "@/lib/fluid/elevated";
 import {
 	PopupShield,
@@ -145,8 +145,7 @@ interface ComboboxProps<T extends ComboboxItemData = ComboboxItemData, Multiple 
 	children: ReactNode;
 	/** The options. Strings, or `{ value, label, … }` objects. */
 	items: readonly T[];
-	/** Select any number of items; pair with ComboboxChips for the field.
-	 *  Values become `string[]`. @default false */
+	/** Select any number of items. Values become `string[]`. @default false */
 	multiple?: Multiple;
 	/** Selected value(s): a string ("" = none), or an array when `multiple`. */
 	value?: ComboboxValue<Multiple>;
@@ -162,7 +161,7 @@ interface ComboboxProps<T extends ComboboxItemData = ComboboxItemData, Multiple 
 	/** The create row's label. @default (query) => `Create “${query}”` */
 	createLabel?: (query: string) => ReactNode;
 	/** Multiple only: selected items leave the list, so it reads as what is
-	 *  left to add. The chips are then the only way to deselect.
+	 *  left to add.
 	 *  @default false */
 	hideSelected?: boolean;
 	disabled?: boolean;
@@ -403,7 +402,6 @@ const fieldVariants = cva(
 // field's ring so they need no frame of their own.
 // Chips and the small buttons inside the field follow the shape: round for
 // pill, 1px for sharp. Rounded keeps each class's own radius.
-const chipRadius = { pill: "rounded-full", rounded: "rounded-md", sharp: "rounded-[1px]" };
 const fieldButtonRadius = { pill: "rounded-full", rounded: "", sharp: "rounded-[1px]" };
 
 const fieldButtonClass =
@@ -418,7 +416,6 @@ const clearHitArea = (compact: boolean) =>
 // A chip's ✕ sits on the chip's own hover-tinted fill, so it steps up a notch.
 // The 16/20px × grows by the chip's own 2px edge (a pseudo-element), so the
 // target reaches the chip's full height without overlapping the next chip.
-const chipRemoveClass = cn(fieldButtonClass, "relative rounded hover:bg-active before:absolute before:-inset-0.5");
 
 interface ComboboxFieldProps
 	extends
@@ -542,213 +539,6 @@ const ComboboxInput = forwardRef<HTMLInputElement, ComboboxInputProps>(
 );
 
 ComboboxInput.displayName = "ComboboxInput";
-
-// ---------------------------------------------------------------------------
-// ComboboxChips — the multiple-selection field: one chip per selected item
-// ahead of the text input, wrapping onto new lines as they accumulate.
-// Backspace in an empty input removes the last chip; ArrowLeft walks into
-// the chips, where Backspace/Delete removes the focused one.
-// ---------------------------------------------------------------------------
-
-type ComboboxChipsProps = ComboboxFieldProps;
-
-/** Springs the chips field's height to the measured chip row stack (plus
- *  `padY`, the field's vertical padding) as chips wrap and unwrap. The
- *  height lives in a MotionValue driving an inline style, and for a reason:
- *  the field must stay pinned at its old height through the reflow that
- *  wraps a chip, or its auto height lands on the new row before any spring
- *  can start and the growth snaps. First measure sets the pin; every later
- *  one springs it. Measured (offsetHeight + ResizeObserver), never
- *  `height: "auto"`: framer resolves "auto" from the element's *visual*
- *  (transformed) size, so under a scaled ancestor (the /demo card) the
- *  spring would overshoot. Layout metrics are transform-immune. */
-function useChipRowHeight(padY: number) {
-	const height = useMotionValue<number | "auto">("auto");
-	const roRef = useRef<ResizeObserver | null>(null);
-	const padRef = useRef(padY);
-	useIsoLayoutEffect(() => {
-		padRef.current = padY;
-	});
-	const measure = useCallback(
-		(el: HTMLDivElement | null) => {
-			roRef.current?.disconnect();
-			roRef.current = null;
-			if (!el) return;
-			const measure = () => {
-				if (el.offsetHeight <= 0) return;
-				const target = el.offsetHeight + padRef.current;
-				if (height.get() === "auto") height.set(target);
-				else if (height.get() !== target) animate(height, target, spring.fast);
-			};
-			// The observer reports the row once on observing, before the next
-			// paint: the first measure rides that. Read here instead, in the
-			// ref, each field forced a layout of its own as it mounted (a table
-			// of tag cells, one per row).
-			const ro = new ResizeObserver(measure);
-			ro.observe(el);
-			roRef.current = ro;
-		},
-		[height],
-	);
-	return { measure, height };
-}
-
-const ComboboxChips = forwardRef<HTMLInputElement, ComboboxChipsProps>(
-	({ className, variant, icon: Icon, placeholder = "Search…", error, clearable = false, size, ...props }, ref) => {
-		const icons = useIcons();
-		const XIcon = icons.x;
-		const shape = useShape();
-		const sizeClasses = useSize(size);
-		const compact = sizeClasses.variant === "compact";
-		const { anchorRef, open, disabled, inputValue, values } = useComboboxContext();
-		const { measure: measureChipRows, height: chipRowsHeight } = useChipRowHeight(compact ? 8 : 12);
-
-		return (
-			<div className="flex flex-col gap-1">
-				<ComboboxPrimitive.Chips
-					ref={anchorRef}
-					// The field springs to the chip rows' measured height as they
-					// wrap and unwrap, instead of snapping a row taller or shorter.
-					render={<m.div style={{ height: chipRowsHeight }} />}
-					// Chips stamps no state attributes of its own (InputGroup does);
-					// the field ladder and the chevron read these.
-					data-disabled={disabled || undefined}
-					data-popup-open={open || undefined}
-					className={cn(
-						fieldVariants({ variant }),
-						// Grows with its chips. Rows top-align (`items-start`) so the
-						// icon and controls hold the first line while chips wrap; the
-						// vertical padding is exactly what centers one 24px (20px
-						// compact) row inside the ladder height.
-						"!items-start",
-						compact ? "min-h-7 py-1" : "min-h-9 py-1.5",
-						sizeClasses.gap,
-						compact ? "px-2" : "px-2.5",
-						compact ? "min-w-[128px]" : "min-w-[160px]",
-						shape.input,
-						error && "ring-destructive/50 hover:ring-destructive/50 focus-within:ring-destructive/50",
-						className,
-					)}
-				>
-					{Icon && (
-						// A row-height box keeps the icon centered on the first line.
-						<span className={cn("flex shrink-0 items-center", compact ? "h-5" : "h-6")}>
-							<Icon
-								size={sizeClasses.icon}
-								strokeWidth={1.5}
-								className="shrink-0 text-muted-foreground transition-[color,stroke-width] duration-80 group-focus-within:text-foreground group-focus-within:stroke-[2]"
-							/>
-						</span>
-					)}
-					<div
-						ref={measureChipRows}
-						className={cn(
-							"relative flex min-w-0 flex-1 flex-wrap items-center gap-1",
-							// A chip leads the field: the row pulls left so the chip sits
-							// an even distance from every edge. The offset lives here, not
-							// on the container's padding, so it can never be eased against
-							// the chip's spring and drag the caret with it; the row snaps
-							// instead, in the same frame as the chip. An icon keeps the full inset — it leads,
-							// not the chip.
-							!Icon && values.length > 0 && "-ml-1",
-						)}
-					>
-						<ComboboxPrimitive.Value>
-							{(selected: ComboboxItemData[] | null) => (
-								<>
-									{/* Chips pop in and out on the fast tier and slide into
-                      their new slots; an exiting chip is inert while it
-                      fades, since the primitive has already dropped it.
-                      popLayout lifts the exiting chip out of the flow at
-                      once, so the field reflows immediately rather than
-                      after the fade. */}
-									<AnimatePresence initial={false} mode="popLayout">
-										{(selected ?? []).map((item) => {
-											const label = itemLabel(item);
-											return (
-												<m.span
-													key={itemValue(item)}
-													layout
-													initial={{ opacity: 0, scale: 0.9 }}
-													animate={{ opacity: 1, scale: 1 }}
-													exit={{
-														opacity: 0,
-														scale: 0.9,
-														pointerEvents: "none",
-														transition: spring.fast.exit,
-													}}
-													transition={spring.fast}
-													// Grow from the left edge, where the typed text
-													// just was — not from the middle of the chip.
-													style={{ originX: 0 }}
-													className="inline-flex max-w-full shrink-0"
-												>
-													<ComboboxPrimitive.Chip
-														aria-label={label}
-														className={cn(
-															"inline-flex max-w-full shrink-0 items-center gap-0.5 bg-hover pl-2 pr-0.5 text-foreground outline-none",
-															chipRadius[shape.variant],
-															"focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
-															compact ? "h-5" : "h-6",
-															typeClass("caption", compact ? "compact" : "default"),
-														)}
-													>
-														<span className="truncate">{label}</span>
-														<ComboboxPrimitive.ChipRemove
-															aria-label={`Remove ${label}`}
-															className={cn(
-																chipRemoveClass,
-																fieldButtonRadius[shape.variant],
-																compact ? "size-4" : "size-5",
-															)}
-														>
-															<XIcon size={compact ? 10 : 12} strokeWidth={2} />
-														</ComboboxPrimitive.ChipRemove>
-													</ComboboxPrimitive.Chip>
-												</m.span>
-											);
-										})}
-									</AnimatePresence>
-									{/* The field sizes to what is typed (`size` is the
-                      intrinsic width; flex-auto grows it across the rest
-                      of its row) so it stays beside the chips while it
-                      fits and wraps only once the text no longer does.
-                      It never animates: chips slide, the field snaps.
-                      Animating it read as the placeholder sliding in from
-                      the right when the last chip went. */}
-									<span className="flex min-w-6 flex-auto">
-										<ComboboxPrimitive.Input
-											ref={ref}
-											size={Math.max(1, inputValue.length + 1)}
-											placeholder={selected?.length ? undefined : placeholder}
-											aria-invalid={!!error || undefined}
-											className={cn(
-												"w-full min-w-0 rounded-none bg-transparent text-foreground placeholder:text-muted-foreground outline-none font-[inherit]",
-												sizeClasses.field,
-												// Line box = row height, so the caret spans the chip
-												// row. After the role: cn() keeps the later leading.
-												compact ? "h-5 leading-5" : "h-6 leading-6",
-											)}
-											{...props}
-										/>
-									</span>
-								</>
-							)}
-						</ComboboxPrimitive.Value>
-					</div>
-					<FieldControls clearable={clearable} compact={compact} iconSize={sizeClasses.icon} />
-				</ComboboxPrimitive.Chips>
-				{error && (
-					<span className="text-[length:var(--fs-caption,12px)] leading-[var(--lh-caption,16px)] text-destructive pl-3">
-						{error}
-					</span>
-				)}
-			</div>
-		);
-	},
-);
-
-ComboboxChips.displayName = "ComboboxChips";
 
 // ---------------------------------------------------------------------------
 // ComboboxContent — the popup surface. Holds ComboboxEmpty and ComboboxList.
@@ -1256,25 +1046,4 @@ ComboboxEmpty.displayName = "ComboboxEmpty";
 // Exports
 // ---------------------------------------------------------------------------
 
-export {
-	Combobox,
-	ComboboxInput,
-	ComboboxChips,
-	ComboboxContent,
-	ComboboxList,
-	ComboboxItem,
-	ComboboxEmpty,
-	fieldVariants as comboboxFieldVariants,
-};
-
-export type {
-	ComboboxItemData,
-	ComboboxValue,
-	ComboboxProps,
-	ComboboxInputProps,
-	ComboboxChipsProps,
-	ComboboxContentProps,
-	ComboboxListProps,
-	ComboboxItemProps,
-	ComboboxEmptyProps,
-};
+export { Combobox, ComboboxInput, ComboboxContent, ComboboxList, ComboboxItem, ComboboxEmpty };

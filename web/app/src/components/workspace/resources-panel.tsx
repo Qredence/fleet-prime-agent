@@ -13,7 +13,7 @@ import { getResourceChipTitle, getResourceGroups, resourceKey } from "@/lib/work
 /**
  * Renders a list of resource items for a given category inside the Resources or Workspace panel.
  */
-export function ResourceChipSection({
+function ResourceChipSection({
 	id,
 	icon: Icon,
 	items,

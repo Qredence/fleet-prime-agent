@@ -1,5 +1,5 @@
 import type { PrimeAgentRlmChild } from "@prime-agent/web-protocol/chat-protocol";
-import { Activity, Bot } from "lucide-react";
+import { Activity, Bot, Package, type LucideIcon } from "lucide-react";
 import { useMemo } from "react";
 import { TabStrip } from "@/components/layout/tab-strip";
 
@@ -23,7 +23,9 @@ export function agentTabPanelId(tabId: string) {
 export type AgentTabItem = {
 	id: string;
 	label: string;
-	kind: "activity" | "main" | "subagent";
+	kind: "activity" | "artifacts" | "main" | "session" | "subagent";
+	/** Count shown beside the label. Omitted when there is nothing to count. */
+	badge?: number;
 	status?: PrimeAgentRlmChild["status"];
 };
 
@@ -53,11 +55,45 @@ function statusLabel(status: AgentTabItem["status"]): string {
 }
 
 /**
- * Determines the CSS classes for an agent status indicator.
+ * Leading icon for a fixed chat tab.
  *
- * @param status - The agent status to represent
- * @returns CSS classes for the status indicator
+ * Session has no icon: the strip hides labels below 960px, and Activity already uses that mark.
  */
+function tabIcon(kind: AgentTabItem["kind"]): LucideIcon | undefined {
+	switch (kind) {
+		case "activity":
+			return Activity;
+		case "main":
+			return Bot;
+		case "artifacts":
+			return Package;
+		case "session":
+		case "subagent":
+			return undefined;
+		default: {
+			const exhaustive: never = kind;
+			return exhaustive;
+		}
+	}
+}
+
+/** Fixed conversation tabs carry a status. Artifacts and Session are panel destinations. */
+function showsStatus(kind: AgentTabItem["kind"]): boolean {
+	switch (kind) {
+		case "activity":
+		case "main":
+		case "subagent":
+			return true;
+		case "artifacts":
+		case "session":
+			return false;
+		default: {
+			const exhaustive: never = kind;
+			return exhaustive;
+		}
+	}
+}
+
 function statusDotClass(status: AgentTabItem["status"]): string {
 	switch (status) {
 		case "running":
@@ -102,9 +138,10 @@ export function AgentTabBar({
 			tabs.map((tab) => ({
 				id: tab.id,
 				label: tab.label,
-				icon: tab.kind === "activity" ? Activity : tab.kind === "main" ? Bot : undefined,
+				icon: tabIcon(tab.kind),
+				badge: tab.badge,
 				dotClassName: tab.kind === "subagent" ? statusDotClass(tab.status) : undefined,
-				statusLabel: statusLabel(tab.status),
+				statusLabel: showsStatus(tab.kind) ? statusLabel(tab.status) : undefined,
 				closable: tab.kind === "subagent" && Boolean(onClose),
 			})),
 		[tabs, onClose],

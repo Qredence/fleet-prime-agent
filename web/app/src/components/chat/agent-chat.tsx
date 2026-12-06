@@ -107,6 +107,7 @@ function MessageQueue(props: ComponentProps<typeof LazyMessageQueue>) {
 }
 
 export type AgentChatViewProps = AgentChatProps & {
+	revealMessage?: { messageId: string; requestId: number };
 	workspaceName?: string;
 	activityLabel?: string;
 	presentation?: PrimeAgentSessionPresentation;
@@ -670,6 +671,7 @@ export function AgentChat({
 	onDeleteQueuedMessage,
 	onEditQueuedMessage,
 	highlightedMessageId,
+	revealMessage,
 }: AgentChatViewProps) {
 	const draftSetterRef = useRef<((value: string) => void) | null>(null);
 	const viewportRef = useRef<HTMLElement | null>(null);
@@ -697,6 +699,13 @@ export function AgentChat({
 	);
 	const { selectedSuggestion, setSelectedSuggestion } = useChatSuggestionSelection(suggestionTexts);
 	const isStreaming = status === "streaming" || status === "submitted";
+	const revealMessageId = revealMessage?.messageId;
+	const revealTurnIndex = revealMessageId
+		? turns.findIndex(
+				(turn) =>
+					turn.user?.id === revealMessageId || turn.assistants.some((message) => message.id === revealMessageId),
+			)
+		: -1;
 	const renderTurn = useConversationTurnRenderer({
 		turns,
 		isStreaming,
@@ -729,6 +738,7 @@ export function AgentChat({
 				className="flex-1"
 				busy={isStreaming}
 				followOutput={transcript === "follow"}
+				startAtEnd={revealTurnIndex === -1}
 				viewportRef={viewportRef}
 				smooth={!isStreaming}
 				contentClassName={cn(
@@ -744,6 +754,8 @@ export function AgentChat({
 					getItemKey={getConversationTurnKey}
 					itemGap={20}
 					items={turns}
+					revealIndex={revealTurnIndex}
+					revealRequestId={revealMessage?.requestId}
 					renderItem={renderTurn}
 					viewportRef={viewportRef}
 				/>
@@ -777,6 +789,7 @@ export function AgentChat({
 type ChatPanelProps = {
 	messages: Array<ChatMessage>;
 	highlightedMessageId?: string;
+	revealMessage?: AgentChatViewProps["revealMessage"];
 	status: AgentChatViewProps["status"];
 	error: Error | undefined;
 	workspaceName?: string;
@@ -801,6 +814,7 @@ type ChatPanelProps = {
 export function ChatPanel({
 	messages,
 	highlightedMessageId,
+	revealMessage,
 	status,
 	error,
 	workspaceName,
@@ -831,6 +845,7 @@ export function ChatPanel({
 				<AgentChat
 					messages={messages}
 					highlightedMessageId={highlightedMessageId}
+					revealMessage={revealMessage}
 					status={status}
 					onSend={handleSend}
 					onOpenUIAction={onOpenUIAction}

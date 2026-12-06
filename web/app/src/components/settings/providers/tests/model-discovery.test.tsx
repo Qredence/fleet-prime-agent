@@ -77,6 +77,7 @@ it("discovers on opening, deduplicates and caches for 60s, and exposes refresh f
 		open: true,
 	};
 	const view = render(<AddModelsDialog {...props} />);
+	expect(screen.getByText(/1 model discovered/)).toBeTruthy();
 	await waitFor(() => expect(discover).toHaveBeenCalledTimes(1));
 	await waitFor(() => expect(screen.getByRole("button", { name: /Refresh/ }).hasAttribute("disabled")).toBe(false));
 	view.rerender(<AddModelsDialog {...props} open={false} />);

@@ -5,7 +5,7 @@ export type SectionPanelProps = {
 	actions?: ReactNode;
 	children: ReactNode;
 	className?: string;
-	description: ReactNode;
+	description?: ReactNode;
 	title: string;
 };
 
@@ -19,7 +19,7 @@ export function SectionPanel({ actions, children, className, description, title 
 			<div className="flex items-start justify-between gap-3 max-sm:flex-col">
 				<div className="min-w-0 flex-1">
 					<h3 className="text-lg font-medium text-balance">{title}</h3>
-					<p className="mt-1 text-sm text-pretty text-muted-foreground">{description}</p>
+					{description ? <p className="mt-1 text-sm text-pretty text-muted-foreground">{description}</p> : null}
 				</div>
 				{actions ? <div className="flex shrink-0 items-center gap-1.5 pt-0.5">{actions}</div> : null}
 			</div>

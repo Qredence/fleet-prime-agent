@@ -42,7 +42,7 @@ const emptyPresentation: PrimeAgentSessionPresentation = {
 let notifyResize: (() => void) | undefined;
 
 function ChatShellStateProbe() {
-	const { openArtifact, rightPanel, selectedArtifactId } = useChatShellState(undefined, {
+	const { openArtifact, rightPanel, selectedArtifacts } = useChatShellState(undefined, {
 		sessionMetadata: {},
 		setSessionMetadata: vi.fn(),
 	});
@@ -52,8 +52,15 @@ function ChatShellStateProbe() {
 			<Button type="button" onClick={() => openArtifact("repl-1", "repl")}>
 				Open REPL cell
 			</Button>
+			<Button type="button" onClick={() => openArtifact("report-1")}>
+				Open artifact
+			</Button>
+			<Button type="button" onClick={() => openArtifact("dashboard-2", "dashboards")}>
+				Open dashboard
+			</Button>
 			<span data-testid="probe-panel">{rightPanel ?? "closed"}</span>
-			<span data-testid="probe-selection">{selectedArtifactId ?? "none"}</span>
+			<span data-testid="probe-selection">{selectedArtifacts.repl ?? selectedArtifacts.artifacts ?? "none"}</span>
+			<span data-testid="probe-dashboard-selection">{selectedArtifacts.dashboards ?? "none"}</span>
 		</div>
 	);
 }
@@ -154,7 +161,7 @@ describe("right-panel execution tabs", () => {
 					resourcesLoading: false,
 					reopenRightPanel: vi.fn(),
 					rightPanel,
-					selectedArtifactId: null,
+					selectedArtifacts: {},
 					sessionId: "session-1",
 					setRightPanel: vi.fn(),
 					status: "ready",
@@ -204,7 +211,7 @@ describe("right-panel execution tabs", () => {
 		expect(queryByTestId("pi-resources-mobile-panel")).toBeNull();
 	});
 
-	it("exposes the five top-level panel groups and opens their default views", () => {
+	it("exposes the side-panel groups and opens their default views", () => {
 		const onPanelChange = vi.fn();
 		const layout = mockLauncherLayout(500, 400);
 		const { getByTestId, rerender } = render(
@@ -220,16 +227,15 @@ describe("right-panel execution tabs", () => {
 		layout(getByTestId("right-panel-inline-launcher"));
 
 		expect(getByTestId("right-panel-inline-launcher").getAttribute("data-panel-launcher-mode")).toBe("tabs");
-		expect(screen.getAllByRole("tab")).toHaveLength(5);
+		expect(screen.getAllByRole("tab")).toHaveLength(3);
 		expect(screen.queryByRole("tab", { name: "REPL" })).toBeNull();
+		expect(screen.queryByRole("tab", { name: "Artifacts" })).toBeNull();
+		expect(screen.queryByRole("tab", { name: "Session" })).toBeNull();
 		expect(screen.getByRole("tab", { name: "Subagents" })).toBeTruthy();
-		expect(screen.getByRole("tab", { name: "Artifacts" })).toBeTruthy();
 		expect(screen.getByRole("tab", { name: "Dashboards" })).toBeTruthy();
 		expect(screen.getByRole("tab", { name: "Workspace" })).toBeTruthy();
-		// Generative-UI blocks badge the Artifacts group, which now owns them.
-		expect(screen.getByRole("tab", { name: "Artifacts" }).textContent).toContain("3");
-		fireEvent.click(screen.getByRole("tab", { name: "Session" }));
-		expect(onPanelChange).toHaveBeenCalledWith("session-insights");
+		fireEvent.click(screen.getByRole("tab", { name: "Dashboards" }));
+		expect(onPanelChange).toHaveBeenCalledWith("dashboards");
 
 		rerender(
 			<RightPanelLauncher activePanel="subagents" onPanelChange={onPanelChange} resources={null} workspace={null} />,
@@ -249,11 +255,11 @@ describe("right-panel execution tabs", () => {
 		fireEvent.click(screen.getByRole("tab", { name: "Workspace" }));
 		expect(onPanelChange).not.toHaveBeenCalled();
 
-		fireEvent.click(screen.getByRole("tab", { name: "Session" }));
-		expect(onPanelChange).toHaveBeenCalledWith("session-insights");
+		fireEvent.click(screen.getByRole("tab", { name: "Dashboards" }));
+		expect(onPanelChange).toHaveBeenCalledWith("dashboards");
 	});
 
-	it("exposes the five panel groups in the overflow-mode dropdown", async () => {
+	it("exposes the side-panel groups in the overflow-mode dropdown", async () => {
 		const onPanelChange = vi.fn();
 		const layout = mockLauncherLayout(120, 400);
 		const { getByRole, getByTestId, rerender } = render(
@@ -267,14 +273,8 @@ describe("right-panel execution tabs", () => {
 		const select = getByRole("combobox", { name: "Select panel" });
 		fireEvent.click(select);
 		const options = await screen.findAllByRole("option");
-		expect(options).toHaveLength(5);
-		expect(options.map((option) => option.textContent?.trim())).toEqual([
-			"Workspace",
-			"Artifacts",
-			"Dashboards",
-			"Subagents",
-			"Session",
-		]);
+		expect(options).toHaveLength(3);
+		expect(options.map((option) => option.textContent?.trim())).toEqual(["Workspace", "Dashboards", "Subagents"]);
 
 		rerender(
 			<RightPanelLauncher activePanel="subagents" onPanelChange={onPanelChange} resources={null} workspace={null} />,
@@ -284,19 +284,19 @@ describe("right-panel execution tabs", () => {
 		expect(screen.getByRole("option", { name: "Subagents" })).toBeTruthy();
 	});
 
-	it("keeps workspace views under Workspace, artifacts under Artifacts, and skills, insights, and tree under Session", () => {
+	it("keeps workspace in the side header and skills, insights, and tree inside the session body", () => {
 		const workspace = renderPanelShell(true, "workspace");
 		expect(screen.getByRole("tab", { name: "Workspace" })).toBeTruthy();
+		expect(screen.queryByRole("tab", { name: "Artifacts" })).toBeNull();
+		expect(screen.queryByRole("tab", { name: "Session" })).toBeNull();
 		workspace.unmount();
-
-		const artifacts = renderPanelShell(true, "artifacts");
-		expect(screen.getByRole("tab", { name: "Artifacts" })).toBeTruthy();
-		artifacts.unmount();
 
 		renderPanelShell(true, "resources");
 		expect(screen.getByRole("tab", { name: "Skills" })).toBeTruthy();
 		expect(screen.getByRole("tab", { name: "Insights" })).toBeTruthy();
 		expect(screen.getByRole("tab", { name: "Tree" })).toBeTruthy();
+		expect(screen.queryByRole("tab", { name: "Artifacts" })).toBeNull();
+		expect(screen.queryByRole("tab", { name: "Session" })).toBeNull();
 	});
 
 	it("switches to a dropdown when a narrow canvas header cannot fit badged tab labels", async () => {
@@ -507,6 +507,26 @@ describe("right-panel execution tabs", () => {
 
 		expect(screen.getByTestId("probe-panel").textContent).toBe("repl");
 		expect(screen.getByTestId("probe-selection").textContent).toBe("repl-1");
+	});
+
+	it("records an artifact selection without opening the side panel", () => {
+		render(<ChatShellStateProbe />);
+
+		fireEvent.click(screen.getByRole("button", { name: "Open artifact" }));
+
+		expect(screen.getByTestId("probe-panel").textContent).toBe("closed");
+		expect(screen.getByTestId("probe-selection").textContent).toBe("report-1");
+	});
+
+	it("keeps a side dashboard selected when a chat artifact opens", () => {
+		render(<ChatShellStateProbe />);
+
+		fireEvent.click(screen.getByRole("button", { name: "Open dashboard" }));
+		fireEvent.click(screen.getByRole("button", { name: "Open artifact" }));
+
+		expect(screen.getByTestId("probe-panel").textContent).toBe("dashboards");
+		expect(screen.getByTestId("probe-dashboard-selection").textContent).toBe("dashboard-2");
+		expect(screen.getByTestId("probe-selection").textContent).toBe("report-1");
 	});
 
 	it("loads and renders the selected subagent's own transcript", async () => {

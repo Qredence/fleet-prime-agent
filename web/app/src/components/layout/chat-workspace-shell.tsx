@@ -1,5 +1,5 @@
 import type { ChatSessionInfo } from "@prime-agent/web-protocol/chat-protocol";
-import { lazy, Suspense, useCallback, useMemo } from "react";
+import { Activity, lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { ChatPanel } from "@/components/chat/agent-chat";
 import { notifyChatError, runWorkspaceAction } from "@/lib/chat/chat-error-notify";
 import { useChatInputBarProps } from "@/hooks/chat/chat-input-bar-props";
@@ -10,12 +10,15 @@ import { ChatCommandPaletteOverlay, ChatWorkspaceOverlayDialogs } from "@/compon
 import { focusChatComposer, usePanelKeybindings } from "@/components/layout/panel-keybindings";
 import { DashboardRequestContext } from "@/components/dashboards/dashboard-request-context";
 import { RightPanelHeaderLauncher } from "@/components/layout/right-panel-launcher";
+import { isSessionView, RightPanelContent, SESSION_VIEW_TABS } from "@/components/layout/right-panel-registry";
 import { RightPanelShell } from "@/components/layout/right-panel-shell";
+import { TabStrip } from "@/components/layout/tab-strip";
 import { UiErrorBoundary } from "@/components/layout/ui-error-boundary";
 import type { OpenUIArtifactCandidate } from "@/components/openui/html-artifact";
 import { OpenUISessionContext } from "@/components/openui/openui-session-context";
 import { agentTabPanelId, agentTabTriggerId } from "@/components/sessions/agent-tab-bar";
 import { SessionSidebar } from "@/components/sessions/session-sidebar";
+import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/notify";
 
 const LazySubagentChatPanel = lazy(() =>
@@ -29,14 +32,42 @@ const LazySessionActivityPanel = lazy(() =>
 	})),
 );
 
+function ChatColumnPanel({ children, testId }: { children: ReactNode; testId: string }) {
+	return (
+		<div
+			className="flex min-h-0 flex-1 flex-col overflow-hidden px-[var(--density-pad-x)] py-4 outline-none"
+			data-fleet-column-panel-focus={testId}
+			data-testid={testId}
+			tabIndex={-1}
+		>
+			{children}
+		</div>
+	);
+}
+
 /**
  * Renders the chat workspace with session navigation, the active conversation, panels, dialogs, and workspace actions.
  */
 export function ChatWorkspaceShell() {
 	const { session, conversation, composer, panels, dialogs, chrome, agentTabs } = useChatWorkspaceData();
+	const { activeTabId, selectTab } = agentTabs;
 	const toggleCommandPalette = useCallback(() => {
 		dialogs.setCommandPaletteOpen((open) => !open);
 	}, [dialogs]);
+	const focusComposerOnMain = useRef(false);
+	const focusMainChat = useCallback(() => {
+		if (activeTabId === "artifacts" || activeTabId === "session") {
+			focusComposerOnMain.current = true;
+			selectTab("main");
+			return;
+		}
+		focusChatComposer();
+	}, [activeTabId, selectTab]);
+	useLayoutEffect(() => {
+		if (activeTabId !== "main" || !focusComposerOnMain.current) return;
+		focusComposerOnMain.current = false;
+		focusChatComposer();
+	}, [activeTabId]);
 	const closeRightPanel = useCallback(() => {
 		panels.setRightPanel(null);
 		window.requestAnimationFrame(() => focusChatComposer());
@@ -45,6 +76,8 @@ export function ChatWorkspaceShell() {
 		enabled: !dialogs.settingsDialogOpen,
 		onCommandPaletteToggle: toggleCommandPalette,
 		onClosePanel: closeRightPanel,
+		onFocusChat: focusMainChat,
+		onToggleChatTab: panels.toggleChatTab,
 		rightPanel: panels.rightPanel,
 		setRightPanel: panels.setRightPanel,
 	});
@@ -151,11 +184,83 @@ export function ChatWorkspaceShell() {
 		}),
 		[session.openPanelAction, session.browseProjectDirectories, onOpenSettings],
 	);
-	const sidebarSlots = useMemo(() => ({ accountMenu: chrome.header.accountMenu }), [chrome.header.accountMenu]);
 
 	const inputBar = useChatInputBarProps(composer, session.activeSessionId);
+	const sessionView = panels.sessionView ?? "session-insights";
+	const columnPanelData = panels.chatPanelData;
+	const columnWorkspace = panels.workspacePanelData;
+	const showColumnPanel = agentTabs.activeTabId === "artifacts" || agentTabs.activeTabId === "session";
+	const showMainChat =
+		!showColumnPanel &&
+		agentTabs.activeTabId !== "activity" &&
+		(agentTabs.activeTabId === "main" || !agentTabs.selectedChild);
+	const keepMainChat = showMainChat || showColumnPanel;
+	const mainChat = (
+		<ChatPanel
+			messages={conversation.messages}
+			highlightedMessageId={conversation.highlightedTranscriptMessageId ?? undefined}
+			revealMessage={conversation.revealTranscriptMessage}
+			status={conversation.status}
+			error={conversation.error ?? undefined}
+			workspaceName={activeProjectName}
+			activityLabel={conversation.activityLabel}
+			presentation={conversation.presentation}
+			artifactRuns={conversation.artifactRuns}
+			queue={conversation.queue}
+			onDeleteQueuedMessage={conversation.deleteQueuedMessage}
+			onEditQueuedMessage={conversation.editQueuedMessage}
+			onOpenArtifact={conversation.openArtifact}
+			onOpenUIArtifactReady={handleOpenUIArtifactReady}
+			inputSuggestionItems={composer.inputSuggestionItems}
+			inputBar={inputBar}
+			onSend={handleSend}
+			onOpenUIAction={handleOpenUIAction}
+			onStop={conversation.stop}
+		/>
+	);
 	const activeConversationPanel =
-		agentTabs.activeTabId === "activity" ? (
+		agentTabs.activeTabId === "artifacts" ? (
+			<ChatColumnPanel testId="chat-column-artifacts">
+				<RightPanelContent
+					panel="artifacts"
+					data={columnPanelData}
+					workspace={columnWorkspace}
+					onOpenUIAction={handleOpenUIAction}
+				/>
+			</ChatColumnPanel>
+		) : agentTabs.activeTabId === "session" ? (
+			<ChatColumnPanel testId="chat-column-session">
+				<TabStrip
+					ariaLabel="Session views"
+					className="mb-3 w-fit shrink-0"
+					onValueChange={(next) => {
+						if (isSessionView(next)) panels.setSessionView(next);
+					}}
+					tabs={SESSION_VIEW_TABS}
+					value={sessionView}
+					width="fit"
+				/>
+				<div className="min-h-0 flex-1 overflow-y-auto">
+					{sessionView === "resources" ? (
+						<Button
+							type="button"
+							variant="outline"
+							size="compact"
+							disabled={columnPanelData.resourcesLoading || columnPanelData.resourcesRefreshing}
+							onClick={columnPanelData.refreshResources}
+						>
+							Refresh skills
+						</Button>
+					) : null}
+					<RightPanelContent
+						panel={sessionView}
+						data={columnPanelData}
+						workspace={columnWorkspace}
+						onOpenUIAction={handleOpenUIAction}
+					/>
+				</div>
+			</ChatColumnPanel>
+		) : agentTabs.activeTabId === "activity" ? (
 			<Suspense
 				fallback={
 					<div className="flex min-h-32 flex-1 items-center justify-center text-xs text-foreground/45">
@@ -172,28 +277,7 @@ export function ChatWorkspaceShell() {
 					streaming={conversation.status === "streaming" || conversation.status === "submitted"}
 				/>
 			</Suspense>
-		) : agentTabs.activeTabId === "main" || !agentTabs.selectedChild ? (
-			<ChatPanel
-				messages={conversation.messages}
-				highlightedMessageId={conversation.highlightedTranscriptMessageId ?? undefined}
-				status={conversation.status}
-				error={conversation.error ?? undefined}
-				workspaceName={activeProjectName}
-				activityLabel={conversation.activityLabel}
-				presentation={conversation.presentation}
-				artifactRuns={conversation.artifactRuns}
-				queue={conversation.queue}
-				onDeleteQueuedMessage={conversation.deleteQueuedMessage}
-				onEditQueuedMessage={conversation.editQueuedMessage}
-				onOpenArtifact={conversation.openArtifact}
-				onOpenUIArtifactReady={handleOpenUIArtifactReady}
-				inputSuggestionItems={composer.inputSuggestionItems}
-				inputBar={inputBar}
-				onSend={handleSend}
-				onOpenUIAction={handleOpenUIAction}
-				onStop={conversation.stop}
-			/>
-		) : (
+		) : showMainChat ? null : (
 			<Suspense
 				fallback={
 					<div className="flex min-h-32 flex-1 items-center justify-center text-xs text-foreground/45">
@@ -245,7 +329,6 @@ export function ChatWorkspaceShell() {
 								sessionActions={sessionActions}
 								projectActions={projectActions}
 								navigationActions={navigationActions}
-								slots={sidebarSlots}
 							/>
 							<AnimatedSidebarInset className="h-svh min-h-0 overflow-hidden">
 								<div className="flex h-svh min-w-0 overflow-hidden" data-testid="chat-shell">
@@ -281,6 +364,14 @@ export function ChatWorkspaceShell() {
 												id={agentTabPanelId(agentTabs.activeTabId)}
 												role="tabpanel"
 											>
+												{keepMainChat ? (
+													<Activity
+														key={session.conversationKey}
+														mode={showMainChat ? "visible" : "hidden"}
+													>
+														{mainChat}
+													</Activity>
+												) : null}
 												{activeConversationPanel}
 											</div>
 										</div>

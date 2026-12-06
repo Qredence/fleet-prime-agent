@@ -11,7 +11,6 @@ import {
 	fallbackSessionLabel,
 	sessionListTitle,
 } from "@prime-agent/web-protocol/session-label";
-import type { ReactNode } from "react";
 import { normalizeSessionLabel } from "@/lib/chat/chat-helpers";
 import { readStoredValue } from "@/lib/safe-storage";
 
@@ -44,23 +43,17 @@ type SidebarNavigationActions = {
 	onOpenSettings?: () => void;
 };
 
-type SessionSidebarSlots = {
-	accountMenu?: ReactNode;
-};
-
 export type SessionSidebarProps = {
 	data: SessionSidebarData;
 	sessionActions: SessionActions;
 	projectActions?: ProjectActions;
 	navigationActions?: SidebarNavigationActions;
-	slots?: SessionSidebarSlots;
 };
 
 export type SessionSidebarDependencies = SessionSidebarData &
 	SessionActions &
 	ProjectActions &
-	SidebarNavigationActions &
-	SessionSidebarSlots;
+	SidebarNavigationActions;
 
 export type SessionDialog =
 	| { kind: "create-project" }
