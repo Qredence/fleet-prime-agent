@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.11
+
+### Patch Changes
+
+- 49a68fc: Keep clicks between settings cards from activating nearby controls.
+- de81e4d: Artifacts and Session open from the chat tabs, in the conversation column. Switching to either tab keeps your draft, and the Focus chat shortcut returns to the composer. The side panel keeps Workspace, Dashboards, and Subagents.
+- de81e4d: The sidebar uses the Qredence name in its header. Its footer has one row of icon links for Twitter, Discord, the Fleet Prime repository on GitHub, and Documentation.
+- de81e4d: Open Settings directly from the sidebar footer. The Fleet version now appears beside the Qredence dropdown.
+- de81e4d: Settings now puts the model list and skill discovery first. Provider transport lives under Advanced, and discovered skills have compact rows with a preview for their full description and metadata.
+- de81e4d: The Workspace file tree omits the Diagnostics section. New-chat and follow-up suggestions use the same padding, and the sidebar shows the Qredence logo.
+
 ## 0.13.10
 
 ### Patch Changes
