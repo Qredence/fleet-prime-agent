@@ -2,12 +2,12 @@ import type { ChatPiSettings } from "@prime-agent/web-protocol/chat-protocol";
 import { Plus, Search, Star, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { AddModelsDialog } from "@/components/settings/providers/add-models-dialog";
-import { ProviderBrandIcon } from "@/components/settings/providers/provider-brand-icon";
+import { ProviderCardMedia } from "@/components/settings/providers/provider-brand-icon";
 import { SettingsCommitActions } from "@/components/settings/settings-pane";
 import { SectionPanel as SettingsPane } from "@/components/ui/section-panel";
 import { Button } from "@/components/ui/button";
+import { Card, CardButton, CardDescription, CardFooter, CardGroup, CardHeader, CardTitle } from "@/components/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { isModelEnabled } from "@/lib/settings/model-patterns";
 import { formatProviderLabel } from "@/lib/settings/provider-metadata";
 import type { ConfigModelInfo } from "@/lib/settings/types";
@@ -194,58 +194,51 @@ export function ModelDefaultsSection({
 					groupedListed.map(([provider, models]) => (
 						<div key={provider} className="flex flex-col gap-1.5">
 							<div className="px-1 text-xs font-medium text-muted-foreground">{providerLabel(provider)}</div>
-							{models.map((model) => (
-								<Item
-									key={model.id}
-									variant="outline"
-									size="sm"
-									className="flex-nowrap gap-3 rounded-lg border-border/50 bg-muted/20 px-2.5 py-2"
-								>
-									<ItemMedia className="size-8 shrink-0 rounded-md border border-border/40 bg-background/60 text-foreground/70">
-										<ProviderBrandIcon provider={model.provider} />
-									</ItemMedia>
-									<ItemContent className="min-w-0 gap-0.5">
-										<ItemTitle className="w-full truncate text-sm font-medium text-foreground">
-											{model.name}
-										</ItemTitle>
-										<ItemDescription className="truncate text-xs text-muted-foreground">
-											{`${providerLabel(model.provider)} · ${model.modelId}`}
-										</ItemDescription>
-									</ItemContent>
-									<ItemActions className="shrink-0">
-										<div className="flex items-center">
-											{isDefaultModel(model) ? (
-												<span className="px-2 text-xs font-medium text-muted-foreground">Default</span>
-											) : onSetDefaultModel ? (
-												<Button
-													type="button"
-													variant="ghost"
-													size="compact"
-													className="hit-area-expand-dense h-7 px-2 text-xs text-muted-foreground transition-[background-color,color,transform] duration-150 active:scale-[0.96]"
+							<CardGroup orientation="inline">
+								{models.map((model) => {
+									const isDefault = isDefaultModel(model);
+									const canSetDefault = !isDefault && Boolean(onSetDefaultModel);
+									return (
+										<Card
+											key={model.id}
+											disabled={disabled}
+											label={model.name}
+											onClick={canSetDefault ? () => onSetDefaultModel?.(model) : undefined}
+											selected={isDefault}
+										>
+											<ProviderCardMedia provider={model.provider} />
+											<CardHeader>
+												<CardTitle className="truncate">{model.name}</CardTitle>
+												<CardDescription className="truncate">
+													{`${providerLabel(model.provider)} · ${model.modelId}`}
+												</CardDescription>
+											</CardHeader>
+											<CardFooter>
+												{isDefault ? (
+													<span className="px-2 text-xs font-medium text-muted-foreground">Default</span>
+												) : onSetDefaultModel ? (
+													<CardButton
+														icon={Star}
+														disabled={disabled}
+														aria-label={`Set ${model.name} as default`}
+														onClick={() => onSetDefaultModel(model)}
+													>
+														Set default
+													</CardButton>
+												) : null}
+												<CardButton
+													icon={Trash2}
 													disabled={disabled}
-													aria-label={`Set ${model.name} as default`}
-													onClick={() => onSetDefaultModel(model)}
+													aria-label={`Remove ${model.name}`}
+													onClick={() => onRemoveModel(model)}
 												>
-													<Star data-icon="inline-start" />
-													Set default
-												</Button>
-											) : null}
-											<Button
-												type="button"
-												variant="ghost"
-												size="compact"
-												className="hit-area-expand-dense h-7 px-2 text-xs text-muted-foreground transition-[background-color,color,transform] duration-150 hover:text-destructive active:scale-[0.96]"
-												disabled={disabled}
-												aria-label={`Remove ${model.name}`}
-												onClick={() => onRemoveModel(model)}
-											>
-												<Trash2 data-icon="inline-start" />
-												Remove
-											</Button>
-										</div>
-									</ItemActions>
-								</Item>
-							))}
+													Remove
+												</CardButton>
+											</CardFooter>
+										</Card>
+									);
+								})}
+							</CardGroup>
 						</div>
 					))
 				)}

@@ -10,11 +10,19 @@ import { Copy, Plug, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { SectionPanel as SettingsPane } from "@/components/ui/section-panel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Collapsible, CollapsibleTrigger, CollapsibleContent } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
+import {
+	Card,
+	CardButton,
+	CardDescription,
+	CardFooter,
+	CardGroup,
+	CardHeader,
+	CardMedia,
+	CardTitle,
+} from "@/components/ui/card";
 import { Field, FieldDescription, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Select } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
@@ -52,6 +60,132 @@ function connectionSubtitle(connection: McpConnectionInfo): string {
 		details,
 	].filter((part): part is string => Boolean(part));
 	return parts.join(" · ");
+}
+
+function McpConnectionCard({
+	confirming,
+	connection,
+	index,
+	isPending,
+	onLogout,
+	onRemove,
+	onToggle,
+	onToggleConfirm,
+	open,
+	canOAuth,
+	canRemove,
+}: {
+	canOAuth: boolean;
+	canRemove: boolean;
+	confirming: boolean;
+	connection: McpConnectionInfo;
+	index?: number;
+	isPending: boolean;
+	onLogout: () => void;
+	onRemove: () => void;
+	onToggle: () => void;
+	onToggleConfirm: (confirming: boolean) => void;
+	open: boolean;
+}) {
+	return (
+		<>
+			<Card index={index} label={connection.label} onClick={onToggle}>
+				<CardMedia icon={Plug} />
+				<CardHeader>
+					<CardTitle className="truncate">{connection.label}</CardTitle>
+					{connection.toolCount != null ? (
+						<CardDescription>{connection.toolCount} tools reported by Prime Agent</CardDescription>
+					) : null}
+					<CardDescription className="break-all">{connectionSubtitle(connection)}</CardDescription>
+				</CardHeader>
+				<CardFooter>
+					<CardButton aria-label={`Details for ${connection.label}`} onClick={onToggle}>
+						Details
+					</CardButton>
+					{confirming ? (
+						<CardButton disabled={isPending} onClick={() => onToggleConfirm(false)}>
+							Cancel
+						</CardButton>
+					) : null}
+					{connection.usesOAuth && connection.status !== "needs_auth" ? (
+						<CardButton disabled={isPending || !canOAuth} onClick={onLogout}>
+							Sign out
+						</CardButton>
+					) : null}
+					{connection.source === "user" ? (
+						confirming ? (
+							<CardButton variant="primary" disabled={isPending} onClick={onRemove}>
+								Confirm remove
+							</CardButton>
+						) : (
+							<CardButton
+								icon={Trash2}
+								disabled={isPending || !canRemove}
+								aria-label={`Remove ${connection.name}`}
+								onClick={() => onToggleConfirm(true)}
+							>
+								Remove
+							</CardButton>
+						)
+					) : null}
+				</CardFooter>
+			</Card>
+			{open ? (
+				<div className="flex flex-col gap-2 px-4 pb-3">
+					{connection.description ? (
+						<p className="text-sm text-muted-foreground">{connection.description}</p>
+					) : null}
+					{connection.setupHint ? <p className="text-xs text-muted-foreground">{connection.setupHint}</p> : null}
+					{connection.cwdPreview || connection.bearerTokenEnvVar || connection.envBindings?.length ? (
+						<div className="rounded-md border p-3 text-xs text-muted-foreground">
+							{connection.cwdPreview ? <p>Working directory: {connection.cwdPreview}</p> : null}
+							{connection.bearerTokenEnvVar ? <p>Bearer variable: {connection.bearerTokenEnvVar}</p> : null}
+							{connection.envBindings?.map((binding) => (
+								<p key={binding.child}>
+									{binding.child} ← {binding.source}
+								</p>
+							))}
+						</div>
+					) : null}
+					{connection.error ? (
+						<Alert className="px-3 py-2">
+							<AlertDescription className="text-xs text-pretty">{connection.error}</AlertDescription>
+						</Alert>
+					) : null}
+					{connection.usesOAuth && connection.status === "needs_auth" ? (
+						<Alert className="px-3 py-2">
+							<AlertDescription className="text-xs text-pretty">
+								Sign-in has to run inside Prime Agent. In a terminal, start Prime Agent against the same account
+								as Fleet, then run{" "}
+								<code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
+									/mcp login {connection.name}
+								</code>
+								. Fleet picks the credential up on its next refresh, so a restart is not needed. If Fleet uses a
+								non-default account directory, start Prime Agent with the same{" "}
+								<code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
+									PRIME_AGENT_CODING_AGENT_DIR
+								</code>{" "}
+								it uses.
+								<Button
+									variant="outline"
+									size="compact"
+									onClick={() => {
+										void navigator.clipboard.writeText(`/mcp login ${connection.name}`).then(
+											() => toast.success("Sign-in command copied"),
+											() => toast.error("Could not copy the command"),
+										);
+									}}
+								>
+									<Copy data-icon="inline-start" />
+									Copy sign-in command
+								</Button>
+							</AlertDescription>
+						</Alert>
+					) : null}
+				</div>
+			) : null}
+		</>
+	);
 }
 
 export function McpConnectionsSection({
@@ -103,6 +237,7 @@ export function McpConnectionsSection({
 		busy: localPending || isPending,
 	});
 	const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
+	const [openConnection, setOpenConnection] = useState<string | null>(null);
 
 	const resetAddForm = () => {
 		setName("");
@@ -468,146 +603,42 @@ export function McpConnectionsSection({
 				<p className="text-sm text-muted-foreground">No MCP connections yet.</p>
 			) : null}
 
-			<div className="flex flex-col gap-2">
-				{connections
-					.filter((connection) =>
-						`${connection.label} ${connection.name} ${connectionSubtitle(connection)}`
-							.toLowerCase()
-							.includes(search.toLowerCase()),
-					)
-					.map((connection) => (
-						<Collapsible key={`${connection.source}:${connection.name}`} className="flex flex-col gap-2">
-							<Item variant="outline" size="sm" className="flex-nowrap gap-3">
-								<ItemMedia className="size-8 rounded-md border border-border/40 bg-background/60 text-foreground/70">
-									<Plug className="size-4" />
-								</ItemMedia>
-								<ItemContent className="gap-0.5">
-									<ItemTitle className="text-sm font-medium">{connection.label}</ItemTitle>
-
-									{connection.toolCount != null ? (
-										<ItemDescription>{connection.toolCount} tools reported by Prime Agent</ItemDescription>
-									) : null}
-									<ItemDescription className="break-all text-xs">
-										{connectionSubtitle(connection)}
-									</ItemDescription>
-								</ItemContent>
-								<ItemActions className="shrink-0 gap-1.5">
-									<CollapsibleTrigger
-										render={
-											<Button
-												variant="ghost"
-												size="compact"
-												aria-label={`Details for ${connection.label}`}
-											/>
-										}
-									>
-										Details
-									</CollapsibleTrigger>
-									{confirmRemove === connection.name ? (
-										<Button variant="ghost" size="compact" onClick={() => setConfirmRemove(null)}>
-											Cancel
-										</Button>
-									) : null}
-									{connection.usesOAuth && connection.status !== "needs_auth" ? (
-										<Button
-											type="button"
-											size="compact"
-											variant="ghost"
-											disabled={isPending || !onOAuth}
-											onClick={() => {
-												void handleLogout(connection.name);
-											}}
-										>
-											Sign out
-										</Button>
-									) : null}
-									{connection.source === "user" ? (
-										confirmRemove === connection.name ? (
-											<Button
-												type="button"
-												size="compact"
-												variant="destructive"
-												disabled={isPending}
-												onClick={() => {
-													void handleRemove(connection.name);
-												}}
-											>
-												Confirm remove
-											</Button>
-										) : (
-											<Button
-												type="button"
-												size="compact"
-												variant="ghost"
-												disabled={isPending || !onRemove}
-												aria-label={`Remove ${connection.name}`}
-												onClick={() => setConfirmRemove(connection.name)}
-											>
-												<Trash2 className="size-3.5" />
-											</Button>
-										)
-									) : null}
-								</ItemActions>
-							</Item>
-							<CollapsibleContent className="flex flex-col gap-2 px-3 pb-3">
-								{connection.description ? (
-									<p className="text-sm text-muted-foreground">{connection.description}</p>
-								) : null}
-								{connection.setupHint ? (
-									<p className="text-xs text-muted-foreground">{connection.setupHint}</p>
-								) : null}
-								{connection.cwdPreview || connection.bearerTokenEnvVar || connection.envBindings?.length ? (
-									<div className="rounded-md border p-3 text-xs text-muted-foreground">
-										{connection.cwdPreview ? <p>Working directory: {connection.cwdPreview}</p> : null}
-										{connection.bearerTokenEnvVar ? (
-											<p>Bearer variable: {connection.bearerTokenEnvVar}</p>
-										) : null}
-										{connection.envBindings?.map((binding) => (
-											<p key={binding.child}>
-												{binding.child} ← {binding.source}
-											</p>
-										))}
-									</div>
-								) : null}
-								{connection.error ? (
-									<Alert className="px-3 py-2">
-										<AlertDescription className="text-xs text-pretty">{connection.error}</AlertDescription>
-									</Alert>
-								) : null}
-								{connection.usesOAuth && connection.status === "needs_auth" ? (
-									<Alert className="px-3 py-2">
-										<AlertDescription className="text-xs text-pretty">
-											Sign-in has to run inside Prime Agent. In a terminal, start Prime Agent against the
-											same account as Fleet, then run{" "}
-											<code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
-												/mcp login {connection.name}
-											</code>
-											. Fleet picks the credential up on its next refresh, so a restart is not needed. If
-											Fleet uses a non-default account directory, start Prime Agent with the same{" "}
-											<code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
-												PRIME_AGENT_CODING_AGENT_DIR
-											</code>{" "}
-											it uses.
-											<Button
-												variant="outline"
-												size="compact"
-												onClick={() => {
-													void navigator.clipboard.writeText(`/mcp login ${connection.name}`).then(
-														() => toast.success("Sign-in command copied"),
-														() => toast.error("Could not copy the command"),
-													);
-												}}
-											>
-												<Copy data-icon="inline-start" />
-												Copy sign-in command
-											</Button>
-										</AlertDescription>
-									</Alert>
-								) : null}
-							</CollapsibleContent>
-						</Collapsible>
-					))}
-			</div>
+			{connections.some((connection) =>
+				`${connection.label} ${connection.name} ${connectionSubtitle(connection)}`
+					.toLowerCase()
+					.includes(search.toLowerCase()),
+			) ? (
+				<CardGroup orientation="inline">
+					{connections
+						.filter((connection) =>
+							`${connection.label} ${connection.name} ${connectionSubtitle(connection)}`
+								.toLowerCase()
+								.includes(search.toLowerCase()),
+						)
+						.map((connection) => {
+							const key = `${connection.source}:${connection.name}`;
+							return (
+								<McpConnectionCard
+									key={key}
+									canOAuth={Boolean(onOAuth)}
+									canRemove={Boolean(onRemove)}
+									confirming={confirmRemove === connection.name}
+									connection={connection}
+									isPending={isPending}
+									open={openConnection === key}
+									onLogout={() => {
+										void handleLogout(connection.name);
+									}}
+									onRemove={() => {
+										void handleRemove(connection.name);
+									}}
+									onToggle={() => setOpenConnection((current) => (current === key ? null : key))}
+									onToggleConfirm={(confirming) => setConfirmRemove(confirming ? connection.name : null)}
+								/>
+							);
+						})}
+				</CardGroup>
+			) : null}
 		</SettingsPane>
 	);
 }

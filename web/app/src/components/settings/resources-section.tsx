@@ -1,16 +1,71 @@
 import type { ChatPiSettings, ChatResourcesResponse } from "@prime-agent/web-protocol/chat-protocol";
 import { useState, type ReactNode } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Button } from "@/components/ui/button";
+import { Card, CardButton, CardDescription, CardFooter, CardGroup, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSettingsDraftState } from "@/components/settings/use-settings-draft-state";
 import { Input } from "@/components/ui/input";
 import { CatalogValueList } from "@/components/settings/lists";
 import { SettingsCommitActions } from "@/components/settings/settings-pane";
 import { SectionPanel as SettingsPane } from "@/components/ui/section-panel";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
+import { Item, ItemActions, ItemContent, ItemTitle } from "@/components/ui/item";
 import { Switch } from "@/components/ui/switch";
+
+type DiscoveredSkill = NonNullable<ChatResourcesResponse["skills"]>[number];
+
+function DiscoveredSkillCard({
+	index,
+	onToggle,
+	open,
+	skill,
+}: {
+	index?: number;
+	onToggle: () => void;
+	open: boolean;
+	skill: DiscoveredSkill;
+}) {
+	const scope =
+		skill.scope === "user"
+			? "User account"
+			: skill.scope === "project"
+				? "Project"
+				: skill.scope === "temporary"
+					? "Temporary"
+					: "Scope unavailable";
+	const origin = skill.origin === "package" ? " · Package" : skill.origin === "top-level" ? " · Directory" : "";
+	return (
+		<>
+			<Card index={index} label={skill.name} onClick={onToggle}>
+				<CardHeader>
+					<CardTitle className="truncate">{skill.name}</CardTitle>
+					<CardDescription>
+						{skill.loadedInSession ? "Loaded in session · Daemon snapshot" : "Configuration discovery"}
+					</CardDescription>
+					{skill.description ? (
+						<CardDescription className="line-clamp-2">{skill.description}</CardDescription>
+					) : null}
+					<CardDescription>
+						{scope}
+						{origin}
+						{skill.source ? ` · ${skill.source}` : ""}
+					</CardDescription>
+				</CardHeader>
+				<CardFooter>
+					<CardButton aria-label={`Details for skill ${skill.name}`} onClick={onToggle}>
+						Details
+					</CardButton>
+				</CardFooter>
+			</Card>
+			{open ? (
+				<div className="flex flex-col gap-2 p-3 text-sm">
+					<p>{skill.description}</p>
+					<p className="break-all text-xs text-muted-foreground">{skill.path ?? "Path unavailable"}</p>
+				</div>
+			) : null}
+		</>
+	);
+}
 
 export function ResourcesSection({
 	resourcesLoading,
@@ -41,6 +96,7 @@ export function ResourcesSection({
 }) {
 	const localDrafts = useSettingsDraftState();
 	const [skillSearch, setSkillSearch] = useState("");
+	const [openSkillKey, setOpenSkillKey] = useState<string | null>(null);
 	const visibleSkills = (resources?.skills ?? []).filter((skill) =>
 		`${skill.name} ${skill.description ?? ""} ${skill.path ?? ""} ${skill.scope ?? ""} ${skill.source ?? ""}`
 			.toLowerCase()
@@ -120,47 +176,21 @@ export function ResourcesSection({
 						: "Showing configuration discovery. Session loading status is unavailable."}
 			</p>
 			<ResourceGroup label="Discovered skills" count={visibleSkills.length}>
-				{visibleSkills.map((skill) => (
-					<Collapsible key={skill.path ?? skill.name}>
-						<Item variant="outline">
-							<ItemContent>
-								<ItemTitle>{skill.name}</ItemTitle>
-								<ItemDescription>
-									{skill.loadedInSession ? "Loaded in session · Daemon snapshot" : "Configuration discovery"}
-								</ItemDescription>
-								{skill.description ? (
-									<ItemDescription className="line-clamp-2">{skill.description}</ItemDescription>
-								) : null}
-								<ItemDescription>
-									{skill.scope === "user"
-										? "User account"
-										: skill.scope === "project"
-											? "Project"
-											: skill.scope === "temporary"
-												? "Temporary"
-												: "Scope unavailable"}
-									{skill.origin === "package"
-										? " · Package"
-										: skill.origin === "top-level"
-											? " · Directory"
-											: ""}
-									{skill.source ? ` · ${skill.source}` : ""}
-								</ItemDescription>
-							</ItemContent>
-							<CollapsibleTrigger
-								render={
-									<Button variant="ghost" size="compact" aria-label={`Details for skill ${skill.name}`} />
-								}
-							>
-								Details
-							</CollapsibleTrigger>
-						</Item>
-						<CollapsibleContent className="flex flex-col gap-2 p-3 text-sm">
-							<p>{skill.description}</p>
-							<p className="break-all text-xs text-muted-foreground">{skill.path ?? "Path unavailable"}</p>
-						</CollapsibleContent>
-					</Collapsible>
-				))}
+				{visibleSkills.length > 0 ? (
+					<CardGroup orientation="inline">
+						{visibleSkills.map((skill) => {
+							const key = skill.path ?? skill.name;
+							return (
+								<DiscoveredSkillCard
+									key={key}
+									skill={skill}
+									open={openSkillKey === key}
+									onToggle={() => setOpenSkillKey((current) => (current === key ? null : key))}
+								/>
+							);
+						})}
+					</CardGroup>
+				) : null}
 				{visibleSkills.length === 0 ? (
 					<p className="text-sm text-muted-foreground">
 						{skillSearch ? "No matching discovered skills." : "No discovered skill metadata is available."}

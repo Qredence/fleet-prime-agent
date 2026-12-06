@@ -1,6 +1,9 @@
 import type { PiCustomProviderApi } from "@prime-agent/web-protocol/chat-protocol";
 import { isCustomProviderId, isOccProviderId } from "@prime-agent/web-protocol/provider-catalog";
 import { Cpu } from "lucide-react";
+import { useMemo } from "react";
+import { CardMedia } from "@/components/ui/card";
+import type { IconComponent } from "@/lib/fluid/icon-context";
 import { PROVIDER_METADATA } from "@/lib/settings/provider-metadata";
 import { cn } from "@/lib/utils";
 
@@ -83,4 +86,15 @@ export function ProviderBrandIcon({
 
 	const Icon = provider in PROVIDER_METADATA ? PROVIDER_METADATA[provider].icon : Cpu;
 	return <Icon className={cn(BRAND_CLASS, className)} aria-hidden />;
+}
+
+/** Brand mark sized for CardMedia, which only accepts an icon component. */
+export function ProviderCardMedia({ provider, api }: { provider: string; api?: PiCustomProviderApi }) {
+	const Icon = useMemo<IconComponent>(() => {
+		function ProviderMark({ className }: { className?: string }) {
+			return <ProviderBrandIcon provider={provider} api={api} className={className} />;
+		}
+		return ProviderMark;
+	}, [provider, api]);
+	return <CardMedia icon={Icon} />;
 }

@@ -10,8 +10,18 @@ import { SecretCredentialField, TextCredentialField } from "@/components/setting
 import { SectionPanel as SettingsPane } from "@/components/ui/section-panel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+	Card,
+	CardButton,
+	CardContent,
+	CardDescription,
+	CardFooter,
+	CardGroup,
+	CardHeader,
+	CardMedia,
+	CardTitle,
+} from "@/components/ui/card";
 import { FieldGroup } from "@/components/ui/field";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import { notify as toast } from "@/lib/notify";
 
@@ -114,24 +124,28 @@ export function SandboxProviderSection({
 						<span>Loading…</span>
 					</div>
 				) : (
-					<div className="flex flex-col overflow-hidden rounded-lg border border-border/50 bg-muted/20">
-						<Item size="sm" className="flex-nowrap gap-3 border-0 bg-transparent px-2.5 py-2">
-							<ItemMedia className="size-8 shrink-0 rounded-md border border-border/40 bg-background/60 text-foreground/70">
-								<HardDrive className="size-4 text-foreground/80" />
-							</ItemMedia>
-							<ItemContent className="min-w-0 gap-0.5">
-								<ItemTitle className="w-full truncate text-sm font-medium text-foreground">Daytona</ItemTitle>
-								<ItemDescription className="truncate text-xs text-muted-foreground">
-									DAYTONA_API_KEY · DAYTONA_TARGET
-								</ItemDescription>
-							</ItemContent>
-							<ItemActions className="shrink-0">
-								<Button
-									type="button"
-									variant="ghost"
-									size="compact"
+					<CardGroup orientation="inline">
+						<Card
+							className={editing ? "flex-wrap" : undefined}
+							disabled={saving || isPending}
+							label="Daytona"
+							onClick={
+								editing
+									? undefined
+									: () => {
+											setEditing(true);
+											resetEditor();
+										}
+							}
+						>
+							<CardMedia icon={HardDrive} />
+							<CardHeader>
+								<CardTitle className="truncate">Daytona</CardTitle>
+								<CardDescription className="truncate">DAYTONA_API_KEY · DAYTONA_TARGET</CardDescription>
+							</CardHeader>
+							<CardFooter>
+								<CardButton
 									disabled={saving || isPending}
-									className="hit-area-expand-dense h-7 px-2 text-xs transition-[background-color,transform] duration-150 active:scale-[0.96]"
 									onClick={() => {
 										if (editing) {
 											closeEditor();
@@ -142,56 +156,57 @@ export function SandboxProviderSection({
 									}}
 								>
 									{editing ? "Cancel" : isConfigured ? "Update" : "Configure"}
-								</Button>
-							</ItemActions>
-						</Item>
+								</CardButton>
+							</CardFooter>
+							{editing ? (
+								<CardContent className="basis-full px-4 pb-3">
+									<div className="flex flex-col gap-2 border-t border-border/30 pt-2.5">
+										<FieldGroup className="gap-2">
+											<SecretCredentialField
+												attemptedSave={attemptedSave}
+												label="Daytona API key"
+												placeholder="Enter Daytona API Key…"
+												value={apiKey}
+												showPassword={showPassword}
+												required={false}
+												onChange={setApiKey}
+												onToggleVisibility={() => setShowPassword((current) => !current)}
+											/>
+											<TextCredentialField
+												attemptedSave={attemptedSave}
+												icon={Globe}
+												label="Region / target"
+												placeholder="e.g. us-east"
+												value={target}
+												required={false}
+												onChange={setTarget}
+											/>
+										</FieldGroup>
 
-						{editing ? (
-							<div className="flex flex-col gap-2 border-t border-border/30 bg-muted/30 p-2.5">
-								<FieldGroup className="gap-2">
-									<SecretCredentialField
-										attemptedSave={attemptedSave}
-										label="Daytona API key"
-										placeholder="Enter Daytona API Key…"
-										value={apiKey}
-										showPassword={showPassword}
-										required={false}
-										onChange={setApiKey}
-										onToggleVisibility={() => setShowPassword((current) => !current)}
-									/>
-									<TextCredentialField
-										attemptedSave={attemptedSave}
-										icon={Globe}
-										label="Region / target"
-										placeholder="e.g. us-east"
-										value={target}
-										required={false}
-										onChange={setTarget}
-									/>
-								</FieldGroup>
+										<Alert className="px-3 py-2">
+											<Info />
+											<AlertDescription className="text-xs text-pretty">
+												Settings are stored securely in your local environment overrides. Provide at least
+												one value to save.
+											</AlertDescription>
+										</Alert>
 
-								<Alert className="px-3 py-2">
-									<Info />
-									<AlertDescription className="text-xs text-pretty">
-										Settings are stored securely in your local environment overrides. Provide at least one
-										value to save.
-									</AlertDescription>
-								</Alert>
-
-								<div className="flex items-center justify-end">
-									<Button
-										type="button"
-										size="compact"
-										disabled={isPending || saving || !canSave}
-										onClick={() => void handleSave()}
-									>
-										{isPending ? <Spinner data-icon="inline-start" /> : null}
-										Save
-									</Button>
-								</div>
-							</div>
-						) : null}
-					</div>
+										<div className="flex items-center justify-end">
+											<Button
+												type="button"
+												size="compact"
+												disabled={isPending || saving || !canSave}
+												onClick={() => void handleSave()}
+											>
+												{isPending ? <Spinner data-icon="inline-start" /> : null}
+												Save
+											</Button>
+										</div>
+									</div>
+								</CardContent>
+							) : null}
+						</Card>
+					</CardGroup>
 				)}
 			</SettingsPane>
 		</div>
