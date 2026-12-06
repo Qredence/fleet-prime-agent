@@ -1,0 +1,59 @@
+web/app/src/components/README.md
+  s_4bb89211076cdc::t_d429fc543e4b99 20
+  s_4bb89211076cdc::t_e11b308544842b 21-28
+web/app/src/components/settings/providers/model-defaults-section.tsx
+  s_4bb89211076cdc::t_a93a27e292f3b0 5
+  s_4bb89211076cdc::t_b107d4468f298b 9
+  s_4bb89211076cdc::t_27a6f74f500bd4 197-230,232-233,235-241
+.changeset/settings-inline-cards.md
+  s_4bb89211076cdc::t_8b3483bf882651 1-5
+web/app/src/components/settings/lists.tsx
+  s_4bb89211076cdc::t_484e76839332ce 73-96
+  s_4bb89211076cdc::t_b107d4468f298b 5
+web/app/src/components/settings/providers/provider-brand-icon.tsx
+  s_4bb89211076cdc::t_f0095331ce59ab 4-6
+  s_4bb89211076cdc::t_077a2e5aef0f5e 90-99
+  s_4bb89211076cdc::t_9352444da37cf9 100
+web/app/src/components/settings/providers/provider-credentials-section.tsx
+  s_4bb89211076cdc::t_b07f05c454758f 282,302,304-307,309-311,313-336,338-352,354-357,359-374,376,379
+  s_4bb89211076cdc::t_bf74aa315b1292 10
+  s_4bb89211076cdc::t_14785b2d48da07 22-31
+  s_4bb89211076cdc::t_28d4215f2d27d1 312
+web/app/src/components/settings/resources-section.tsx
+  s_4bb89211076cdc::t_b1e52540cabec5 179-193
+  s_4bb89211076cdc::t_a5de454a3df7c6 12
+  s_4bb89211076cdc::t_6ed68aa009894e 99
+  s_4bb89211076cdc::t_6e03d3c728ecdc 15-44,48-69
+  s_4bb89211076cdc::t_b107d4468f298b 5,45-47
+web/app/src/components/connectors/mcp-connections-section.tsx
+  s_4bb89211076cdc::t_fa284096916404 65-134,138-157,160-190
+  s_4bb89211076cdc::t_b107d4468f298b 135-137,158-159
+  s_4bb89211076cdc::t_72736bff06ff0e 14-23
+  s_4bb89211076cdc::t_8df0c3c89b1878 240
+  s_4bb89211076cdc::t_5058c5d8935172 606-641
+web/app/src/components/settings/sandbox-provider-section.tsx
+  s_4bb89211076cdc::t_c1f8383d38959b 127-147,159-162
+  s_4bb89211076cdc::t_605cdc93e84e70 13-23
+  s_4bb89211076cdc::t_63d33785a937e7 206-209
+  s_4bb89211076cdc::t_b107d4468f298b 163-184,186-192,194-205
+web/app/src/components/ui/card.tsx
+  s_4bb89211076cdc::t_186353b18bc664 3,16-17,20-23,25-45,61,63-68,76-78,84-87,105-107,186,194-200,225-227,409-411,420-422,478-479,482-486,511,514,569,572-573,588,591-594,604-607,621,624-627,652-662,668-670,719-726,730-732,752-763,776-783,787-789,810-818,823-825,837-839,849,919-921,935
+  s_4bb89211076cdc::t_b107d4468f298b 4-15,46-58,69-75,79-82,88-104,108-185,187-193,201-224,228-408,412-419,423-477,488-489,497-504,517-518,521-533,539,545-564,595-602,609,616,628-651,663-667,671-718,727-729,733-751,764-775,784-786,790-809,819-822,826-836,840-848,850-918,922-934,936
+  s_4bb89211076cdc::t_ddd29417c19d77 515,603
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d7dd4b3220cd04a31734bb0c3c6302fdcf4e9381",
+  "prompts": {},
+  "sessions": {
+    "s_4bb89211076cdc": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "ad76e41c-7f40-4311-9143-7c51bfda89e3",
+        "model": "headless"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
