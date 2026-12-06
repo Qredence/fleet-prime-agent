@@ -175,7 +175,6 @@ const CardGroup = forwardRef<HTMLDivElement, CardGroupProps>(
 					onMouseEnter={fluidHover ? handlers.onMouseEnter : undefined}
 					onMouseMove={fluidHover ? handlers.onMouseMove : undefined}
 					onMouseLeave={fluidHover ? handlers.onMouseLeave : undefined}
-					onClick={fluidHover ? handlers.onClick : undefined}
 				>
 					{/* Fluid hover highlight — a single magnetic layer that springs to the
               card nearest the cursor, previewing where a click will land. */}
