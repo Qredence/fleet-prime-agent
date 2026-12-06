@@ -1,0 +1,205 @@
+web/app/src/components/sessions/tests/agent-tab-bar.test.tsx
+  s_4bb89211076cdc::t_89b1cfb8faf617 81-105
+web/app/src/components/layout/panel-keybindings.ts
+  s_4bb89211076cdc::t_14a8ccc95892e2 82-83,90-92,102
+  s_f0b2a1886cb7b2::t_06c5b71c52b527 104,113-118,129
+web/app/src/hooks/chat/use-chat-workspace-data.ts
+  s_4bb89211076cdc::t_d1055fe2876ecd 113-114
+  s_4bb89211076cdc::t_9000bf1d997d43 43
+  s_4bb89211076cdc::t_e7840d4a9a6075 671,733
+  s_4bb89211076cdc::t_d754d74e9a21a7 688
+  s_4bb89211076cdc::t_9a1da0570b7d35 50-51
+  s_4bb89211076cdc::t_092a8af0ceead3 503,512-513,518,523-524,530-531,535-572,574
+  s_4bb89211076cdc::t_e70a368e5b86d8 673
+  s_4bb89211076cdc::t_348a10d86cfb95 502,504-511,514-517,519-522,525-529,532-534,573,575-590,592,599,678,774
+  s_4bb89211076cdc::t_1baee78f6e6c71 189,193,594,603,616,626,635,637-652
+  s_4bb89211076cdc::t_8e5c4f7fc397d6 778,780
+  s_4bb89211076cdc::t_f00919d17cd4c7 115-117
+  s_4bb89211076cdc::t_70e8964293388a 186-188
+  s_4bb89211076cdc::t_f621774d531919 190-192
+  s_4bb89211076cdc::t_5f291e014c78fa 194-196
+  s_4bb89211076cdc::t_601303f8a04dd1 501
+  s_4bb89211076cdc::t_b73b8520db0d35 591
+  s_4bb89211076cdc::t_5bccaf9cc082d4 593
+  s_4bb89211076cdc::t_d4f036e169f767 595-598
+  s_4bb89211076cdc::t_06b6f21dbd259c 600-602
+  s_4bb89211076cdc::t_12b3a62d43e6a7 604-606,613-615
+  s_4bb89211076cdc::t_80a017405ecab7 617-619,623-625
+  s_4bb89211076cdc::t_74b0339da44de9 653-655
+  s_4bb89211076cdc::t_5baeb7cca62ceb 672
+  s_4bb89211076cdc::t_4f6955b4c0827c 674-677
+  s_4bb89211076cdc::t_d0e9abd15fc0b2 679-681,685-687
+  s_4bb89211076cdc::t_6799aed8368334 689-691
+  s_4bb89211076cdc::t_2d245c64a108e7 775-777
+web/app/src/components/settings/tests/settings-dialog.test.tsx
+  s_4bb89211076cdc::t_9cddc18b5999df 207-208,210-221,223-226,228-234,236-244
+  s_4bb89211076cdc::t_8796eb17420916 235
+  s_4bb89211076cdc::t_d748f89e8f683a 209
+  s_4bb89211076cdc::t_8d6f31e9d8df5e 222,227
+web/app/src/components/settings/providers/tests/model-discovery.test.tsx
+  s_4bb89211076cdc::t_0341f0da2532a2 80
+.changeset/simpler-models-and-skills.md
+  s_4bb89211076cdc::t_82e72e19ea35b0 1-5
+web/app/src/hooks/sessions/use-agent-tabs.ts
+  s_4bb89211076cdc::t_081b98a122b356 63-64
+  s_4bb89211076cdc::t_9d4de5b5c6f2cb 83-84
+  s_4bb89211076cdc::t_15295911823b65 82
+web/app/src/hooks/chat/use-chat-workspace-data.test.ts
+  s_4bb89211076cdc::t_b827621d9e837b 630,638-665,668,677,680,682,685-686,691,705,708,713-714,717,720,722,724,727,730,734,737,739,749,752,755,762,771-772,775,779
+  s_4bb89211076cdc::t_0c76bd983cadc1 46-49
+  s_4bb89211076cdc::t_e1b6d8f71fa3f8 50-52
+  s_4bb89211076cdc::t_c547696337d0bf 628-629
+  s_4bb89211076cdc::t_e05c6b02ccef19 666-667
+  s_4bb89211076cdc::t_47d5a4d63637ba 669-671,674-676
+  s_4bb89211076cdc::t_e808b60126d797 678-679
+  s_4bb89211076cdc::t_9366141d71291e 681
+  s_4bb89211076cdc::t_889c55f545b18b 683-684
+  s_4bb89211076cdc::t_fe601d44603349 687-690
+  s_4bb89211076cdc::t_cd20ddfc6de7b1 692-694,702-704
+  s_4bb89211076cdc::t_ad69afafe0dc45 706-707
+  s_4bb89211076cdc::t_c1e9bce8280f39 709-712
+  s_4bb89211076cdc::t_dff670e2e39f58 715-716
+  s_4bb89211076cdc::t_7f97d24795c82d 718-719
+  s_4bb89211076cdc::t_0e86c3dcafb226 721
+  s_4bb89211076cdc::t_30c2a7fa14c9dd 723
+  s_4bb89211076cdc::t_a9c5e3620662eb 725-726
+  s_4bb89211076cdc::t_c9d3ad0f330bc6 728-729
+  s_4bb89211076cdc::t_6686a9362ee72f 731-733
+  s_4bb89211076cdc::t_dfb1e682f12c7a 735-736
+  s_4bb89211076cdc::t_86ded54ce48b28 738
+  s_4bb89211076cdc::t_fc525c77694f45 740-742,746-748
+  s_4bb89211076cdc::t_bac0c06a64de1e 750-751
+  s_4bb89211076cdc::t_103bb5a2737391 753-754
+  s_4bb89211076cdc::t_ed334389bb6a0e 756-761
+  s_4bb89211076cdc::t_86831d2f061d73 763-765,768-770
+  s_4bb89211076cdc::t_21c17fc0ba78c8 773-774
+  s_4bb89211076cdc::t_cecc5cdd113179 776-778
+  s_4bb89211076cdc::t_cc4337a821fc30 780-781
+web/app/src/components/settings/settings-dialog.tsx
+  s_4bb89211076cdc::t_0676b9d08f9e62 24,167-169,262-263,354,356,367-370,375-379,383-393,422
+  s_4bb89211076cdc::t_dd496c34f06987 1
+  s_4bb89211076cdc::t_8bd0eb77f5d05a 371-374
+  s_4bb89211076cdc::t_2115a3c4f1822a 396-406
+  s_4bb89211076cdc::t_6b4492b71cb334 380-382
+  s_4bb89211076cdc::t_193862f5229b5c 26
+web/app/src/components/settings/tests/resources-section.test.tsx
+  s_4bb89211076cdc::t_addbf0ee556377 1,9,48-50,53-60
+  s_4bb89211076cdc::t_f8e51903246d02 6
+web/app/src/hooks/sessions/use-agent-tabs.test.ts
+  s_4bb89211076cdc::t_cb75bfbb5ae052 1-49
+web/app/src/components/layout/tab-strip.tsx
+  s_4bb89211076cdc::t_8533121247ed22 167-168
+web/app/src/components/layout/right-panel-launcher.tsx
+  s_4bb89211076cdc::t_3c03ab91261122 149
+  s_4bb89211076cdc::t_ab7e742d75527d 193
+  s_4bb89211076cdc::t_57943482a27728 8
+  s_f0b2a1886cb7b2::t_5302d0617ea292 361-366
+web/app/src/components/layout/chat-workspace-shell.tsx
+  s_4bb89211076cdc::t_354d3b90269114 189-220,222,246-248,250-252,257
+  s_4bb89211076cdc::t_44060c4cc4d672 79
+  s_4bb89211076cdc::t_795f34bdd0eabc 2
+  s_4bb89211076cdc::t_2e88c20d4b3a64 13,15
+  s_4bb89211076cdc::t_dd8eb90b2836d4 35-47,260
+  s_4bb89211076cdc::t_d57485133097be 80
+  s_4bb89211076cdc::t_2eada5d6304038 223-225,243-245
+  s_4bb89211076cdc::t_8a5987b29ff4ee 249
+  s_4bb89211076cdc::t_9e8892110cdc2c 253-256
+  s_4bb89211076cdc::t_0e6a38daeb3739 258-259
+  s_4bb89211076cdc::t_df6ad56bc81012 261-263
+web/app/src/components/ui/section-panel.tsx
+  s_4bb89211076cdc::t_a4b112e311c521 8,22
+.changeset/chat-column-tabs.md
+  s_4bb89211076cdc::t_5088ee96607515 1-5
+web/app/src/components/layout/use-chat-shell-state.ts
+  s_4bb89211076cdc::t_3c901f5094c4e6 163-164
+  s_4bb89211076cdc::t_070e92baff90b0 162
+  s_f0b2a1886cb7b2::t_350b9821262390 50,143,235
+web/app/src/components/settings/providers/add-models-dialog.tsx
+  s_4bb89211076cdc::t_6b4492b71cb334 147-148
+  s_4bb89211076cdc::t_6ac32e297aea01 223-224
+  s_4bb89211076cdc::t_562d84afcc9ca9 152-153,169-175,180
+web/app/src/components/settings/settings-pane-content.tsx
+  s_4bb89211076cdc::t_c2b0e78f7a989d 15-16,52-53,64-65,294-320
+web/app/src/components/settings/resources-section.tsx
+  s_4bb89211076cdc::t_d2f945826ac7ed 2,6,8,20-28,32-37,46,49-64,98,172-178,209-213
+  s_4bb89211076cdc::t_6b4492b71cb334 29-31
+  s_4bb89211076cdc::t_2d240fccf35e8d 7,11,15,120-169,181,187-208
+web/app/src/components/sessions/agent-tab-bar.tsx
+  s_4bb89211076cdc::t_a653bb6d9a4ef3 2
+  s_4bb89211076cdc::t_8c7d4556f8068f 58,60,62-96
+  s_4bb89211076cdc::t_8473b96a240eb1 26-28
+  s_4bb89211076cdc::t_c06178ac8210b4 141-142,144
+web/app/src/components/layout/tests/right-panels.test.tsx
+  s_4bb89211076cdc::t_db5982233674a3 55-57
+  s_4bb89211076cdc::t_04d7ff0c5bccc2 287
+  s_4bb89211076cdc::t_a5c8aa58bbb0a0 512-517
+  s_4bb89211076cdc::t_b4f3d74cc11ade 259,299
+  s_4bb89211076cdc::t_fa19ee42793822 230
+  s_4bb89211076cdc::t_9036a2f8cba53a 58-60
+  s_4bb89211076cdc::t_cae05bb3262ee7 258
+  s_4bb89211076cdc::t_5ebd8f672861fd 298
+  s_4bb89211076cdc::t_6f146503793537 518-520
+  s_f0b2a1886cb7b2::t_196c5d72c46fcf 45,62-63,164,214,232-233,237-238,262,276-277,290-291,521-531
+web/app/src/components/settings/providers/model-defaults-section.tsx
+  s_4bb89211076cdc::t_74e9a6962fe4ff 161,194-196
+web/app/src/components/chat/transcript/message-scroller.tsx
+  s_f0b2a1886cb7b2::t_c8493e42232124 21-22,47,151-152,158
+web/app/src/components/layout/qredence-logo.tsx
+  s_f0b2a1886cb7b2::t_825f66fcfe4ef9 1-20
+web/app/src/components/layout/right-panel-data.ts
+  s_f0b2a1886cb7b2::t_172799821193ae 33,37,51
+web/app/src/components/layout/right-panel-registry.tsx
+  s_f0b2a1886cb7b2::t_fd1a590031e468 112,160,168,193,321,364-393
+web/app/src/components/sessions/session-sidebar/navigation.tsx
+  s_f0b2a1886cb7b2::t_fa77a946ef65f9 20,24,161-175,355-381,383-384,387,390-396,472-499
+web/app/src/components/sessions/session-tree-panel.tsx
+  s_f0b2a1886cb7b2::t_0a691511c05fbc 25,91,234-238
+web/app/src/components/sessions/tests/session-sidebar.test.tsx
+  s_f0b2a1886cb7b2::t_2bcd051f0c9251 456,458-471
+web/app/src/components/sessions/tests/session-tree-panel.test.tsx
+  s_f0b2a1886cb7b2::t_8691ad5004c6a0 72-92
+web/app/src/components/ui/card.tsx
+  s_f0b2a1886cb7b2::t_fbfa179e79e03a 27,326-327,345-347,400,410,438,441,449-454,564,573-575,760
+web/app/src/components/ui/combobox.tsx
+  s_f0b2a1886cb7b2::t_da77612533f5a9 18,33,148,164,1049
+web/app/src/components/ui/fluid-hover-highlight.tsx
+  s_f0b2a1886cb7b2::t_9c4a597bb1ac26 23,82,91,97
+web/app/src/components/workspace/resources-panel.tsx
+  s_f0b2a1886cb7b2::t_9e3a3292bd8231 16
+web/app/src/components/workspace/tests/workspace-panel.test.tsx
+  s_f0b2a1886cb7b2::t_b94bea326c22ae 348,376-377
+web/app/src/hooks/chat/use-chat-workspace-actions.ts
+  s_f0b2a1886cb7b2::t_bd8ce945d0774b 110,113,126,133
+web/app/src/hooks/chat/use-pi-chat-messaging.test.tsx
+  s_f0b2a1886cb7b2::t_5685fbc9ba8dce 233-249
+web/app/src/hooks/chat/use-pi-chat.ts
+  s_f0b2a1886cb7b2::t_e987e2bc88fdc0 801
+web/app/src/hooks/use-fluid-hover.ts
+  s_f0b2a1886cb7b2::t_33ca419b524c28 140,167,235,242,244
+web/app/src/lib/sessions/sidebar-types.ts
+  s_f0b2a1886cb7b2::t_666c24f0f31260 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "de81e4d9b4b91d26d6ebf2a137005e8cf6712b7b",
+  "prompts": {},
+  "sessions": {
+    "s_4bb89211076cdc": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "ad76e41c-7f40-4311-9143-7c51bfda89e3",
+        "model": "headless"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    },
+    "s_f0b2a1886cb7b2": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24c95-468c-77f3-b1f2-798ab9f1583c",
+        "model": "unknown"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
