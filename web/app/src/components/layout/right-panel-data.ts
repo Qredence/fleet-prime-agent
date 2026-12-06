@@ -30,10 +30,11 @@ export type RightPanelData = {
 	resources: ChatResourcesResponse | null;
 	resourcesError: Error | null;
 	resourcesLoading: boolean;
+	resourcesRefreshing?: boolean;
 	selectedModelKey?: string;
 	sessionId?: string;
 	status: ChatStatus;
-	selectedArtifactId?: string | null;
+	selectedArtifacts?: Partial<Record<ArtifactOpenTarget, string>>;
 	openArtifact?: (artifactId: string, target?: ArtifactOpenTarget) => void;
 	thinkingLevel?: ChatThinkingLevel;
 	reopenRightPanel: () => void;
@@ -47,6 +48,7 @@ export type RightPanelData = {
 	isSessionTreeStreaming: boolean;
 	refreshSessionTree: () => void;
 	selectSessionTreeEntry: (entryId: string, messageId?: string) => void;
+	viewSessionTreeMessage?: () => void;
 	rewindSessionTree: (entryId: string, expectedLeafId: string | null) => Promise<void>;
 };
 

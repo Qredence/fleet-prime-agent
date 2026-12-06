@@ -12,6 +12,8 @@ import { ResourcesSection } from "@/components/settings/resources-section";
 import { SandboxProviderSection } from "@/components/settings/sandbox-provider-section";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { SettingsCommitActions } from "@/components/settings/settings-pane";
+import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { SectionPanel as SettingsPane } from "@/components/ui/section-panel";
 import { Select } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
@@ -47,6 +49,8 @@ function fieldKeys(id: SettingsSectionId): Array<keyof ChatPiSettings> {
 
 export function SettingsPaneContent({
 	focusTarget,
+	modelAdvancedOpen,
+	onModelAdvancedOpenChange,
 	onFocusComplete,
 	activeTab,
 	composerIntent,
@@ -57,6 +61,8 @@ export function SettingsPaneContent({
 	updatePreference,
 }: {
 	focusTarget?: string | null;
+	modelAdvancedOpen: boolean;
+	onModelAdvancedOpenChange: (open: boolean) => void;
 	onFocusComplete?: () => void;
 	activeTab: SettingsSectionId;
 	composerIntent?: SettingsActions["composerIntent"];
@@ -268,27 +274,6 @@ export function SettingsPaneContent({
 		),
 		"llm-models": () => (
 			<div className="flex flex-col gap-3">
-				<p className="text-sm text-muted-foreground">
-					Saving writes the same settings file Prime Agent reads. If you change these settings in the Prime Agent
-					terminal at the same moment, the later save wins.
-				</p>
-				<SettingsPane
-					title="Provider inference transport"
-					description="Advanced provider connection settings."
-					actions={
-						<SettingsCommitActions
-							dirty={form.sectionDirty(["transport"])}
-							disabled={!draft || !!savingSection}
-							saving={savingSection === "transport"}
-							onRevert={() => form.revertFields(["transport"])}
-							onSave={() => {
-								if (draft) void saveSection("transport", { transport: draft.transport });
-							}}
-						/>
-					}
-				>
-					<HarnessRuntimeSection draft={draft} updateDraft={updateDraft} section="transport" />
-				</SettingsPane>
 				<ModelDefaultsSection
 					draft={draft}
 					discoveringProviderId={discoveringProviderId}
@@ -306,6 +291,33 @@ export function SettingsPaneContent({
 					saving={savingSection === "models"}
 					settingsLoading={settingsLoading}
 				/>
+				<Collapsible
+					open={modelAdvancedOpen || form.sectionDirty(["transport"]) || savingSection === "transport"}
+					onOpenChange={onModelAdvancedOpenChange}
+				>
+					<CollapsibleTrigger
+						render={<Button variant="outline" size="compact" />}
+						disabled={form.sectionDirty(["transport"]) || savingSection === "transport"}
+					>
+						Advanced
+					</CollapsibleTrigger>
+					<CollapsibleContent hiddenUntilFound={false} className="pt-3">
+						<div className="flex flex-col gap-3">
+							<HarnessRuntimeSection draft={draft} updateDraft={updateDraft} section="transport" />
+							<div className="flex justify-end gap-2">
+								<SettingsCommitActions
+									dirty={form.sectionDirty(["transport"])}
+									disabled={!draft || !!savingSection}
+									saving={savingSection === "transport"}
+									onRevert={() => form.revertFields(["transport"])}
+									onSave={() => {
+										if (draft) void saveSection("transport", { transport: draft.transport });
+									}}
+								/>
+							</div>
+						</div>
+					</CollapsibleContent>
+				</Collapsible>
 			</div>
 		),
 		skills: skillPane,

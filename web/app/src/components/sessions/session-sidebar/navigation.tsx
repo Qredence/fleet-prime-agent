@@ -17,10 +17,11 @@ import {
 	Trash2,
 	Unplug,
 } from "lucide-react";
-import type { ReactNode, SVGProps } from "react";
+import type { SVGProps } from "react";
 import { lazy, Suspense, useCallback } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { QredenceLogo } from "@/components/layout/qredence-logo";
 import {
 	AnimatedSidebar,
 	AnimatedSidebarFooter,
@@ -77,7 +78,6 @@ type SidebarNavigationProps = {
 	onOpenSettings?: () => void;
 	onOpenPanelAction?: SessionSidebarDependencies["onOpenPanelAction"];
 	setActiveDialog: (dialog: SessionDialog) => void;
-	accountMenu?: ReactNode;
 	resumeResource: (id: string) => void;
 	toggleProjectResource: (id: string) => void;
 	selectSearchResult: (value: string) => void;
@@ -158,6 +158,21 @@ const MENU_ITEM_CLASS =
 const SIDEBAR_ITEM_BUTTON_CLASS =
 	"flex h-8 w-full items-center justify-start gap-2 rounded-lg px-2 text-sm font-normal text-sidebar-foreground outline-none transition-colors hover:bg-sidebar-accent focus-visible:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring";
 
+function GitHubIcon(props: SocialIconProps) {
+	return (
+		<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" {...props}>
+			<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.65 7.65 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z" />
+		</svg>
+	);
+}
+
+const SIDEBAR_LINKS = [
+	{ label: "Twitter", href: TWITTER_URL, icon: XIcon },
+	{ label: "Discord", href: DISCORD_URL, icon: DiscordIcon },
+	{ label: "GitHub", href: "https://github.com/qredence/fleet-prime-agent", icon: GitHubIcon },
+	{ label: "Open Qredence documentation", href: DOCUMENTATION_URL, icon: CircleHelp },
+];
+
 function SidebarMenuItem({
 	icon: Icon,
 	label,
@@ -230,7 +245,6 @@ export function SessionSidebarNavigation({
 	onOpenSettings,
 	onOpenPanelAction,
 	setActiveDialog,
-	accountMenu,
 	resumeResource,
 	toggleProjectResource,
 	selectSearchResult,
@@ -338,44 +352,48 @@ export function SessionSidebarNavigation({
 			<SurfaceProvider value={2}>
 				<AnimatedSidebarHeader className="gap-2 border-0 px-2.5 pb-2 pt-2.5">
 					<div className="relative flex h-9 min-w-0 items-center justify-between gap-1">
-						<Popover open={brandMenuOpen} onOpenChange={setBrandMenuOpen}>
-							<PopoverTrigger
-								render={
-									<Button
-										type="button"
-										variant="ghost"
-										size="compact"
-										className="w-fit shrink-0 justify-start gap-1 rounded-lg px-2 text-start text-sm font-medium shadow-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-									>
-										<span className="truncate">Qredence Fleet</span>
-										<ChevronDown className="size-3.5 text-muted-foreground" />
-									</Button>
-								}
-							/>
-							<PopoverContent side="bottom" align="start" sideOffset={6} className="w-52 gap-0 p-1">
-								{onCreateProject ? (
+						<div className="flex min-w-0 items-center gap-1">
+							<Popover open={brandMenuOpen} onOpenChange={setBrandMenuOpen}>
+								<PopoverTrigger
+									render={
+										<Button
+											type="button"
+											variant="ghost"
+											size="compact"
+											className="w-fit min-w-0 justify-start gap-1 rounded-lg px-2 text-start text-sm font-medium shadow-none hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+										>
+											<QredenceLogo className="size-3.5 shrink-0" />
+											<span className="truncate">Qredence</span>
+											<ChevronDown className="size-3.5 shrink-0 text-muted-foreground" />
+										</Button>
+									}
+								/>
+								<PopoverContent side="bottom" align="start" sideOffset={6} className="w-52 gap-0 p-1">
+									{onCreateProject ? (
+										<SidebarMenuItem
+											icon={FolderPlus}
+											label="Add project"
+											onClick={() => {
+												setBrandMenuOpen(false);
+												onOpenCreateProject();
+											}}
+										/>
+									) : null}
 									<SidebarMenuItem
-										icon={FolderPlus}
-										label="Add project"
+										icon={Settings}
+										label="Settings"
 										onClick={() => {
 											setBrandMenuOpen(false);
-											onOpenCreateProject();
+											onOpenSettings?.();
 										}}
 									/>
-								) : null}
-								<SidebarMenuItem
-									icon={Settings}
-									label="Settings"
-									onClick={() => {
-										setBrandMenuOpen(false);
-										onOpenSettings?.();
-									}}
-								/>
-								<SidebarMenuItem label="Agents" to="/agents" />
-								<SidebarMenuItem label="Connectors" to="/connectors" />
-								<SidebarMenuItem icon={BookOpenText} label="Documentation" href={DOCUMENTATION_URL} />
-							</PopoverContent>
-						</Popover>
+									<SidebarMenuItem label="Agents" to="/agents" />
+									<SidebarMenuItem label="Connectors" to="/connectors" />
+									<SidebarMenuItem icon={BookOpenText} label="Documentation" href={DOCUMENTATION_URL} />
+								</PopoverContent>
+							</Popover>
+							<VersionBadge />
+						</div>
 
 						<Popover open={searchOpen} onOpenChange={setSearchOpen}>
 							<PopoverTrigger
@@ -451,29 +469,34 @@ export function SessionSidebarNavigation({
 					renderMenu={renderMenu}
 				/>
 				<AnimatedSidebarFooter className="flex-col gap-1 border-sidebar-border px-2.5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-					<a href={TWITTER_URL} target="_blank" rel="noreferrer" className={SIDEBAR_ITEM_BUTTON_CLASS}>
-						<XIcon className="size-4 shrink-0 text-muted-foreground" />
-						Twitter
-					</a>
-					<a href={DISCORD_URL} target="_blank" rel="noreferrer" className={SIDEBAR_ITEM_BUTTON_CLASS}>
-						<DiscordIcon className="size-4 shrink-0 text-muted-foreground" />
-						Discord
-					</a>
-					<div className="flex w-full flex-row items-center gap-1">
-						<div className="min-w-0 flex-1">
-							{accountMenu ?? <span className="flex h-8 items-center px-2 text-sm">Qredence</span>}
-						</div>
-						<VersionBadge />
-						<a
-							href={DOCUMENTATION_URL}
-							target="_blank"
-							rel="noreferrer"
-							aria-label="Open Qredence documentation"
-							title="Help"
-							className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground outline-none transition-colors hover:bg-sidebar-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-sidebar-ring"
-						>
-							<CircleHelp className="size-4" />
-						</a>
+					<div className="flex w-full items-center justify-between gap-1">
+						{onOpenSettings ? (
+							<Button
+								type="button"
+								variant="ghost"
+								size="compact"
+								leadingIcon={Settings}
+								className={cn(SIDEBAR_ITEM_BUTTON_CLASS, "min-w-0 flex-1 shadow-none")}
+								onClick={onOpenSettings}
+							>
+								Settings
+							</Button>
+						) : null}
+					</div>
+					<div className="grid w-full grid-cols-4 gap-1">
+						{SIDEBAR_LINKS.map(({ label, href, icon: Icon }) => (
+							<a
+								key={href}
+								href={href}
+								target="_blank"
+								rel="noreferrer"
+								aria-label={label}
+								title={label}
+								className={cn(SIDEBAR_ITEM_BUTTON_CLASS, "min-w-0 justify-center px-1")}
+							>
+								<Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+							</a>
+						))}
 					</div>
 				</AnimatedSidebarFooter>
 				<AnimatedSidebarRail />

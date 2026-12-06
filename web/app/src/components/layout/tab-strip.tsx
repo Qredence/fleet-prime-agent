@@ -164,6 +164,8 @@ export function TabStrip({
 											aria-hidden="true"
 											className={cn("size-1.5 shrink-0 rounded-full", tab.dotClassName)}
 										/>
+									) : tab.badge !== undefined ? (
+										<span className="shrink-0 text-xs tabular-nums">{tab.badge}</span>
 									) : null}
 									<span className={cn("min-w-0 flex-1 truncate text-start", iconOnly && "max-[960px]:hidden")}>
 										{tab.label}

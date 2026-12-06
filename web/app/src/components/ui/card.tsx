@@ -1,44 +1,443 @@
 "use client";
 
-import { forwardRef, type HTMLAttributes } from "react";
+import {
+	Children,
+	cloneElement,
+	createContext,
+	forwardRef,
+	isValidElement,
+	useContext,
+	useMemo,
+	useRef,
+	type HTMLAttributes,
+	type MutableRefObject,
+	type ReactElement,
+	type ReactNode,
+} from "react";
+import { cn } from "@/lib/utils";
 import { fontWeights } from "@/lib/fluid/font-weight";
 import { useShape } from "@/lib/fluid/shape-context";
-import { SizeProvider, type SizeVariant, typeClass, useSize } from "@/lib/fluid/size-context";
-import { cn } from "@/lib/utils";
+import { SizeProvider, useSize, typeClass, type SizeVariant } from "@/lib/fluid/size-context";
+import { useIcons, type IconComponent } from "@/lib/fluid/icon-context";
+import { useFluidHover, useRegisterFluidHoverItem } from "@/hooks/use-fluid-hover";
+import { FluidHoverHighlight } from "@/components/ui/fluid-hover-highlight";
 
-interface CardProps extends HTMLAttributes<HTMLDivElement> {
-	/** Pins the card to one step of the size ladder (default 36px, compact 28px). */
-	size?: SizeVariant;
+// ---------------------------------------------------------------------------
+// Card is shadcn/ui's compositional card — the same parts and `data-slot`
+// contract (Card, CardHeader, CardTitle, CardDescription,
+// CardContent, CardFooter) — with the Fluid Functionalism layer on top:
+// design tokens, a weight-animated title, and a sibling CardGroup that owns
+// layout (stacked list, inline rows, or grid) plus the magnetic fluid hover
+// highlight that previews where a click will land.
+//
+// Unlike stock shadcn, the surface is transparent and borderless by default:
+// cards inherit whatever substrate their parent provides (see the Surfaces
+// system) and lean on hairline dividers / the fluid hover highlight rather than
+// a drawn frame. A Card renders fine on its own; inside a CardGroup it
+// registers itself so the group's highlight can find it.
+// ---------------------------------------------------------------------------
+
+type CardOrientation = "card" | "inline";
+type CardBorder = "none" | "outlined";
+
+// ── Group context ────────────────────────────────────────
+
+interface CardGroupContextValue {
+	registerItem: (index: number, element: HTMLElement | null) => void;
+	activeIndex: number | null;
+	/** Index of the persistently-selected card, or -1. Its neighbours drop the
+	 *  hairline that would otherwise cut across the selection fill. */
+	selectedIndex: number;
+	orientation: CardOrientation;
+	columns: number;
+	count: number;
+	/** Individual cards carry their own border/tile shape (separated grids). */
+	separated: boolean;
+	/** Inner hairline dividers are drawn between adjacent cards. */
+	divided: boolean;
+	outlined: boolean;
 }
 
-const Card = forwardRef<HTMLDivElement, CardProps>(({ size, className, children, ...props }, ref) => {
-	const shape = useShape();
-	const sizeClasses = useSize(size);
-	const compact = sizeClasses.variant === "compact";
+const CardGroupContext = createContext<CardGroupContextValue | null>(null);
 
-	const card = (
-		<div
-			ref={ref}
-			data-slot="card"
-			data-size={size}
-			data-orientation="card"
-			className={cn(
-				"group/card relative flex min-h-[60px] min-w-0 flex-col",
-				compact ? "pb-3" : "pb-4",
-				"overflow-hidden border border-border/60 bg-card text-card-foreground",
-				shape.container,
-				className,
-			)}
-			{...props}
-		>
-			{children}
-		</div>
-	);
-	return size ? <SizeProvider size={size}>{card}</SizeProvider> : card;
+// ── Per-card context ─────────────────────────────────────
+// Lets the compositional parts (title, header, footer…) adapt to the card
+// they're inside without threading props: the title reads `emphasized` to
+// animate its weight; parts read `orientation` to switch padding/flow.
+
+interface CardContextValue {
+	emphasized: boolean;
+	orientation: CardOrientation;
+	clickable: boolean;
+}
+
+const CardContext = createContext<CardContextValue>({
+	emphasized: false,
+	orientation: "card",
+	clickable: false,
 });
+
+// ── CardGroup ────────────────────────────────────────────
+
+interface CardGroupProps extends Omit<HTMLAttributes<HTMLDivElement>, "onDrag"> {
+	/** How each card lays its own content out.
+	 *  "card" — stacked vertically (media/header on top). "inline" — a
+	 *  horizontal row (leading media, trailing footer), like a Table row.
+	 *  @default "card" */
+	orientation?: CardOrientation;
+	/** Number of grid columns. >1 enables 2-D fluid hover across rows and columns.
+	 *  @default 1 */
+	columns?: number;
+	/** "none" — borderless (default), separated only by subtle dividers.
+	 *  "outlined" — draws a border: one shared frame when grouped, or one per
+	 *  card when `separated`. @default "none" */
+	border?: CardBorder;
+	/** Split the group into individually-shaped cards with a gap between them
+	 *  (a grid of tiles) instead of one continuous divided block. @default false */
+	separated?: boolean;
+	/** Enable the magnetic fluid-hover highlight. @default true */
+	fluidHover?: boolean;
+}
+
+const CardGroup = forwardRef<HTMLDivElement, CardGroupProps>(
+	(
+		{
+			orientation = "card",
+			columns = 1,
+			border = "none",
+			separated = false,
+			fluidHover = true,
+			className,
+			children,
+			...props
+		},
+		ref,
+	) => {
+		const containerRef = useRef<HTMLDivElement>(null);
+		const shape = useShape();
+
+		// The card under the pointer lights, in a column or a grid alike; the
+		// gaps between cards light nothing, so a click there lands nowhere.
+		const hover = useFluidHover(containerRef);
+		const { activeIndex, handlers, registerItem } = hover;
+
+		// Assign each valid child a stable fluid hover index so callers never thread
+		// one through by hand (Table asks for it; here the group owns it).
+		const childArray = Children.toArray(children).filter(isValidElement);
+		const count = childArray.length;
+		const indexed = childArray.map((child, i) =>
+			cloneElement(child as ReactElement<{ index?: number }>, { index: i }),
+		);
+		// Which card is selected — so its neighbours can drop the divider that
+		// would otherwise slice through the selection fill.
+		const selectedIndex = childArray.findIndex((child) => (child.props as { selected?: boolean }).selected);
+
+		const outlined = border === "outlined";
+		const divided = !separated;
+
+		const contextValue = useMemo<CardGroupContextValue>(
+			() => ({
+				registerItem,
+				activeIndex,
+				selectedIndex,
+				orientation,
+				columns,
+				count,
+				separated,
+				divided,
+				outlined,
+			}),
+			[registerItem, activeIndex, selectedIndex, orientation, columns, count, separated, divided, outlined],
+		);
+
+		return (
+			<CardGroupContext.Provider value={contextValue}>
+				<div
+					ref={(node) => {
+						(containerRef as MutableRefObject<HTMLDivElement | null>).current = node;
+						if (typeof ref === "function") ref(node);
+						else if (ref) (ref as MutableRefObject<HTMLDivElement | null>).current = node;
+					}}
+					{...props}
+					data-slot="card-group"
+					data-orientation={orientation}
+					className={cn(
+						"relative grid",
+						// A shared frame clips the highlight + dividers to its rounded
+						// corners; separated tiles clip themselves.
+						outlined && !separated && `border border-border/60 overflow-hidden ${shape.container}`,
+						separated ? "gap-2" : "gap-0",
+						className,
+					)}
+					style={{
+						gridTemplateColumns: `repeat(${Math.max(1, columns)}, minmax(0, 1fr))`,
+					}}
+					onMouseEnter={fluidHover ? handlers.onMouseEnter : undefined}
+					onMouseMove={fluidHover ? handlers.onMouseMove : undefined}
+					onMouseLeave={fluidHover ? handlers.onMouseLeave : undefined}
+				>
+					{/* Fluid hover highlight — a single magnetic layer that springs to the
+              card nearest the cursor, previewing where a click will land. */}
+					<FluidHoverHighlight hover={hover} hidden={!fluidHover} className={cn("z-0", shape.container)} />
+
+					{indexed}
+				</div>
+			</CardGroupContext.Provider>
+		);
+	},
+);
+
+CardGroup.displayName = "CardGroup";
+
+// ── Card ─────────────────────────────────────────────────
+
+interface CardProps extends Omit<HTMLAttributes<HTMLDivElement>, "onClick"> {
+	/** Makes the whole card an interactive target; fluid hover previews it.
+	 *  Renders a stretched link when `href` is set, else a stretched button. */
+	onClick?: () => void;
+	href?: string;
+	external?: boolean;
+	/** Accessible name for the stretched link/button when the whole card is
+	 *  clickable (the card's visible title isn't wired up automatically). */
+	label?: string;
+	/** Persistent selected state, on top of the transient fluid hover. */
+	selected?: boolean;
+	disabled?: boolean;
+	/** Shows a dismiss (✕) button in the corner. */
+	dismissible?: boolean;
+	/** Keep the dismiss control hidden until the card is hovered or holds
+	 *  focus — the default, so a permanent ✕ never competes with the content.
+	 *  Pass false for an always-visible control. @default true */
+	dismissOnHover?: boolean;
+	onDismiss?: () => void;
+	/** Pins the card to one step of the size ladder (see /docs/sizes) — compact
+	 *  tightens type and padding. Omitted, it follows the surrounding
+	 *  SizeProvider. */
+	size?: SizeVariant;
+	/** Injected by CardGroup — do not set by hand. */
+	index?: number;
+}
+
+const Card = forwardRef<HTMLDivElement, CardProps>(
+	(
+		{
+			onClick,
+			href,
+			external,
+			label,
+			selected = false,
+			disabled = false,
+			dismissible = false,
+			dismissOnHover = true,
+			onDismiss,
+			size,
+			index,
+			className,
+			children,
+			...props
+		},
+		ref,
+	) => {
+		const internalRef = useRef<HTMLDivElement>(null);
+		const shape = useShape();
+		// Resolve against the explicit prop first so this card's own padding and
+		// gaps agree with the SizeProvider it renders for its children.
+		const sizeClasses = useSize(size);
+		const compact = sizeClasses.variant === "compact";
+		const group = useContext(CardGroupContext);
+		const icons = useIcons();
+		const XIcon = icons.x;
+
+		const orientation = group?.orientation ?? "card";
+		const columns = group?.columns ?? 1;
+		const count = group?.count ?? 1;
+		const separated = group?.separated ?? true;
+		const divided = group?.divided ?? false;
+		const outlined = group?.outlined ?? false;
+		const activeIndex = group?.activeIndex ?? null;
+		const selectedIndex = group?.selectedIndex ?? -1;
+
+		// Depend on the stable registerItem callback, not the whole group context —
+		// the context object's identity changes on every hover/selection frame,
+		// which would otherwise re-register every card each frame.
+		// Only a card that can be clicked joins the highlight: a highlight on an
+		// informational card would promise a click that has nowhere to land.
+		const registerItem = href || onClick ? group?.registerItem : undefined;
+		useRegisterFluidHoverItem(registerItem, index, internalRef);
+
+		// Divider geometry: draw a hairline toward the neighbour below / to the
+		// right, but drop it next to the active OR selected card so the highlight
+		// and selection fill read clean (the same trick Table uses on row borders).
+		const col = index !== undefined ? index % columns : 0;
+		const hasBelow = index !== undefined && index + columns < count;
+		const hasRight = index !== undefined && col < columns - 1 && index + 1 < count;
+		const self = index ?? -1;
+		const touchesBelow = (i: number) => i === self || i === self + columns;
+		const touchesRight = (i: number) => i === self || i === self + 1;
+		const showBottom = divided && hasBelow && !(touchesBelow(activeIndex ?? -1) || touchesBelow(selectedIndex));
+		const showRight = divided && hasRight && !(touchesRight(activeIndex ?? -1) || touchesRight(selectedIndex));
+
+		const isInline = orientation === "inline";
+		const clickable = !!href || !!onClick;
+		// Title weight follows the persistent selected state only — fluid hover
+		// previews via the highlight fill, not by bolding the label.
+		const emphasized = selected;
+
+		// A standalone card (no group) is its own tile — always rounded + clipped.
+		// Inside a group, a separated tile carries its own rounding + clip only when
+		// it draws a visible frame; a borderless separated tile has no surface to
+		// hug, so it stays unclipped and its media reads as a plain square, and a
+		// card in a continuous block leans on the shared group frame for both.
+		const tileShape = !group
+			? cn(shape.container, "overflow-hidden")
+			: separated && outlined
+				? cn(shape.container, "overflow-hidden border border-border/60")
+				: "";
+
+		// Stretched overlay makes the whole card the click target while keeping
+		// action buttons (higher z) independently clickable — the accessible
+		// alternative to nesting interactive elements inside a button/anchor. A
+		// disabled card drops the overlay entirely so it can't be tabbed to or
+		// activated by keyboard (pointer-events-none only blocks the mouse).
+		const overlay =
+			clickable && !disabled ? (
+				href ? (
+					<a
+						href={href}
+						onClick={onClick}
+						target={external ? "_blank" : undefined}
+						rel={external ? "noopener noreferrer" : undefined}
+						aria-label={label}
+						className="absolute inset-0 z-20 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[color:var(--focus-ring,#6B97FF)] rounded-[inherit]"
+					/>
+				) : (
+					<button
+						type="button"
+						onClick={onClick}
+						aria-label={label}
+						aria-pressed={selected || undefined}
+						className="absolute inset-0 z-20 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[color:var(--focus-ring,#6B97FF)] rounded-[inherit]"
+					/>
+				)
+			) : null;
+
+		const cardContext = useMemo<CardContextValue>(
+			() => ({ emphasized, orientation, clickable }),
+			[emphasized, orientation, clickable],
+		);
+
+		const card = (
+			<CardContext.Provider value={cardContext}>
+				<div
+					ref={(node) => {
+						(internalRef as MutableRefObject<HTMLDivElement | null>).current = node;
+						if (typeof ref === "function") ref(node);
+						else if (ref) (ref as MutableRefObject<HTMLDivElement | null>).current = node;
+					}}
+					data-slot="card"
+					data-fluid-hover-index={index}
+					data-selected={selected || undefined}
+					data-orientation={orientation}
+					aria-disabled={disabled || undefined}
+					className={cn(
+						"group/card relative z-10 min-w-0 min-h-[60px]",
+						isInline
+							? cn("flex flex-row items-center", compact ? "gap-2.5 pl-3" : "gap-3 pl-4")
+							: cn("flex flex-col", compact ? "pb-3" : "pb-4"),
+						// Standalone (no group) cards can't lean on the group highlight, so
+						// they carry their own hover tint when interactive.
+						!group && clickable && !disabled && "transition-colors duration-80 hover:bg-hover",
+						// Inline rows are single-line, so the corner dismiss would sit on
+						// the title's tail: the header yields right padding whenever the
+						// control is present — only while it's revealed in the on-hover
+						// case, so the resting text keeps the full row (the group-header
+						// gutter-swap pattern; instant, not transitioned).
+						dismissible &&
+							isInline &&
+							(dismissOnHover
+								? "[&:hover_[data-slot=card-header]]:pr-10 [&:focus-within_[data-slot=card-header]]:pr-10"
+								: "[&_[data-slot=card-header]]:pr-10"),
+						tileShape,
+						disabled && "opacity-50 pointer-events-none",
+						className,
+					)}
+					{...props}
+				>
+					{/* Persistent selected fill + dividers sit behind the static content
+              (-z-10); the stretched overlay (z-20) sits above content so the
+              whole card is clickable, and actions/dismiss (z-30) rise above the
+              overlay to stay independently interactive. */}
+					{selected && (
+						<span
+							aria-hidden
+							className={cn("absolute inset-0 -z-10 bg-active pointer-events-none", shape.container)}
+						/>
+					)}
+
+					{/* Dividers between borderless neighbours. Where both hairlines meet,
+              the vertical one stops 1px short so the horizontal hairline owns
+              the crossing pixel — two 60% lines would otherwise stack there and
+              read brighter than the rest of the grid. */}
+					{showBottom && (
+						<span
+							aria-hidden
+							className="absolute inset-x-0 bottom-0 h-px bg-border/60 pointer-events-none -z-10"
+						/>
+					)}
+					{showRight && (
+						<span
+							aria-hidden
+							className={cn(
+								"absolute top-0 right-0 w-px bg-border/60 pointer-events-none -z-10",
+								showBottom ? "bottom-px" : "bottom-0",
+							)}
+						/>
+					)}
+
+					{overlay}
+
+					{children}
+
+					{/* Dismiss control sits above the stretched overlay. */}
+					{dismissible && (
+						<button
+							type="button"
+							onClick={onDismiss}
+							aria-label="Dismiss"
+							className={cn(
+								"absolute right-2 top-2 z-30 flex h-7 w-7 items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer outline-none transition-colors duration-80 focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+								"hover:bg-hover",
+								// Revealed on hover / focus. focus-visible covers the keyboard
+								// path, since the control is the only way to dismiss.
+								// pointer-events gates alongside opacity: an invisible
+								// control must not swallow taps meant for the card (touch has
+								// no hover to reveal it). Keyboard focus still reaches it —
+								// pointer-events never blocks tabbing.
+								dismissOnHover &&
+									"pointer-events-none opacity-0 transition-opacity duration-80 group-hover/card:pointer-events-auto group-hover/card:opacity-100 group-focus-within/card:pointer-events-auto group-focus-within/card:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100",
+								shape.button,
+							)}
+						>
+							<XIcon size={compact ? 13 : 15} strokeWidth={1.5} />
+						</button>
+					)}
+				</div>
+			</CardContext.Provider>
+		);
+
+		// A size prop pins the card (and everything ladder-aware inside it) to one
+		// ladder step; the parts read the context.
+		return size ? <SizeProvider size={size}>{card}</SizeProvider> : card;
+	},
+);
+
 Card.displayName = "Card";
 
+// ── CardHeader ───────────────────────────────────────────
+// The title and description stack in the flexible column between media and the footer.
+
 const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
+	const { orientation } = useContext(CardContext);
 	const sizeClasses = useSize();
 	const compact = sizeClasses.variant === "compact";
 	return (
@@ -46,38 +445,80 @@ const CardHeader = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({
 			ref={ref}
 			data-slot="card-header"
 			className={cn(
-				"grid auto-rows-min items-start gap-1 [.border-b]:pb-3",
-				compact ? "px-3 pt-3" : "px-4 pt-4",
+				"grid auto-rows-min items-start gap-1",
+				orientation === "inline"
+					? cn("min-w-0 flex-1", compact ? "py-2.5" : "py-3.5")
+					: compact
+						? "px-3 pt-3"
+						: "px-4 pt-4",
 				className,
 			)}
 			{...props}
 		/>
 	);
 });
+
 CardHeader.displayName = "CardHeader";
 
+// ── CardTitle ────────────────────────────────────────────
+
 const CardTitle = forwardRef<HTMLSpanElement, HTMLAttributes<HTMLSpanElement>>(
-	({ className, style, children, ...props }, ref) => {
+	({ className, children, ...props }, ref) => {
+		const { emphasized, orientation } = useContext(CardContext);
 		const sizeClasses = useSize();
 		const compact = sizeClasses.variant === "compact";
+		// Inline rows trim the title to cap height so it centres tightly against
+		// the media/actions; stacked cards keep the natural line box.
+		const trim = orientation === "inline" ? "[text-box:trim-both_cap_alphabetic]" : "";
+		// Ghost-span pattern: an invisible semibold copy reserves the width so the
+		// resting→active weight animation never reflows the row.
+		//
+		// Truncation support: a consumer's `truncate` lands on this grid, whose
+		// text-overflow can't ellipsize (only a block's own line boxes can — grid
+		// children just clip). The nowrap it sets inherits into the cell spans,
+		// so giving those spans overflow-hidden + ellipsis renders the … there
+		// instead; minmax(0,1fr) clamps the implicit track to the clipped grid's
+		// width so the ellipsis falls inside the visible box. All of it is inert
+		// while titles wrap normally.
 		return (
 			<span
 				ref={ref}
 				data-slot="card-title"
 				className={cn(
-					"block min-w-0 text-foreground",
+					"inline-grid grid-cols-[minmax(0,1fr)]",
 					typeClass("subtitle", compact ? "compact" : "default"),
 					className,
 				)}
-				style={{ fontVariationSettings: fontWeights.normal, ...style }}
 				{...props}
 			>
-				{children}
+				<span
+					className={cn("col-start-1 row-start-1 invisible min-w-0 overflow-x-clip text-ellipsis", trim)}
+					style={{ fontVariationSettings: fontWeights.semibold }}
+					aria-hidden="true"
+				>
+					{children}
+				</span>
+				<span
+					className={cn(
+						"col-start-1 row-start-1 min-w-0 overflow-x-clip text-ellipsis text-foreground transition-[font-variation-settings] duration-80",
+						trim,
+					)}
+					style={{
+						// normal → semibold on emphasis, matching nav-item / menu-item /
+						// table (the opsz-paired tokens keep the advance width ~constant).
+						fontVariationSettings: emphasized ? fontWeights.semibold : fontWeights.normal,
+					}}
+				>
+					{children}
+				</span>
 			</span>
 		);
 	},
 );
+
 CardTitle.displayName = "CardTitle";
+
+// ── CardDescription ──────────────────────────────────────
 
 const CardDescription = forwardRef<HTMLParagraphElement, HTMLAttributes<HTMLParagraphElement>>(
 	({ className, ...props }, ref) => {
@@ -93,20 +534,226 @@ const CardDescription = forwardRef<HTMLParagraphElement, HTMLAttributes<HTMLPara
 		);
 	},
 );
+
 CardDescription.displayName = "CardDescription";
 
+// ── CardContent ──────────────────────────────────────────
+
 const CardContent = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
+	const { orientation } = useContext(CardContext);
 	const sizeClasses = useSize();
 	const compact = sizeClasses.variant === "compact";
 	return (
 		<div
 			ref={ref}
 			data-slot="card-content"
-			className={cn(compact ? "px-3 pt-2.5" : "px-4 pt-3", className)}
+			className={cn(orientation === "inline" ? "" : compact ? "px-3 pt-2.5" : "px-4 pt-3", className)}
 			{...props}
 		/>
 	);
 });
+
 CardContent.displayName = "CardContent";
 
-export { Card, CardContent, CardDescription, CardHeader, CardTitle };
+// ── CardFooter ───────────────────────────────────────────
+// Actions row. Rises above the stretched overlay (z-30) so buttons stay
+// clickable. In an inline card it becomes the trailing, right-aligned slot.
+
+const CardFooter = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(({ className, ...props }, ref) => {
+	const { orientation } = useContext(CardContext);
+	const sizeClasses = useSize();
+	const compact = sizeClasses.variant === "compact";
+	return (
+		<div
+			ref={ref}
+			data-slot="card-footer"
+			className={cn(
+				"relative z-30 flex items-center gap-1",
+				orientation === "inline"
+					? cn("shrink-0 ml-auto", compact ? "pr-3" : "pr-4")
+					: cn("flex-wrap", compact ? "px-3 pt-2.5" : "px-4 pt-3"),
+				className,
+			)}
+			{...props}
+		/>
+	);
+});
+
+CardFooter.displayName = "CardFooter";
+
+// ── CardMedia ────────────────────────────────────────────
+// FF addition: a leading icon or brand logo(s). Not part of shadcn's anatomy,
+// but the connective tissue most product cards need. A tuple renders a
+// connected logo pair (e.g. a trigger — target).
+
+type CardLogo = string | [string, string];
+
+interface CardMediaProps {
+	logo?: CardLogo;
+	logoAlt?: string;
+	icon?: IconComponent;
+	size?: number;
+	className?: string;
+}
+
+function CardMedia({ logo, logoAlt, icon: Icon, size = 22, className }: CardMediaProps) {
+	const { orientation } = useContext(CardContext);
+	const shape = useShape();
+	const sizeClasses = useSize();
+	const compact = sizeClasses.variant === "compact";
+	// Stacked: sits in the header grid; add an extra 8px so the gap below the
+	// icon reads 12px (header gap-1 + mb-2). Inline: leading slot — the card owns
+	// the left inset, so no extra padding here.
+	const wrap = cn(orientation === "inline" ? "" : "mb-2", className);
+
+	if (logo) {
+		const logos = Array.isArray(logo) ? logo : [logo];
+		return (
+			<span data-slot="card-media" className={cn("inline-flex items-center gap-1.5 shrink-0", wrap)}>
+				{logos.map((src, i) => (
+					<span key={i} className="inline-flex items-center gap-1.5">
+						{i > 0 && <span aria-hidden className="w-2 h-px bg-border" />}
+						{/* eslint-disable-next-line @next/next/no-img-element */}
+						<img
+							src={src}
+							alt={logoAlt ?? ""}
+							width={size}
+							height={size}
+							className={cn(
+								// Inset image edge: no layout change, theme-neutral ink.
+								"object-contain outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10",
+								shape.bg,
+							)}
+							style={{ width: size, height: size }}
+						/>
+					</span>
+				))}
+			</span>
+		);
+	}
+	if (Icon) {
+		// The icon sits in a 32×32 tinted tile so it reads as a media slot rather
+		// than a bare glyph. The tile is an overlay tint (not a solid surface) so it
+		// blends over whatever is behind it — the substrate or the hover highlight.
+		return (
+			<span
+				data-slot="card-media"
+				className={cn("inline-flex items-center justify-center shrink-0 size-8 bg-hover", shape.bg, wrap)}
+			>
+				<Icon size={compact ? 16 : 18} strokeWidth={1.5} className="text-muted-foreground" />
+			</span>
+		);
+	}
+	return null;
+}
+
+// ── CardButton ───────────────────────────────────────────
+// Self-contained action button for the footer (keeps Card free of a Button
+// dependency, so it installs standalone). Renders an anchor when `href` is set.
+
+type CardButtonVariant = "primary" | "secondary" | "ghost" | "link";
+
+const CARD_BUTTON_VARIANTS: Record<CardButtonVariant, string> = {
+	primary: "bg-foreground text-background hover:bg-foreground/90 active:bg-foreground/80",
+	secondary: "bg-accent text-foreground hover:bg-accent/80 active:bg-accent",
+	ghost: "text-muted-foreground hover:text-foreground hover:bg-hover active:bg-active",
+	link: "text-foreground underline-offset-4 hover:underline !px-0 !h-auto",
+};
+
+interface CardButtonProps {
+	children: ReactNode;
+	onClick?: () => void;
+	href?: string;
+	variant?: CardButtonVariant;
+	icon?: IconComponent;
+	iconPosition?: "start" | "end";
+	/** Opens the href in a new tab and appends an outward arrow glyph. */
+	external?: boolean;
+	disabled?: boolean;
+	/** Overrides the visible label when several rows share the same action name. */
+	"aria-label"?: string;
+}
+
+function CardButton({
+	children,
+	onClick,
+	href,
+	variant = "ghost",
+	icon: Icon,
+	iconPosition,
+	external = false,
+	disabled = false,
+	"aria-label": ariaLabel,
+}: CardButtonProps) {
+	const shape = useShape();
+	const icons = useIcons();
+	const ArrowRight = icons["arrow-right"];
+	const sizeClasses = useSize();
+	const compact = sizeClasses.variant === "compact";
+	const position = iconPosition ?? (external ? "end" : "start");
+
+	const glyph = Icon ? (
+		<Icon
+			size={compact ? 12 : 14}
+			strokeWidth={1.5}
+			className="shrink-0 transition-[stroke-width] duration-80 group-hover/action:stroke-[2]"
+		/>
+	) : null;
+	const externalGlyph = external ? (
+		<ArrowRight
+			size={13}
+			strokeWidth={1.5}
+			className="shrink-0 -rotate-45 transition-[stroke-width] duration-80 group-hover/action:stroke-[2]"
+		/>
+	) : null;
+
+	const inner = (
+		<>
+			{position === "start" && glyph}
+			<span className="[text-box:trim-both_cap_alphabetic]">{children}</span>
+			{position === "end" && glyph}
+			{externalGlyph}
+		</>
+	);
+
+	const classes = cn(
+		"group/action relative z-30 inline-flex items-center justify-center gap-1.5 h-7 px-2.5 cursor-pointer outline-none",
+		typeClass("caption", compact ? "compact" : "default"),
+		"transition-colors duration-80",
+		"focus-visible:ring-1 focus-visible:ring-[color:var(--focus-ring,#6B97FF)]",
+		"disabled:opacity-50 disabled:pointer-events-none",
+		shape.button,
+		CARD_BUTTON_VARIANTS[variant],
+	);
+
+	if (href) {
+		return (
+			<a
+				href={href}
+				onClick={onClick}
+				target={external ? "_blank" : undefined}
+				rel={external ? "noopener noreferrer" : undefined}
+				aria-label={ariaLabel}
+				className={classes}
+				style={{ fontVariationSettings: fontWeights.normal }}
+			>
+				{inner}
+			</a>
+		);
+	}
+
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			disabled={disabled}
+			aria-label={ariaLabel}
+			className={classes}
+			style={{ fontVariationSettings: fontWeights.normal }}
+		>
+			{inner}
+		</button>
+	);
+}
+
+export { Card, CardGroup, CardHeader, CardTitle, CardDescription, CardContent, CardFooter, CardMedia, CardButton };

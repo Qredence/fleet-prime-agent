@@ -19,13 +19,11 @@ export function SessionSidebar({
 	sessionActions,
 	projectActions = {},
 	navigationActions = {},
-	slots = {},
 }: SessionSidebarProps) {
 	const { sessions, projects = EMPTY_PROJECTS, projectSessions = sessions, activeProjectId, activeSessionId } = data;
 	const { onNewSession, onNewSessionInProject, onResumeSession, onRenameSession, onDeleteSession } = sessionActions;
 	const { onProjectSelect, onCreateProject, onRenameProject, onUnregisterProject } = projectActions;
 	const { onOpenPanelAction, onBrowseDirectories, onOpenSettings } = navigationActions;
-	const { accountMenu } = slots;
 	const state = useSessionSidebarState(activeProjectId);
 
 	const { projectById, sortedProjects, sidebarItems, resumeResource, toggleProjectResource, selectSearchResult } =
@@ -82,7 +80,6 @@ export function SessionSidebar({
 				onOpenSettings={onOpenSettings}
 				onOpenPanelAction={onOpenPanelAction}
 				setActiveDialog={state.setActiveDialog}
-				accountMenu={accountMenu}
 				resumeResource={resumeResource}
 				toggleProjectResource={toggleProjectResource}
 				selectSearchResult={selectSearchResult}

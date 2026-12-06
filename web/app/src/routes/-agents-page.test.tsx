@@ -84,7 +84,7 @@ describe("Agents page", () => {
 
 		resolveSessions([session("s-1", "2026-10-27T10:00:00.000Z")]);
 
-		expect(await screen.findByText("Session s-1")).toBeTruthy();
+		expect(await screen.findByTitle("Session s-1")).toBeTruthy();
 		expect(screen.getByText(/Docs project/)).toBeTruthy();
 		expect(screen.queryByRole("link", { name: "Session s-1" })).toBeNull();
 	});

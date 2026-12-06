@@ -1,10 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { ResourcesSection } from "@/components/settings/resources-section";
 
 it("keeps path configuration available and distinguishes discovery from loaded skills", async () => {
+	const refresh = vi.fn();
 	render(
 		<ResourcesSection
+			onRefresh={refresh}
 			draft={null}
 			onEnableSkillCommandsChange={vi.fn()}
 			onSkillsChange={vi.fn()}
@@ -43,10 +45,17 @@ it("keeps path configuration available and distinguishes discovery from loaded s
 		/>,
 	);
 	expect(screen.getByText("Additional skill paths")).toBeTruthy();
-	expect(screen.getByText("Loaded in session · Daemon snapshot")).toBeTruthy();
-	expect(screen.getByText("Configuration discovery")).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Refresh discovered skills" }));
+	expect(refresh).toHaveBeenCalledOnce();
+	expect(screen.getByRole("button", { name: "Preview skill Loaded skill" })).toBeTruthy();
 	fireEvent.change(screen.getByLabelText("Search discovered skills"), { target: { value: "Discovered skill" } });
 	expect(screen.queryByText("Loaded skill")).toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: "Details for skill Discovered skill" }));
-	expect(await screen.findByText("/user/skills/discovered/SKILL.md")).toBeTruthy();
+	const trigger = screen.getByRole("button", { name: "Preview skill Discovered skill" });
+	trigger.focus();
+	fireEvent.click(trigger, { detail: 0 });
+	const preview = within(await screen.findByRole("dialog", { name: "Discovered skill" }));
+	expect(preview.getByText("Configuration discovery")).toBeTruthy();
+	expect(preview.getByText("/user/skills/discovered/SKILL.md")).toBeTruthy();
+	fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+	await waitFor(() => expect(document.activeElement).toBe(trigger));
 });

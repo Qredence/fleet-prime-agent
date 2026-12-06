@@ -5,7 +5,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { RightPanel } from "@/lib/layout/canvas-utils";
 import type { RightPanelData } from "@/components/layout/right-panel-data";
-import { RIGHT_PANEL_GROUPS } from "@/components/layout/right-panel-registry";
+import { SIDE_PANEL_GROUPS } from "@/components/layout/right-panel-registry";
 import { TabStrip } from "@/components/layout/tab-strip";
 import { Button } from "@/components/ui/button";
 import { MobileDrawer } from "@/components/ui/mobile-drawer";
@@ -146,7 +146,7 @@ export function RightPanelLauncher({
 
 	const tabs = useMemo(
 		() =>
-			RIGHT_PANEL_GROUPS.map((definition) => ({
+			SIDE_PANEL_GROUPS.map((definition) => ({
 				...definition,
 				badge:
 					definition.id === "artifacts"
@@ -190,7 +190,7 @@ export function RightPanelLauncher({
 	);
 }
 
-type PanelLauncherTab = (typeof RIGHT_PANEL_GROUPS)[number] & {
+type PanelLauncherTab = (typeof SIDE_PANEL_GROUPS)[number] & {
 	badge?: number;
 };
 
@@ -358,7 +358,12 @@ export function MobilePanel({
 				DESKTOP_PANEL_ONLY,
 			)}
 		>
-			<div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden" data-testid={dataTestid}>
+			<div
+				className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden outline-none"
+				data-fleet-panel-focus={open ? "" : undefined}
+				data-testid={dataTestid}
+				tabIndex={-1}
+			>
 				{title && (
 					<div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-border/60 px-[var(--density-pad-x)]">
 						<div className="flex min-w-0 items-center gap-2 text-xs font-medium text-foreground/80">

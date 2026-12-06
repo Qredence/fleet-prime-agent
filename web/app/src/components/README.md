@@ -17,6 +17,15 @@ src/routes → TanStack Router route modules and route-only page entry component
 - **`motion/` is dissolved**: Motion springs and Fluid primitives live in `src/lib/fluid/` and `src/components/ui/`, while area-specific animated components (`workspace/file-tree.tsx`, `chat/transcript/preview-rail.tsx`) live inside their owning product folders.
 - **Exact `ui/` imports**: Import shared controls from their exact `@/components/ui/<file>` path. Do **not** relative-import into `ui/` or add catch-all barrel files.
 - **No parallel controls or raw native controls**: Product areas compose `@/components/ui/*` (`Button`, `Input`, `Textarea`, `Select`, `Checkbox`, `Switch`, `Dialog`, `MobileDrawer`, `Collapsible`, `Tabs`, `Card`, `Item`, `CodeBlock`, etc.) instead of growing parallel controls or rendering raw `<button>`, `<input>`, `<select>`, `<textarea>`, or `<dialog>` elements (beyond explicitly documented exceptions in `web/app/component-sources.json`).
+
+  A new file is for domain behavior, not a visual variant of an installed primitive. This holds in chat,
+  sessions, tools, workspace, dashboards, artifacts, openui, connectors, layout, and settings. A divided
+  list of titled rows with actions uses `CardGroup` and `Card` from `@/components/ui/card`. A tree, a
+  virtualized transcript, a timeline, or a menu keeps its own row. Extract a product component only when
+  two surfaces share the same data and the same actions (`CatalogValueList` is the example). Do not add
+  `EntityCard`, `SettingsCard`, or an area-local `card.tsx`. `CardGroup` injects `index` only onto its
+  direct child, so extra detail has to come from that child. A form inside the card drops `onClick`, or
+  the stretched button covers the fields.
 - **No static inline `style={{...}}`**: Use Tailwind utilities, CSS custom properties, or `@utility` helpers in `src/styles/globals.css` rather than static/themeable inline style objects outside `ui/`.
 - **Behavior tests beside their owners**. Put `*.test.ts` and `*.test.tsx` in the `tests/` folder inside the directory that owns the component, private hook, or helper under test. Apply the same rule in nested areas. For example, keep composer tests in `chat/composer/tests/` and layout tests in `layout/tests/`. Cover accessibility, interactions, state, and composition contracts.
 

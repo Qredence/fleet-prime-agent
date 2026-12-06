@@ -204,6 +204,44 @@ it("tracks an unadded resource path and clears it with section Cancel", async ()
 	expect(screen.queryByRole("button", { name: "Prompt templates · Unsaved" })).toBeNull();
 });
 
+it("opens Advanced from settings search and saves transport without saving a model draft", async () => {
+	const { saveSettings } = renderSettingsDialog();
+	await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Appearance" })));
+	const search = screen.getByLabelText("Search settings");
+	fireEvent.click(screen.getByRole("button", { name: "LLM Models" }));
+	expect(screen.getByRole("button", { name: "Advanced" }).getAttribute("aria-expanded")).toBe("false");
+	expect(screen.queryByText("Project: /tmp/settings")).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "About save destinations" }));
+	expect(screen.getByText("Project: /tmp/settings")).toBeTruthy();
+	fireEvent.change(search, { target: { value: "Provider inference transport" } });
+	fireEvent.click(screen.getByRole("button", { name: "Provider inference transport" }));
+	const transport = await screen.findByRole("combobox", { name: "Provider inference transport" });
+	await waitFor(() => expect(document.activeElement).toBe(transport));
+	fireEvent.click(screen.getByRole("button", { name: "Make local edit" }));
+	fireEvent.click(transport);
+	fireEvent.keyDown(await screen.findByRole("option", { name: "SSE" }), { key: "Enter" });
+	expect(screen.getByRole("button", { name: "Advanced" }).getAttribute("aria-expanded")).toBe("true");
+	fireEvent.click(screen.getByRole("button", { name: "Cancel changes" }));
+	expect(transport.textContent).toContain("Auto");
+	fireEvent.click(transport);
+	fireEvent.keyDown(await screen.findByRole("option", { name: "SSE" }), { key: "Enter" });
+	fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+	await waitFor(() => expect(saveSettings).toHaveBeenCalledWith({ transport: "sse" }, "project"));
+	expect(screen.getByTestId("enabled-models").textContent).toBe("local");
+});
+
+it("keeps editing additional skill paths reachable from settings search", async () => {
+	renderSettingsDialog();
+	await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Appearance" })));
+	fireEvent.change(screen.getByLabelText("Search settings"), { target: { value: "Additional skill paths" } });
+	fireEvent.click(screen.getByRole("button", { name: "Additional skill paths" }));
+	const path = await screen.findByLabelText("Add skill");
+	await waitFor(() => expect(document.activeElement).toBe(path));
+	fireEvent.change(path, { target: { value: "./local-skills" } });
+	fireEvent.keyDown(path, { key: "Enter" });
+	expect(await screen.findByRole("button", { name: "Skills · Unsaved" })).toBeTruthy();
+});
+
 it("keeps Cancel available for invalid package JSON", async () => {
 	renderSettingsDialog();
 	fireEvent.click(screen.getByRole("button", { name: "Extensions & packages" }));

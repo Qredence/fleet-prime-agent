@@ -109,7 +109,7 @@ function renderPanel(
 				<LazyDashboardsPanel
 					artifactRuns={data.artifactRuns}
 					presentationRuns={data.presentation?.artifactRuns}
-					selectedArtifactId={data.selectedArtifactId}
+					selectedArtifactId={data.selectedArtifacts?.dashboards}
 					sessionId={data.sessionId}
 					onOpenUIAction={onOpenUIAction}
 					onSelect={(artifactId) => data.openArtifact?.(artifactId, "dashboards")}
@@ -157,7 +157,7 @@ function renderPanel(
 					artifactRuns={data.artifactRuns}
 					openUIBlocks={data.transcriptSummary.openUIBlocks}
 					onOpenUIAction={onOpenUIAction}
-					selectedArtifactId={data.selectedArtifactId}
+					selectedArtifactId={data.selectedArtifacts?.artifacts}
 					status={data.status}
 				/>
 			);
@@ -165,7 +165,7 @@ function renderPanel(
 			return (
 				<LazyReplPanel
 					artifactRuns={data.artifactRuns}
-					selectedArtifactId={data.selectedArtifactId}
+					selectedArtifactId={data.selectedArtifacts?.repl}
 					kernelDiagnostics={data.presentation.kernelDiagnostics}
 				/>
 			);
@@ -190,6 +190,7 @@ function renderPanel(
 					isStreaming={data.isSessionTreeStreaming}
 					selectedEntryId={data.selectedSessionTreeEntryId}
 					onSelectEntry={data.selectSessionTreeEntry}
+					onViewInConversation={data.viewSessionTreeMessage}
 					onRefresh={data.refreshSessionTree}
 					onRewind={data.rewindSessionTree}
 				/>
@@ -317,7 +318,7 @@ export const RIGHT_PANEL_DEFINITIONS = Object.values(RIGHT_PANEL_REGISTRY).sort(
 );
 
 /** Top-level panel destinations. Individual views remain addressable by their existing panel IDs. */
-export const RIGHT_PANEL_GROUPS: ReadonlyArray<RightPanelGroup> = [
+const RIGHT_PANEL_GROUPS: ReadonlyArray<RightPanelGroup> = [
 	{
 		id: "workspace",
 		title: "Workspace",
@@ -359,6 +360,36 @@ export const RIGHT_PANEL_GROUPS: ReadonlyArray<RightPanelGroup> = [
 		panels: ["resources", "session-insights", "session-tree"],
 	},
 ];
+
+/** Groups that stay in the side-panel header. Artifacts and Session are chat tabs. */
+export const SIDE_PANEL_GROUPS: ReadonlyArray<RightPanelGroup> = RIGHT_PANEL_GROUPS.filter(
+	(group) => group.id === "workspace" || group.id === "dashboards" || group.id === "subagents",
+);
+
+const SESSION_VIEWS = ["resources", "session-insights", "session-tree"] as const;
+export type SessionView = (typeof SESSION_VIEWS)[number];
+
+export const SESSION_VIEW_TABS: Array<{ id: SessionView; label: string }> = [
+	{ id: "resources", label: "Skills" },
+	{ id: "session-insights", label: "Insights" },
+	{ id: "session-tree", label: "Tree" },
+];
+
+export function isSessionView(panel: string | null): panel is SessionView {
+	switch (panel) {
+		case "resources":
+		case "session-insights":
+		case "session-tree":
+			return true;
+		default:
+			return false;
+	}
+}
+
+/** Artifacts and the Session views render in the chat column, not the side canvas. */
+export function isChatColumnPanel(panel: string | null): panel is "artifacts" | SessionView {
+	return panel === "artifacts" || isSessionView(panel);
+}
 
 export function getRightPanelGroup(panel: ActiveRightPanel) {
 	return RIGHT_PANEL_GROUPS.find((group) => group.panels.includes(panel));

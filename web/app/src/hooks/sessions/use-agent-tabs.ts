@@ -60,6 +60,8 @@ export function useAgentTabs({
 		() => [
 			{ id: "main", label: "Main agent", kind: "main" },
 			{ id: "activity", label: "Activity", kind: "activity" },
+			{ id: "artifacts", label: "Artifacts", kind: "artifacts" },
+			{ id: "session", label: "Session", kind: "session" },
 			...orderedChildren
 				.filter((child) => !dismissedChildIds.has(child.id))
 				.map((child) => ({
@@ -77,8 +79,9 @@ export function useAgentTabs({
 
 	const selectTab = useCallback(
 		(tabId: string) => {
-			if (tabId !== "activity" && tabId !== "main" && !orderedChildren.some((child) => child.id === tabId)) return;
-			if (tabId !== "activity" && tabId !== "main") {
+			const fixed = tabId === "activity" || tabId === "artifacts" || tabId === "main" || tabId === "session";
+			if (!fixed && !orderedChildren.some((child) => child.id === tabId)) return;
+			if (!fixed) {
 				dispatchTabScope({ type: "restore", scopeKey, tabId });
 			}
 			dispatchTabScope({ type: "select", scopeKey, tabId });

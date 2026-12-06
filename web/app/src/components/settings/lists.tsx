@@ -2,9 +2,8 @@ import type { ChatResourceInfo } from "@prime-agent/web-protocol/chat-protocol";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useSettingsDraft } from "@/components/settings/use-settings-draft-state";
-import { Button } from "@/components/ui/button";
+import { Card, CardButton, CardDescription, CardFooter, CardGroup, CardHeader, CardTitle } from "@/components/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemTitle } from "@/components/ui/item";
 import { Select } from "@/components/ui/select";
 import { isImeComposition } from "@/lib/keyboard/ime-enter";
 import {
@@ -71,40 +70,30 @@ export function CatalogValueList({
 			{values.length === 0 ? (
 				<p className="px-1 py-2 text-xs text-pretty text-muted-foreground">Nothing selected yet.</p>
 			) : (
-				values.map((value) => {
-					const catalogLabel = catalogLabelFor(value);
-					const subtitle = catalogLabel && catalogLabel !== value ? value : undefined;
-					return (
-						<Item
-							key={value}
-							variant="outline"
-							size="sm"
-							className="flex-nowrap gap-3 rounded-lg border-border/50 bg-muted/20 px-2.5 py-2"
-						>
-							<ItemContent className="min-w-0 gap-0.5">
-								<ItemTitle className="w-full truncate text-sm font-medium text-foreground">
-									{catalogLabel ?? value}
-								</ItemTitle>
-								{subtitle ? (
-									<ItemDescription className="truncate text-xs text-muted-foreground">
-										{subtitle}
-									</ItemDescription>
-								) : null}
-							</ItemContent>
-							<ItemActions className="shrink-0">
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-compact"
-									aria-label={`Remove ${value}`}
-									onClick={() => onChange(values.filter((entry) => entry !== value))}
-								>
-									<Trash2 />
-								</Button>
-							</ItemActions>
-						</Item>
-					);
-				})
+				<CardGroup orientation="inline">
+					{values.map((value) => {
+						const catalogLabel = catalogLabelFor(value);
+						const subtitle = catalogLabel && catalogLabel !== value ? value : undefined;
+						const title = catalogLabel ?? value;
+						return (
+							<Card key={value}>
+								<CardHeader>
+									<CardTitle className="truncate">{title}</CardTitle>
+									{subtitle ? <CardDescription className="truncate">{subtitle}</CardDescription> : null}
+								</CardHeader>
+								<CardFooter>
+									<CardButton
+										icon={Trash2}
+										aria-label={`Remove ${value}`}
+										onClick={() => onChange(values.filter((entry) => entry !== value))}
+									>
+										Remove
+									</CardButton>
+								</CardFooter>
+							</Card>
+						);
+					})}
+				</CardGroup>
 			)}
 
 			{available.length > 0 ? (

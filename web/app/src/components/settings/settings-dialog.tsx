@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import { Search, type LucideIcon } from "lucide-react";
 import { type MutableRefObject, useEffect, useRef, useState } from "react";
 import type { SettingsActions } from "@/components/settings/use-settings-actions";
 import { SettingsDraftProvider } from "@/components/settings/settings-draft-provider";
@@ -21,8 +21,9 @@ import {
 	BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select } from "@/components/ui/select";
 import { useSettingsForm, type SettingsResources } from "@/components/settings/use-settings-form";
@@ -163,6 +164,9 @@ function SettingsDialogBody({
 	);
 	const [search, setSearch] = useState("");
 	const [focusTarget, setFocusTarget] = useState<string | null>(null);
+	const [modelAdvancedOpen, setModelAdvancedOpen] = useState(false);
+	const scopeSaving = !!form.savingSection || localDrafts.busy;
+	const scopeDirty = form.hasUnsavedChanges || !!localDrafts.dirtySections.length;
 	const contentRef = useRef<HTMLDivElement>(null);
 	const [visited, setVisited] = useState<SettingsSectionId[]>([canonicalSettingsSection(initialTab ?? "appearance")]);
 	const navigateSection = (id: SettingsSectionId) => {
@@ -255,6 +259,8 @@ function SettingsDialogBody({
 	const paneContent = (sectionId: SettingsSectionId) => (
 		<SettingsPaneContent
 			focusTarget={focusTarget}
+			modelAdvancedOpen={modelAdvancedOpen}
+			onModelAdvancedOpenChange={setModelAdvancedOpen}
 			onFocusComplete={() => setFocusTarget(null)}
 			activeTab={sectionId}
 			composerIntent={composerIntent}
@@ -345,14 +351,9 @@ function SettingsDialogBody({
 							}
 							className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2"
 						>
-							<span className="text-xs text-muted-foreground">Prime Agent save destination</span>
+							<span className="text-xs text-muted-foreground">Save to</span>
 							<Select
-								disabled={
-									form.hasUnsavedChanges ||
-									!!form.savingSection ||
-									localDrafts.busy ||
-									!!localDrafts.dirtySections.length
-								}
+								disabled={scopeSaving || scopeDirty}
 								aria-label="Save destination"
 								value={form.saveScope}
 								options={[
@@ -363,23 +364,46 @@ function SettingsDialogBody({
 									if (value === "global" || value === "project") form.setSaveScope(value);
 								}}
 							/>
-							<span className="text-xs text-muted-foreground">
-								Project overrides take precedence. Save or cancel drafts before changing destination.
-								{form.saveScope === "project" && form.projectPath
-									? ` Project: ${form.projectPath}.`
-									: " Editing user defaults; project overrides remain in effect."}
-								{form.projectOverrides.length
-									? ` Project overrides: ${form.projectOverrides.join(", ")}.`
-									: " No project overrides."}
-							</span>
+							<Collapsible className="contents">
+								<CollapsibleTrigger render={<Button variant="ghost" size="compact" />}>
+									About save destinations
+								</CollapsibleTrigger>
+								<CollapsibleContent
+									hiddenUntilFound={false}
+									className="basis-full space-y-1 text-xs text-muted-foreground"
+								>
+									{form.projectPath ? <p className="break-words">Project: {form.projectPath}</p> : null}
+									<p>
+										Project overrides take precedence over user defaults.
+										{form.projectOverrides.length ? ` Overrides: ${form.projectOverrides.join(", ")}.` : ""}
+									</p>
+									<p>
+										Fleet and the Prime Agent terminal share these settings. If both save, the last save wins.
+									</p>
+								</CollapsibleContent>
+							</Collapsible>
+							{scopeSaving || scopeDirty || form.projectOverrides.length > 0 ? (
+								<p className="basis-full text-xs text-muted-foreground">
+									{scopeSaving
+										? "Wait for settings to finish saving."
+										: scopeDirty
+											? "Save or cancel changes to switch destinations."
+											: "Project overrides take precedence."}
+								</p>
+							) : null}
 						</div>
 						<div className="px-4 py-2">
-							<Input
-								aria-label="Search settings"
-								placeholder="Search settings and controls"
-								value={search}
-								onChange={(event) => setSearch(event.target.value)}
-							/>
+							<InputGroup>
+								<InputGroupAddon align="inline-start">
+									<Search />
+								</InputGroupAddon>
+								<InputGroupInput
+									aria-label="Search settings"
+									placeholder="Search settings and controls"
+									value={search}
+									onChange={(event) => setSearch(event.target.value)}
+								/>
+							</InputGroup>
 						</div>
 						{search.trim() ? (
 							<div
@@ -395,6 +419,7 @@ function SettingsDialogBody({
 											onClick={() => {
 												navigateSection(entry.section);
 												setSearch("");
+												if (entry.target === "Provider inference transport") setModelAdvancedOpen(true);
 												setFocusTarget(entry.target || null);
 											}}
 										>

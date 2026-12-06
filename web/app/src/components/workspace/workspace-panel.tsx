@@ -10,7 +10,6 @@ import { LazyMarkdown } from "@/components/chat/markdown/lazy-markdown";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AISidebar, type SidebarResource } from "@/components/sessions/session-sidebar/resource-tree";
-import { ResourceChipSection } from "@/components/workspace/resources-panel";
 import {
 	nextWorkspaceTreeWidthFromKey,
 	WORKSPACE_TREE_MIN_WIDTH_PX,
@@ -297,19 +296,6 @@ export function WorkspacePanelContent({
 						}
 					}}
 				/>
-				{workspace.diagnostics.length > 0 && !scopePath && (
-					<div className="mt-2 border-t border-border/60 pt-2">
-						<ResourceChipSection
-							id="workspace-diagnostics"
-							label="Diagnostics"
-							icon={CircleAlert}
-							items={workspace.diagnostics.map((diagnostic, index) => ({
-								name: `Diagnostic ${index + 1}`,
-								description: diagnostic,
-							}))}
-						/>
-					</div>
-				)}
 			</div>
 		</div>
 	);

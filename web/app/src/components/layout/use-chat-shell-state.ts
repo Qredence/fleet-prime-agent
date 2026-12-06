@@ -47,7 +47,7 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 	const [thinkingLevelOverride, setThinkingLevelOverride] = useState<ChatThinkingLevel | undefined>();
 	const [rightPanel, setRightPanelState] = useState<RightPanel>(null);
 	const lastRightPanelRef = useRef<Exclude<RightPanel, null>>("workspace");
-	const [selectedArtifactId, setSelectedArtifactId] = useState<string | null>(null);
+	const [selectedArtifacts, setSelectedArtifacts] = useState<Partial<Record<ArtifactOpenTarget, string>>>({});
 	const [selectedWorkspacePath, setSelectedWorkspacePath] = useState<string | null>(null);
 	const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 	const [themePreference, setThemePreference] = useState<ThemePreference>(() => readStoredThemePreference());
@@ -140,7 +140,7 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 		}
 		if (panel !== null) lastRightPanelRef.current = panel;
 		if (panel === null) {
-			setSelectedArtifactId(null);
+			setSelectedArtifacts(({ artifacts }) => ({ artifacts }));
 			setSelectedWorkspacePath(null);
 			return;
 		}
@@ -159,7 +159,9 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 
 	const openArtifact = useCallback(
 		(artifactId: string, target: ArtifactOpenTarget = "artifacts") => {
-			setSelectedArtifactId(artifactId);
+			setSelectedArtifacts((current) => ({ ...current, [target]: artifactId }));
+			// Artifacts opens in the chat column. The workspace hook selects that tab.
+			if (target === "artifacts") return;
 			setRightPanel(target);
 		},
 		[setRightPanel],
@@ -230,7 +232,7 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 		reopenRightPanel,
 		resourceCanvasWidth,
 		rightPanel,
-		selectedArtifactId,
+		selectedArtifacts,
 		selectedWorkspacePath,
 		setCommandPaletteOpen,
 		setModelKey,

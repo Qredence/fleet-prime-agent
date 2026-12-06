@@ -18,7 +18,15 @@ function Harness({ count }: { count: number }) {
 	);
 }
 
-function ScrollableHarness({ count }: { count: number }) {
+function ScrollableHarness({
+	count,
+	revealIndex,
+	revealRequestId,
+}: {
+	count: number;
+	revealIndex?: number;
+	revealRequestId?: number;
+}) {
 	const viewportRef = useRef<HTMLElement | null>(null);
 	const items = Array.from({ length: count }, (_, index) => index);
 
@@ -33,6 +41,8 @@ function ScrollableHarness({ count }: { count: number }) {
 				estimateSize={100}
 				getItemKey={(item) => `turn-${item}`}
 				items={items}
+				revealIndex={revealIndex}
+				revealRequestId={revealRequestId}
 				renderItem={(item) => <div data-testid={`turn-${item}`}>Turn {item}</div>}
 				viewportRef={viewportRef}
 			/>
@@ -115,6 +125,30 @@ describe("VirtualizedTurnList", () => {
 		expect(list?.dataset.totalTurnCount).toBe("50");
 		expect(Number(list?.dataset.renderedTurnCount)).toBeLessThan(50);
 		expect(document.querySelectorAll("[data-virtualized-turn-index]").length).toBeLessThan(50);
+	});
+
+	it("reveals a turn that starts outside the rendered window", () => {
+		const { rerender } = render(<ScrollableHarness count={50} />);
+		expect(screen.queryByTestId("turn-32")).toBeNull();
+
+		rerender(<ScrollableHarness count={50} revealIndex={32} revealRequestId={1} />);
+
+		expect(screen.getByTestId("viewport").scrollTop).toBe(3200);
+		expect(screen.getByTestId("turn-32")).toBeTruthy();
+		expect(screen.queryByTestId("turn-0")).toBeNull();
+
+		const viewport = screen.getByTestId("viewport");
+		const list = screen.getByTestId("turn-32").closest("[data-virtualized-transcript]")!;
+		const bounds = list.getBoundingClientRect();
+		vi.spyOn(list, "getBoundingClientRect").mockImplementation(
+			() => new DOMRect(bounds.x, -viewport.scrollTop, bounds.width, bounds.height),
+		);
+		viewport.scrollTop = 800;
+		rerender(<ScrollableHarness count={50} revealIndex={32} revealRequestId={1} />);
+		expect(viewport.scrollTop).toBe(800);
+
+		rerender(<ScrollableHarness count={50} revealIndex={32} revealRequestId={2} />);
+		expect(viewport.scrollTop).toBe(3200);
 	});
 
 	it("preserves the reader anchor when a preceding turn is measured", async () => {

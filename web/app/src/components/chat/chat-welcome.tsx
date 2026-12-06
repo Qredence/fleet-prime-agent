@@ -1,6 +1,5 @@
 import type { SuggestionItem } from "@/lib/chat/types";
-import { SUGGESTION_ITEM_CLASS } from "@/components/chat/prompt-suggestions";
-import { Button } from "@/components/ui/button";
+import { PromptSuggestionButton } from "@/components/chat/prompt-suggestions";
 
 const WELCOME_TASKS: SuggestionItem[] = [
 	{
@@ -43,17 +42,13 @@ export function ChatWelcome({ disabled, onSelect }: { disabled: boolean; onSelec
 			</h1>
 			<div role="group" aria-label="Suggested prompts" className="flex w-full flex-wrap justify-center gap-2">
 				{WELCOME_TASKS.map((item) => (
-					<Button
+					<PromptSuggestionButton
 						key={item.id}
-						type="button"
-						variant="outline"
-						size="compact"
 						disabled={disabled || item.disabled}
 						onClick={() => onSelect(item)}
-						className={SUGGESTION_ITEM_CLASS}
 					>
 						{item.label}
-					</Button>
+					</PromptSuggestionButton>
 				))}
 			</div>
 		</section>

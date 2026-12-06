@@ -26,12 +26,8 @@ vi.mock("@/components/layout/chat-workspace-dialogs", () => ({
 }));
 
 vi.mock("@/components/layout/right-panel-shell", () => ({
-	RightPanelShell: () => null,
-}));
-
-vi.mock("@/components/layout/panel-keybindings", () => ({
-	focusChatComposer: vi.fn(),
-	usePanelKeybindings: vi.fn(),
+	RightPanelShell: ({ data }: { data: WorkspaceData["panels"]["chatPanelData"] }) =>
+		data.rightPanel ? <div data-fleet-panel-focus data-testid="side-panel" tabIndex={-1} /> : null,
 }));
 
 const { useChatWorkspaceDataMock } = vi.hoisted(() => ({
@@ -154,7 +150,7 @@ function createWorkspaceData(startNewSession: () => Promise<unknown>): Workspace
 				resourcesLoading: false,
 				reopenRightPanel: vi.fn(),
 				rightPanel: null,
-				selectedArtifactId: null,
+				selectedArtifacts: {},
 				sessionId: "session-1",
 				setRightPanel: vi.fn(),
 				status: "ready",
@@ -197,7 +193,6 @@ function createWorkspaceData(startNewSession: () => Promise<unknown>): Workspace
 			handleThemePreferenceChange: vi.fn(),
 			header: {
 				left: <div />,
-				accountMenu: <div />,
 				center: (
 					<AgentTabBar
 						tabs={[{ id: "main", label: "Main agent", kind: "main" }]}
@@ -250,5 +245,51 @@ describe("ChatWorkspaceShell new session chrome", () => {
 		fireEvent.click(screen.getByTestId("new-chat-tab"));
 
 		await waitFor(() => expect(notify.error).toHaveBeenCalledWith("Unable to create session"));
+	});
+
+	it("focuses the side panel first and falls back to the chat-column panel", () => {
+		const data = createWorkspaceData(vi.fn());
+		data.agentTabs.activeTabId = "session";
+		data.panels.rightPanel = "workspace";
+		data.panels.chatPanelData.rightPanel = "workspace";
+		useChatWorkspaceDataMock.mockReturnValue(data);
+		const { rerender } = render(<ChatWorkspaceShell />);
+
+		fireEvent.keyDown(document, { code: "KeyP", ctrlKey: true, shiftKey: true });
+		expect(document.activeElement).toBe(screen.getByTestId("side-panel"));
+
+		data.panels.rightPanel = null;
+		data.panels.chatPanelData.rightPanel = null;
+		rerender(<ChatWorkspaceShell />);
+		fireEvent.keyDown(document, { code: "KeyP", ctrlKey: true, shiftKey: true });
+		expect(document.activeElement).toBe(screen.getByTestId("chat-column-session"));
+	});
+
+	it("shows Insights by default in the Session tab", async () => {
+		const data = createWorkspaceData(vi.fn());
+		data.agentTabs.activeTabId = "session";
+		useChatWorkspaceDataMock.mockReturnValue(data);
+		render(<ChatWorkspaceShell />);
+
+		expect(screen.getByRole("tab", { name: "Insights" }).getAttribute("aria-selected")).toBe("true");
+		expect(await screen.findByRole("region", { name: "Session insights" })).toBeTruthy();
+	});
+
+	it("offers a Skills retry after an error and disables it during a refresh", async () => {
+		const data = createWorkspaceData(vi.fn());
+		data.agentTabs.activeTabId = "session";
+		data.panels.sessionView = "resources";
+		data.panels.chatPanelData.resourcesError = new Error("Could not load skills");
+		useChatWorkspaceDataMock.mockReturnValue(data);
+		const { rerender } = render(<ChatWorkspaceShell />);
+
+		expect(await screen.findByText("Unable to load resources")).toBeTruthy();
+		const refresh = screen.getByRole("button", { name: "Refresh skills" });
+		fireEvent.click(refresh);
+		expect(data.panels.chatPanelData.refreshResources).toHaveBeenCalledOnce();
+
+		data.panels.chatPanelData.resourcesRefreshing = true;
+		rerender(<ChatWorkspaceShell />);
+		expect(refresh.hasAttribute("disabled")).toBe(true);
 	});
 });

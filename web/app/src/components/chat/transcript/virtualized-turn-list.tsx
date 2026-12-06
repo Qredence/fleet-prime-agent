@@ -19,6 +19,8 @@ type VirtualizedTurnListProps<T> = {
 	items: readonly T[];
 	overscan?: number;
 	renderItem: (item: T, index: number) => ReactNode;
+	revealIndex?: number;
+	revealRequestId?: number;
 	viewportRef: RefObject<HTMLElement | null>;
 };
 
@@ -72,6 +74,8 @@ export function VirtualizedTurnList<T>({
 	items,
 	overscan = 1.5,
 	renderItem,
+	revealIndex = -1,
+	revealRequestId,
 	viewportRef,
 }: VirtualizedTurnListProps<T>) {
 	const itemKeys = useMemo(() => items.map((item, index) => getItemKey(item, index)), [getItemKey, items]);
@@ -88,6 +92,8 @@ export function VirtualizedTurnList<T>({
 	const rowKeysRef = useRef(new WeakMap<Element, string>());
 	const rowObserverRef = useRef<ResizeObserver | null>(null);
 	const viewportRafRef = useRef<number | null>(null);
+	const revealAnchorRef = useRef<HTMLDivElement>(null);
+	const revealedRequestRef = useRef<{ key: string; requestId: number | undefined } | null>(null);
 
 	const updateViewport = useCallback(() => {
 		const element = viewportRef.current;
@@ -227,12 +233,35 @@ export function VirtualizedTurnList<T>({
 		updateViewport();
 	}, [measuredHeights, updateViewport, viewportRef]);
 
+	useEffect(() => {
+		const key = itemKeys[revealIndex];
+		const element = viewportRef.current;
+		const anchor = revealAnchorRef.current;
+		if (key === undefined) {
+			revealedRequestRef.current = null;
+			return;
+		}
+		const previous = revealedRequestRef.current;
+		if (!element || !anchor || (previous?.key === key && previous.requestId === revealRequestId)) return;
+		revealedRequestRef.current = { key, requestId: revealRequestId };
+
+		const anchorTop = anchor.getBoundingClientRect().top - element.getBoundingClientRect().top;
+		element.scrollTop += anchorTop + (shouldVirtualize ? (offsets[revealIndex] ?? 0) : 0);
+		updateViewport();
+	}, [itemKeys, offsets, revealIndex, revealRequestId, shouldVirtualize, updateViewport, viewportRef]);
+
 	if (!shouldVirtualize) {
 		return (
 			<>
-				{items.map((item, index) => (
-					<Fragment key={itemKeys[index]}>{renderItem(item, index)}</Fragment>
-				))}
+				{items.map((item, index) =>
+					index === revealIndex ? (
+						<div key={itemKeys[index]} ref={revealAnchorRef}>
+							{renderItem(item, index)}
+						</div>
+					) : (
+						<Fragment key={itemKeys[index]}>{renderItem(item, index)}</Fragment>
+					),
+				)}
 			</>
 		);
 	}
@@ -247,6 +276,7 @@ export function VirtualizedTurnList<T>({
 
 	return (
 		<div
+			ref={revealAnchorRef}
 			data-rendered-turn-count={lastVisible - firstVisible + 1}
 			data-total-turn-count={items.length}
 			data-virtualized-transcript="true"

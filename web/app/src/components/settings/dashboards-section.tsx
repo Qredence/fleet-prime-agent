@@ -4,12 +4,20 @@ import {
 	type DashboardKeySource,
 	type DashboardStatus,
 } from "@prime-agent/web-protocol/dashboards";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { fetchDashboardStatus, saveDashboardKey, saveDashboardSettings } from "@/lib/dashboards/dashboard-client";
 import { SecretCredentialField } from "@/components/settings/credential-fields";
 import { SettingsRow } from "@/components/settings/settings-row";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+	Combobox,
+	ComboboxContent,
+	ComboboxEmpty,
+	ComboboxInput,
+	ComboboxItem,
+	ComboboxList,
+} from "@/components/ui/combobox";
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field";
 
 const SOURCE_COPY: Record<DashboardKeySource, string> = {
 	settings: "Using the key saved here.",
@@ -33,12 +41,18 @@ const MODEL_SOURCE_COPY: Record<DashboardStatus["modelSource"], string> = {
  * value are never sent back to the browser.
  */
 export function DashboardsSection() {
+	const modelFieldId = useId();
 	const [status, setStatus] = useState<DashboardStatus | null>(null);
 	const [draftKey, setDraftKey] = useState("");
 	const [draftModel, setDraftModel] = useState("");
 	const [showKey, setShowKey] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
+	const modelChoices = useMemo(() => {
+		const choices: string[] = [...DASHBOARD_MODEL_SUGGESTIONS];
+		if (draftModel && !choices.includes(draftModel)) choices.push(draftModel);
+		return choices;
+	}, [draftModel]);
 	useSettingsDraft("services", {
 		dirty: draftKey.length > 0 || (status !== null && draftModel !== status.model),
 		busy,
@@ -162,33 +176,44 @@ export function DashboardsSection() {
 				</div>
 			</div>
 			<div className="flex flex-col gap-2 rounded-md border p-4">
-				<div className="flex flex-col gap-1">
-					<h4 className="text-sm font-medium">Dashboard builder model</h4>
-					<p className="text-xs text-muted-foreground">
+				<Field>
+					<FieldLabel htmlFor={modelFieldId}>Dashboard builder model</FieldLabel>
+					<Combobox
+						items={modelChoices}
+						value={draftModel}
+						onValueChange={setDraftModel}
+						onCreate={(query) => query.trim()}
+					>
+						<ComboboxInput
+							id={modelFieldId}
+							aria-label="Dashboard model"
+							className="w-full"
+							placeholder="provider/model"
+						/>
+						<ComboboxContent>
+							<ComboboxList>
+								{(item) => (
+									<ComboboxItem value={typeof item === "string" ? item : item.value}>
+										{typeof item === "string" ? item : item.label}
+									</ComboboxItem>
+								)}
+							</ComboboxList>
+							<ComboboxEmpty>No models match.</ComboboxEmpty>
+						</ComboboxContent>
+					</Combobox>
+					<FieldDescription>
 						OpenUI Cloud builds dashboards with this model when a Thesys key is set. It is separate from the model
 						you chat with in Fleet.
-					</p>
-					<p className="text-xs text-muted-foreground">
+					</FieldDescription>
+					<FieldDescription>
 						The provider part must be one you added a key for on the Thesys BYOK page. Any other provider is
 						billed to Gateway managed credits instead, which fails once those are exhausted.
-					</p>
-				</div>
-				<Input
-					aria-label="Dashboard model"
-					list="dashboard-model-suggestions"
-					value={draftModel}
-					onChange={(event) => setDraftModel(event.target.value)}
-					placeholder="provider/model"
-				/>
-				<datalist id="dashboard-model-suggestions">
-					{DASHBOARD_MODEL_SUGGESTIONS.map((model) => (
-						<option key={model} value={model} />
-					))}
-				</datalist>
-				<p className="text-xs text-muted-foreground">Use a provider-qualified id, such as openai/gpt-6-luna.</p>
-				<p className="text-xs text-muted-foreground">
-					{status ? `Building with ${status.model} (${MODEL_SOURCE_COPY[status.modelSource]}).` : "Checking…"}
-				</p>
+					</FieldDescription>
+					<FieldDescription>Use a provider-qualified id, such as openai/gpt-6-luna.</FieldDescription>
+					<FieldDescription>
+						{status ? `Building with ${status.model} (${MODEL_SOURCE_COPY[status.modelSource]}).` : "Checking…"}
+					</FieldDescription>
+				</Field>
 				<div className="flex items-center gap-2">
 					<Button
 						type="button"

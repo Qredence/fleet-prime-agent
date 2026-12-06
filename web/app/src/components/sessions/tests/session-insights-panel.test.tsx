@@ -2,7 +2,7 @@ import type { PrimeAgentSessionPresentation } from "@prime-agent/web-protocol/ch
 import type { ChatMessage } from "@prime-agent/web-protocol/chat-types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { RightPanelLauncher, RightPanelTrigger } from "@/components/layout/right-panel-launcher";
+import { RightPanelTrigger } from "@/components/layout/right-panel-launcher";
 import { deriveSessionInsights } from "@/lib/sessions/session-insights";
 import { SessionInsightsPanel } from "@/components/sessions/session-insights-panel";
 import { EMPTY_CHAT_TRANSCRIPT_SUMMARY, summarizeChatTranscript } from "@/lib/sessions/transcript-summary";
@@ -167,14 +167,6 @@ describe("SessionInsightsPanel", () => {
 
 		expect(screen.queryByText("Existing recap")).toBeNull();
 		expect(screen.queryByText("Summary")).toBeNull();
-	});
-
-	it("opens the Session group on its default insights view", () => {
-		const onPanelChange = vi.fn();
-		render(<RightPanelLauncher activePanel={null} onPanelChange={onPanelChange} resources={null} workspace={null} />);
-
-		fireEvent.click(screen.getByRole("tab", { name: "Session" }));
-		expect(onPanelChange).toHaveBeenCalledWith("session-insights");
 	});
 
 	it("provides an accessible collapsed side-panel trigger", () => {

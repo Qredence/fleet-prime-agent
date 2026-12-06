@@ -7,7 +7,7 @@ import type {
 } from "@prime-agent/web-protocol/chat-protocol";
 import { isCustomProviderId, isOccProviderId } from "@prime-agent/web-protocol/provider-catalog";
 import { Info, Pencil, Plus, Search, Trash2 } from "lucide-react";
-import { ProviderBrandIcon } from "@/components/settings/providers/provider-brand-icon";
+import { ProviderCardMedia } from "@/components/settings/providers/provider-brand-icon";
 import {
 	AddProviderEditorPanel,
 	AddProviderOAuthPanel,
@@ -19,8 +19,17 @@ import {
 import { SectionPanel as SettingsPane } from "@/components/ui/section-panel";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+	Card,
+	CardButton,
+	CardContent,
+	CardDescription,
+	CardFooter,
+	CardGroup,
+	CardHeader,
+	CardTitle,
+} from "@/components/ui/card";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Item, ItemActions, ItemContent, ItemDescription, ItemMedia, ItemTitle } from "@/components/ui/item";
 import { Spinner } from "@/components/ui/spinner";
 import {
 	isOAuthProvider,
@@ -270,7 +279,7 @@ function ActiveProviderList({
 	const { isPending, canRemove } = operation;
 
 	return (
-		<div className="flex flex-col gap-1.5">
+		<CardGroup orientation="inline">
 			{providers.map((provider) => {
 				const isEditing = editingProvider === provider.id;
 				const isCustom = isCustomProviderId(provider.id);
@@ -290,93 +299,83 @@ function ActiveProviderList({
 								: provider.envVarName;
 
 				return (
-					<div
+					<Card
 						key={provider.id}
-						className="flex flex-col overflow-hidden rounded-lg border border-border/50 bg-muted/20"
+						className={isEditing ? "flex-wrap" : undefined}
+						disabled={isPending}
+						label={provider.name}
+						onClick={isEditing ? undefined : () => onEdit(provider.id)}
 					>
-						<Item size="sm" className="flex-nowrap gap-3 border-0 bg-transparent px-2.5 py-2">
-							<ItemMedia className="size-8 shrink-0 rounded-md border border-border/40 bg-background/60 text-foreground/80">
-								<ProviderBrandIcon provider={provider.id} api={provider.api} className="text-foreground/80" />
-							</ItemMedia>
-							<ItemContent className="min-w-0 gap-0.5">
-								<ItemTitle className="w-full truncate text-sm font-medium text-foreground">
-									{provider.name}
-								</ItemTitle>
-								<ItemDescription className="truncate text-xs text-muted-foreground">{subtitle}</ItemDescription>
-							</ItemContent>
-							<ItemActions className="shrink-0 gap-0.5">
-								<Button
-									type="button"
-									variant="ghost"
-									size="compact"
-									className="hit-area-expand-dense h-7 px-2 text-xs text-muted-foreground transition-[background-color,color,transform] duration-150 hover:text-destructive active:scale-[0.96]"
-									disabled={isPending || !canRemove}
-									aria-label={`Remove ${provider.name}`}
-									onClick={() => onRemove(provider)}
-								>
-									<Trash2 data-icon="inline-start" />
-									Remove
-								</Button>
-								<Button
-									type="button"
-									variant="ghost"
-									size="compact"
-									className="hit-area-expand-dense h-7 px-2 text-xs transition-[background-color,transform] duration-150 active:scale-[0.96]"
-									disabled={isPending}
-									onClick={() => {
-										if (isEditing) {
-											onCancelEdit();
-											return;
-										}
-										onEdit(provider.id);
-									}}
-								>
-									{!isEditing ? <Pencil data-icon="inline-start" /> : null}
-									{isEditing ? "Cancel" : "Update"}
-								</Button>
-							</ItemActions>
-						</Item>
-
+						<ProviderCardMedia provider={provider.id} api={provider.api} />
+						<CardHeader>
+							<CardTitle className="truncate">{provider.name}</CardTitle>
+							{subtitle ? <CardDescription className="truncate">{subtitle}</CardDescription> : null}
+						</CardHeader>
+						<CardFooter>
+							<CardButton
+								icon={Trash2}
+								disabled={isPending || !canRemove}
+								aria-label={`Remove ${provider.name}`}
+								onClick={() => onRemove(provider)}
+							>
+								Remove
+							</CardButton>
+							<CardButton
+								icon={isEditing ? undefined : Pencil}
+								disabled={isPending}
+								onClick={() => {
+									if (isEditing) {
+										onCancelEdit();
+										return;
+									}
+									onEdit(provider.id);
+								}}
+							>
+								{isEditing ? "Cancel" : "Update"}
+							</CardButton>
+						</CardFooter>
 						{isEditing ? (
-							<div className="flex flex-col gap-2 border-t border-border/30 bg-muted/30 p-2.5">
-								{oauthOnly ? (
-									<ProviderOAuthTerminalFallback provider={provider} />
-								) : (
-									<>
-										<ProviderCredentialFields
-											form={form}
-											actions={actions}
-											isCustom={isCustom}
-											openAiChat={openAiChat}
-											placeholder={meta.placeholder}
-											apiOverride={provider.api ?? api}
-											canEditDisplayName={isCustom || provider.providerFamily !== undefined}
-										/>
+							<CardContent className="basis-full px-4 pb-3">
+								<div className="flex flex-col gap-2 border-t border-border/30 pt-2.5">
+									{oauthOnly ? (
+										<ProviderOAuthTerminalFallback provider={provider} />
+									) : (
+										<>
+											<ProviderCredentialFields
+												form={form}
+												actions={actions}
+												isCustom={isCustom}
+												openAiChat={openAiChat}
+												placeholder={meta.placeholder}
+												apiOverride={provider.api ?? api}
+												canEditDisplayName={isCustom || provider.providerFamily !== undefined}
+											/>
 
-										<Alert className="px-3 py-2">
-											<Info />
-											<AlertDescription className="text-xs text-pretty">{meta.help}</AlertDescription>
-										</Alert>
+											<Alert className="px-3 py-2">
+												<Info />
+												<AlertDescription className="text-xs text-pretty">{meta.help}</AlertDescription>
+											</Alert>
 
-										<div className="flex items-center justify-end">
-											<Button
-												type="button"
-												size="compact"
-												disabled={isPending || !form.canSave}
-												onClick={() => onSave(provider.id)}
-											>
-												{isPending ? <Spinner data-icon="inline-start" /> : null}
-												Save
-											</Button>
-										</div>
-										{oauthAvailable ? <ProviderOAuthTerminalFallback provider={provider} /> : null}
-									</>
-								)}
-							</div>
+											<div className="flex items-center justify-end">
+												<Button
+													type="button"
+													size="compact"
+													disabled={isPending || !form.canSave}
+													onClick={() => onSave(provider.id)}
+												>
+													{isPending ? <Spinner data-icon="inline-start" /> : null}
+													Save
+												</Button>
+											</div>
+											{oauthAvailable ? <ProviderOAuthTerminalFallback provider={provider} /> : null}
+										</>
+									)}
+								</div>
+							</CardContent>
 						) : null}
-					</div>
+					</Card>
 				);
 			})}
-		</div>
+		</CardGroup>
 	);
 }

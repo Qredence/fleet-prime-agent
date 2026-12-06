@@ -230,6 +230,23 @@ function createHarness(sessionId = "session-a", availableSessions: Array<ChatSes
 }
 
 describe("usePiChat stream admission", () => {
+	it("keeps an empty project selected when an older session load succeeds", async () => {
+		const { client, result } = createHarness();
+		await act(async () => flush());
+		const staleResume = deferred<ChatSessionResponse>();
+		vi.mocked(client.resumeSession).mockReturnValueOnce(staleResume.promise);
+
+		let first!: Promise<boolean>;
+		await act(async () => {
+			first = result.current.switchProject("project-a", "session-a");
+			await result.current.switchProject("project-b");
+			staleResume.resolve(sessionResponse({ sessionId: "session-a", projectId: "project-a" }));
+			await expect(first).resolves.toBe(false);
+		});
+
+		expect(result.current.sessionMetadata).toEqual({ projectId: "project-b" });
+	});
+
 	it("does not recover a stale failed resume after a newer resume succeeds", async () => {
 		const { client, result } = createHarness();
 		await act(async () => flush());
