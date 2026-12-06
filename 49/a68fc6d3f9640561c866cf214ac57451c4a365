@@ -1,0 +1,19 @@
+.changeset/card-group-click-targets.md
+  s_a7f2bbf1da1798::t_a6fed9eb9254a1 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "49a68fc6d3f9640561c866cf214ac57451c4a365",
+  "prompts": {},
+  "sessions": {
+    "s_a7f2bbf1da1798": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a24cea-a2e2-7842-be8d-4e90d87fc861",
+        "model": "unknown"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
