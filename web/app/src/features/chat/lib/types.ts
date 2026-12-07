@@ -1,4 +1,3 @@
-import type { ChatMessage, ChatStatus } from "@prime-agent/web-protocol/chat-types";
 import type { ReactNode } from "react";
 
 export type SuggestionItem = {
@@ -35,18 +34,4 @@ export type ModelOption = {
 	id: string;
 	name: string;
 	version?: string;
-};
-
-/** Props for the <AgentChat> component */
-export type AgentChatProps = {
-	messages: Array<ChatMessage>;
-	highlightedMessageId?: string;
-	onSend: (message: { role: "user"; content: string; altKey?: boolean }) => void;
-	status: ChatStatus;
-	onStop: () => void;
-	error?: Error;
-	toolRenderers?: Record<string, React.ComponentType<CustomToolRendererProps>>;
-	onOpenUIAction?: (message: string) => void;
-	suggestions?: InputSuggestions;
-	className?: string;
 };

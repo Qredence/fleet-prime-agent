@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AgentChat } from "@/features/chat/components/agent-chat";
+import { ChatPanelProviders } from "@/features/chat/components/chat-context";
 import { PromptInput } from "@/features/chat/components/composer/prompt-input";
 import { SubagentComposer } from "@/features/chat/components/subagents/subagent-chat-panel";
 import { InputBar } from "@/features/chat/components/composer/input-bar";
@@ -48,18 +49,23 @@ describe("InputBar slash menu control", () => {
 
 	it("shows the open-slash control left of Agent on the empty ChatWelcome composer", () => {
 		render(
-			<AgentChat
-				inputBar={{
-					modelKey: undefined,
-					models: [],
-					onModelChange: vi.fn(),
-					slashCommands: [{ id: "settings", label: "/settings", value: "/settings" }],
+			<ChatPanelProviders
+				transcript={{ messages: [] }}
+				runtime={{ status: "ready" }}
+				actions={{
+					inputBar: {
+						modelKey: undefined,
+						models: [],
+						onModelChange: vi.fn(),
+						slashCommands: [{ id: "settings", label: "/settings", value: "/settings" }],
+					},
+					onSend: vi.fn(),
+					onStop: vi.fn(),
+					onOpenUIAction: vi.fn(),
 				}}
-				messages={[]}
-				onSend={vi.fn()}
-				onStop={vi.fn()}
-				status="ready"
-			/>,
+			>
+				<AgentChat />
+			</ChatPanelProviders>,
 		);
 
 		const slashButton = screen.getByRole("button", { name: "Open slash commands" });
@@ -71,17 +77,22 @@ describe("InputBar slash menu control", () => {
 
 	it("keeps every character when typing into the empty-session composer outside the scroller", () => {
 		render(
-			<AgentChat
-				inputBar={{
-					modelKey: undefined,
-					models: [],
-					onModelChange: vi.fn(),
+			<ChatPanelProviders
+				transcript={{ messages: [] }}
+				runtime={{ status: "ready" }}
+				actions={{
+					inputBar: {
+						modelKey: undefined,
+						models: [],
+						onModelChange: vi.fn(),
+					},
+					onSend: vi.fn(),
+					onStop: vi.fn(),
+					onOpenUIAction: vi.fn(),
 				}}
-				messages={[]}
-				onSend={vi.fn()}
-				onStop={vi.fn()}
-				status="ready"
-			/>,
+			>
+				<AgentChat />
+			</ChatPanelProviders>,
 		);
 
 		const prompt = screen.getByRole("textbox", { name: "Prompt" }) as HTMLTextAreaElement;

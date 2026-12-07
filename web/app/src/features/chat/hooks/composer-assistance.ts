@@ -221,19 +221,26 @@ export function useComposerIntentRouting(available: boolean): UseComposerIntentR
 		[available, cache, classify, offerFor],
 	);
 
-	const takeCached = (text: string): ComposerIntentResponse | null => {
-		if (!available) return null;
-		const key = draftCacheKey(text);
-		if (suppressedKey.current === key) return null;
-		const entry = cache.read(key);
-		if (!entry || entry.outcome !== "matched" || entry.disposition !== "execute") return null;
-		return entry;
-	};
-
-	const dismissCommand = () => {
-		suppressedKey.current = draftCacheKey(latestDraft.current);
-		setCommand(undefined);
-	};
+	// Stable identities, bundled in one memo: these callbacks feed the memoized
+	// composer input-bar object, so per-render functions would rebuild it on
+	// every streamed token.
+	const { takeCached, dismissCommand } = useMemo(
+		() => ({
+			takeCached: (text: string): ComposerIntentResponse | null => {
+				if (!available) return null;
+				const key = draftCacheKey(text);
+				if (suppressedKey.current === key) return null;
+				const entry = cache.read(key);
+				if (!entry || entry.outcome !== "matched" || entry.disposition !== "execute") return null;
+				return entry;
+			},
+			dismissCommand: () => {
+				suppressedKey.current = draftCacheKey(latestDraft.current);
+				setCommand(undefined);
+			},
+		}),
+		[available, cache],
+	);
 
 	// Nothing should survive the feature being switched off: a debounce that is
 	// still pending would classify anyway, a stale chip would keep offering a

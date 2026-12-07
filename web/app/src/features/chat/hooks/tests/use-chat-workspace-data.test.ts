@@ -87,7 +87,7 @@ const harness = vi.hoisted(() => {
 			editQueuedMessage: vi.fn(),
 			deleteSession: vi.fn(),
 			error: null as Error | null,
-			getMessages: vi.fn(() => []),
+			getMessages: vi.fn(() => harness.piChat.messages),
 			getSessionMetadata: vi.fn(() => ({})),
 			messages: [] as Array<ChatMessage>,
 			planLabel: undefined as string | undefined,

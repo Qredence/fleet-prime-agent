@@ -17,7 +17,7 @@ vi.mock("@/lib/notify", () => ({
 }));
 
 vi.mock("@/features/chat/components/agent-chat", () => ({
-	ChatPanel: () => <div data-testid="chat-panel" />,
+	AgentChat: () => <div data-testid="chat-panel" />,
 }));
 
 vi.mock("@/components/layout/chat-workspace-dialogs", () => ({

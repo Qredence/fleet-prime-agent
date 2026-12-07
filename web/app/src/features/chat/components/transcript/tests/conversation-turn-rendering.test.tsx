@@ -1,7 +1,7 @@
 import type { ChatMessage } from "@prime-agent/web-protocol/chat-types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ConversationTurnView } from "@/features/chat/components/agent-chat";
+import { ConversationTurnView } from "@/features/chat/components/transcript/conversation-turn";
 import { buildAssistantElements } from "@/features/chat/components/transcript/message-turns";
 
 const renderCounter = vi.hoisted(() => ({ userMessage: 0 }));

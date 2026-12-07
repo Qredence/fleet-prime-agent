@@ -163,6 +163,7 @@ export function useChatWorkspaceData({
 		editQueuedMessage,
 		deleteSession,
 		error,
+		getMessages,
 		getSessionMetadata,
 		messages,
 		planLabel,
@@ -364,7 +365,10 @@ export function useChatWorkspaceData({
 						}
 						return true;
 					case "copy": {
-						const reply = [...messages]
+						// Read through the store getter, not the render-scoped array:
+						// `messages` in the deps would rebuild this callback (and the
+						// composer's input-bar object) on every streamed token.
+						const reply = [...getMessages()]
 							.reverse()
 							.find((message) => message.role === "assistant" && message.source !== "local");
 						const text =
@@ -438,7 +442,7 @@ export function useChatWorkspaceData({
 			appendLocalMessage,
 			chatMode,
 			commandsData,
-			messages,
+			getMessages,
 			clearUploadedAttachments,
 			clearWorkspaceAttachments,
 			restoreAttachments,

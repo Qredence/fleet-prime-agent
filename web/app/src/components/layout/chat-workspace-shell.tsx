@@ -1,6 +1,8 @@
 import type { ChatSessionInfo } from "@prime-agent/web-protocol/chat-protocol";
-import { Activity, lazy, Suspense, useLayoutEffect, useRef, type ReactNode } from "react";
-import { ChatPanel } from "@/features/chat/components/agent-chat";
+import { Activity, lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { AgentChat } from "@/features/chat/components/agent-chat";
+import { ChatPanelProviders } from "@/features/chat/components/chat-context";
+import type { ChatActionsSlice, ChatRuntimeSlice, ChatTranscriptSlice } from "@/features/chat/components/chat-context";
 import { notifyChatError, runWorkspaceAction } from "@/features/chat/lib/chat-error-notify";
 import { useChatInputBarProps } from "@/features/chat/hooks/chat-input-bar-props";
 import { PlanDecisionContext } from "@/features/chat/hooks/use-pi-chat-plan-decisions";
@@ -122,40 +124,25 @@ export function ChatWorkspaceShell({ projectId, sessionId }: ChatWorkspaceSelect
 			(chatColumnIsOpen ? (activeTabId === "artifacts" ? "artifacts" : panels.sessionView) : null),
 		setRightPanel: panels.setRightPanel,
 	});
-	const activeProjectName = session.projects.find((project) => project.projectId === session.activeProjectId)?.name;
-	const handleSend = (text: string, altKey?: boolean) => {
-		const uploaded = [...composer.uploadedAttachments];
-		const workspace = [...composer.workspaceAttachments];
-		const attachments = [...workspace, ...uploaded];
-		composer.clearUploadedAttachments();
-		composer.clearWorkspaceAttachments();
-		void (async () => {
-			try {
-				const sent = await conversation.sendMessage({
-					text,
-					altKey,
-					mode: composer.chatMode,
-					openUI: true,
-					attachments,
-				});
-				if (!sent) composer.restoreAttachments(uploaded, workspace);
-			} catch (error) {
-				composer.restoreAttachments(uploaded, workspace);
-				notifyChatError(error);
-			}
-		})();
-	};
-	const handleOpenUIAction = (message: string) => {
-		void conversation.sendMessage({ text: message, altKey: false, mode: composer.chatMode, openUI: true });
-	};
-	const handleOpenUIArtifactReady = async (candidate: OpenUIArtifactCandidate) => {
-		try {
-			return await conversation.persistOpenUIArtifact(candidate);
-		} catch (error) {
-			notify.error(`Artifact persistence failed: ${error instanceof Error ? error.message : String(error)}`);
-			return undefined;
-		}
-	};
+	const {
+		chatMode,
+		clearUploadedAttachments,
+		clearWorkspaceAttachments,
+		restoreAttachments,
+		uploadedAttachments,
+		workspaceAttachments,
+	} = composer;
+	const { deleteQueuedMessage, editQueuedMessage, openArtifact, persistOpenUIArtifact, sendMessage, stop } =
+		conversation;
+	// These callbacks close over only stable leaves (state values and
+	// useCallback identities from the workspace hooks), so the memoized action
+	// slice below keeps one identity across streamed tokens.
+	const handleOpenUIAction = useCallback(
+		(message: string) => {
+			void sendMessage({ text: message, altKey: false, mode: chatMode, openUI: true });
+		},
+		[chatMode, sendMessage],
+	);
 
 	const sidebarData = {
 		sessions: session.sessions,
@@ -197,6 +184,102 @@ export function ChatWorkspaceShell({ projectId, sessionId }: ChatWorkspaceSelect
 	};
 
 	const inputBar = useChatInputBarProps(composer, session.activeSessionId);
+	// The three chat panel slices: the transcript changes per streamed token,
+	// the runtime between turns, and the actions only on real composer or
+	// session changes — so the composer and queue stay idle while a reply
+	// streams.
+	const chatTranscript = useMemo<ChatTranscriptSlice>(
+		() => ({
+			messages: conversation.messages,
+			highlightedMessageId: conversation.highlightedTranscriptMessageId ?? undefined,
+			revealMessage: conversation.revealTranscriptMessage,
+			presentation: conversation.presentation,
+			artifactRuns: conversation.artifactRuns,
+		}),
+		[
+			conversation.artifactRuns,
+			conversation.highlightedTranscriptMessageId,
+			conversation.messages,
+			conversation.presentation,
+			conversation.revealTranscriptMessage,
+		],
+	);
+	const chatRuntime = useMemo<ChatRuntimeSlice>(
+		() => ({
+			status: conversation.status,
+			error: conversation.error ?? undefined,
+			activityLabel: conversation.activityLabel,
+			queue: conversation.queue,
+			suggestions: composer.inputSuggestionItems,
+		}),
+		[
+			composer.inputSuggestionItems,
+			conversation.activityLabel,
+			conversation.error,
+			conversation.queue,
+			conversation.status,
+		],
+	);
+	const chatActions = useMemo<ChatActionsSlice>(() => {
+		// Both chat-only callbacks live inside the memo so the slice keeps one
+		// identity: it changes only when one of its inputs really changes, never
+		// per streamed token.
+		const sendFromComposer = (message: { content: string; altKey?: boolean }) => {
+			const uploaded = [...uploadedAttachments];
+			const workspace = [...workspaceAttachments];
+			const attachments = [...workspace, ...uploaded];
+			clearUploadedAttachments();
+			clearWorkspaceAttachments();
+			void (async () => {
+				try {
+					const sent = await sendMessage({
+						text: message.content,
+						altKey: message.altKey,
+						mode: chatMode,
+						openUI: true,
+						attachments,
+					});
+					if (!sent) restoreAttachments(uploaded, workspace);
+				} catch (error) {
+					restoreAttachments(uploaded, workspace);
+					notifyChatError(error);
+				}
+			})();
+		};
+		const onOpenUIArtifactReady = async (candidate: OpenUIArtifactCandidate) => {
+			try {
+				return await persistOpenUIArtifact(candidate);
+			} catch (error) {
+				notify.error(`Artifact persistence failed: ${error instanceof Error ? error.message : String(error)}`);
+				return undefined;
+			}
+		};
+		return {
+			inputBar,
+			onSend: sendFromComposer,
+			onStop: stop,
+			onOpenUIAction: handleOpenUIAction,
+			onOpenArtifact: openArtifact,
+			onOpenUIArtifactReady,
+			onDeleteQueuedMessage: deleteQueuedMessage,
+			onEditQueuedMessage: editQueuedMessage,
+		};
+	}, [
+		chatMode,
+		clearUploadedAttachments,
+		clearWorkspaceAttachments,
+		deleteQueuedMessage,
+		editQueuedMessage,
+		handleOpenUIAction,
+		inputBar,
+		openArtifact,
+		persistOpenUIArtifact,
+		restoreAttachments,
+		sendMessage,
+		stop,
+		uploadedAttachments,
+		workspaceAttachments,
+	]);
 	const sessionView = panels.sessionView ?? "session-insights";
 	const columnPanelData = panels.chatPanelData;
 	const columnWorkspace = panels.workspacePanelData;
@@ -207,27 +290,13 @@ export function ChatWorkspaceShell({ projectId, sessionId }: ChatWorkspaceSelect
 		(agentTabs.activeTabId === "main" || !agentTabs.selectedChild);
 	const keepMainChat = showMainChat || showColumnPanel;
 	const mainChat = (
-		<ChatPanel
-			messages={conversation.messages}
-			highlightedMessageId={conversation.highlightedTranscriptMessageId ?? undefined}
-			revealMessage={conversation.revealTranscriptMessage}
-			status={conversation.status}
-			error={conversation.error ?? undefined}
-			workspaceName={activeProjectName}
-			activityLabel={conversation.activityLabel}
-			presentation={conversation.presentation}
-			artifactRuns={conversation.artifactRuns}
-			queue={conversation.queue}
-			onDeleteQueuedMessage={conversation.deleteQueuedMessage}
-			onEditQueuedMessage={conversation.editQueuedMessage}
-			onOpenArtifact={conversation.openArtifact}
-			onOpenUIArtifactReady={handleOpenUIArtifactReady}
-			inputSuggestionItems={composer.inputSuggestionItems}
-			inputBar={inputBar}
-			onSend={handleSend}
-			onOpenUIAction={handleOpenUIAction}
-			onStop={conversation.stop}
-		/>
+		<div className="contents" data-fleet-chat-focus>
+			<UiErrorBoundary>
+				<ChatPanelProviders transcript={chatTranscript} runtime={chatRuntime} actions={chatActions}>
+					<AgentChat />
+				</ChatPanelProviders>
+			</UiErrorBoundary>
+		</div>
 	);
 	const activeConversationPanel =
 		agentTabs.activeTabId === "artifacts" ? (

@@ -18,6 +18,7 @@ import type { ChatMessage } from "@prime-agent/web-protocol/chat-types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, describe, test, vi } from "vitest";
 import { AgentChat } from "@/features/chat/components/agent-chat";
+import { ChatPanelProviders } from "@/features/chat/components/chat-context";
 
 vi.mock("@/components/openui/openui-renderer", () => ({
 	GenerativeTextRenderer: () => null,
@@ -81,13 +82,18 @@ function renderChat(
 	inputBarOverrides: Partial<typeof inputBar> & { modelPickerOpen?: boolean } = {},
 ) {
 	return render(
-		<AgentChat
-			inputBar={{ ...inputBar, ...inputBarOverrides }}
-			messages={messages}
-			onSend={noop}
-			onStop={noop}
-			status="ready"
-		/>,
+		<ChatPanelProviders
+			transcript={{ messages }}
+			runtime={{ status: "ready" }}
+			actions={{
+				inputBar: { ...inputBar, ...inputBarOverrides },
+				onSend: noop,
+				onStop: noop,
+				onOpenUIAction: noop,
+			}}
+		>
+			<AgentChat />
+		</ChatPanelProviders>,
 	);
 }
 

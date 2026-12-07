@@ -1,10 +1,11 @@
 import type { PrimeAgentArtifactRun, PrimeAgentSessionPresentation } from "@prime-agent/web-protocol/chat-protocol";
-import type { ChatMessage } from "@prime-agent/web-protocol/chat-types";
+import type { ChatMessage, ChatStatus } from "@prime-agent/web-protocol/chat-types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { ArtifactsPanelContent } from "@/features/artifacts/components/artifacts-panel";
 import { collectSessionOpenUIBlocks } from "@/features/artifacts/lib/artifacts-utils";
 import { AgentChat } from "@/features/chat/components/agent-chat";
+import { ChatPanelProviders } from "@/features/chat/components/chat-context";
 import { Markdown } from "@/features/chat/components/markdown/markdown";
 import { PayloadPart } from "@/features/chat/components/transcript/payload-part";
 import { MessageQueue } from "@/features/chat/components/composer/message-queue";
@@ -25,6 +26,50 @@ const inputBar = {
 	models: [],
 	onModelChange: vi.fn(),
 };
+
+/**
+ * Mounts the context-only AgentChat through the chat panel providers, the
+ * same composition the workspace shell uses.
+ */
+function ChatHarness({
+	messages,
+	status = "ready",
+	error,
+	activityLabel,
+	presentation,
+	artifactRuns,
+	onOpenArtifact,
+	onSend,
+	onStop,
+	onOpenUIAction,
+}: {
+	messages: Array<ChatMessage>;
+	status?: ChatStatus;
+	error?: Error;
+	activityLabel?: string;
+	presentation?: PrimeAgentSessionPresentation;
+	artifactRuns?: Array<PrimeAgentArtifactRun>;
+	onOpenArtifact?: (artifactId: string, target?: "artifacts" | "repl") => void;
+	onSend?: (message: { role: "user"; content: string; altKey?: boolean }) => void;
+	onStop?: () => void;
+	onOpenUIAction?: (message: string) => void;
+}) {
+	return (
+		<ChatPanelProviders
+			transcript={{ messages, presentation, artifactRuns }}
+			runtime={{ status, error, activityLabel }}
+			actions={{
+				inputBar,
+				onSend: onSend ?? (() => {}),
+				onStop: onStop ?? (() => {}),
+				onOpenUIAction: onOpenUIAction ?? (() => {}),
+				onOpenArtifact,
+			}}
+		>
+			<AgentChat />
+		</ChatPanelProviders>
+	);
+}
 
 function settledReasoningMessage(): ChatMessage {
 	return {
@@ -267,8 +312,7 @@ describe("review regressions", () => {
 		activity.unmount();
 
 		const { findByRole } = render(
-			<AgentChat
-				inputBar={inputBar}
+			<ChatHarness
 				messages={[
 					{
 						id: "assistant-reported-error-inline",
@@ -345,9 +389,8 @@ describe("review regressions", () => {
 		];
 
 		const { queryByRole } = render(
-			<AgentChat
+			<ChatHarness
 				artifactRuns={artifactRuns}
-				inputBar={inputBar}
 				messages={messages}
 				onSend={vi.fn()}
 				onStop={vi.fn()}
@@ -455,13 +498,7 @@ describe("review regressions", () => {
 
 	it("keeps completed reasoning presentation visible", async () => {
 		const { findByLabelText } = render(
-			<AgentChat
-				inputBar={inputBar}
-				messages={[settledReasoningMessage()]}
-				onSend={vi.fn()}
-				onStop={vi.fn()}
-				status="ready"
-			/>,
+			<ChatHarness messages={[settledReasoningMessage()]} onSend={vi.fn()} onStop={vi.fn()} status="ready" />,
 		);
 
 		expect(await findByLabelText("Safe reasoning progress")).toBeTruthy();
@@ -483,7 +520,7 @@ describe("review regressions", () => {
 			},
 		];
 		const { queryByText } = render(
-			<AgentChat inputBar={inputBar} messages={messages} onSend={vi.fn()} onStop={vi.fn()} status="streaming" />,
+			<ChatHarness messages={messages} onSend={vi.fn()} onStop={vi.fn()} status="streaming" />,
 		);
 		expect(queryByText("raw provider token", { exact: true })).toBeNull();
 	});
@@ -496,7 +533,7 @@ describe("review regressions", () => {
 			{ id: "assistant-active", role: "assistant", parts: [{ type: "text", text: "Working" }] },
 		];
 		const { getByRole, rerender } = render(
-			<AgentChat inputBar={inputBar} messages={messages} onSend={onSend} onStop={onStop} status="streaming" />,
+			<ChatHarness messages={messages} onSend={onSend} onStop={onStop} status="streaming" />,
 		);
 		const prompt = getByRole("textbox", { name: "Prompt" });
 
@@ -523,9 +560,7 @@ describe("review regressions", () => {
 		fireEvent.keyDown(prompt, { key: "Enter", shiftKey: true });
 		expect(onSend).toHaveBeenCalledTimes(2);
 
-		rerender(
-			<AgentChat inputBar={inputBar} messages={messages} onSend={onSend} onStop={onStop} status="submitted" />,
-		);
+		rerender(<ChatHarness messages={messages} onSend={onSend} onStop={onStop} status="submitted" />);
 		fireEvent.change(prompt, { target: { value: "Queue during admission" } });
 		fireEvent.keyDown(prompt, { key: "Enter" });
 		expect(onSend).toHaveBeenLastCalledWith({
@@ -553,7 +588,7 @@ describe("review regressions", () => {
 			},
 		];
 		const { findByRole, findByText } = render(
-			<AgentChat inputBar={inputBar} messages={messages} onSend={vi.fn()} onStop={vi.fn()} status="ready" />,
+			<ChatHarness messages={messages} onSend={vi.fn()} onStop={vi.fn()} status="ready" />,
 		);
 		const answer = await findByText("Final architecture summary");
 		const details = await findByRole("button", { name: "Details for CPython (footer-tool)" });
@@ -576,8 +611,7 @@ describe("review regressions", () => {
 
 	it("labels interrupted main-session tools as cancelled", async () => {
 		const { findByRole } = render(
-			<AgentChat
-				inputBar={inputBar}
+			<ChatHarness
 				messages={[
 					{
 						id: "assistant-interrupted",
@@ -596,8 +630,7 @@ describe("review regressions", () => {
 
 	it("distinguishes pending tools from failed tools with structured errors", async () => {
 		const { findByRole } = render(
-			<AgentChat
-				inputBar={inputBar}
+			<ChatHarness
 				messages={[
 					{
 						id: "assistant-statuses",
@@ -634,8 +667,7 @@ describe("review regressions", () => {
 			payload: { internal: "raw child payload" },
 		};
 		const { container, findByText, queryAllByText } = render(
-			<AgentChat
-				inputBar={inputBar}
+			<ChatHarness
 				messages={[
 					{
 						id: "assistant-parent",
@@ -706,14 +738,7 @@ describe("review regressions", () => {
 		});
 
 		const { queryByText } = render(
-			<AgentChat
-				inputBar={inputBar}
-				messages={messages}
-				onSend={vi.fn()}
-				onStop={vi.fn()}
-				presentation={completed}
-				status="ready"
-			/>,
+			<ChatHarness messages={messages} onSend={vi.fn()} onStop={vi.fn()} presentation={completed} status="ready" />,
 		);
 
 		expect(queryByText("old command", { exact: true })).toBeNull();
@@ -781,8 +806,7 @@ describe("review regressions", () => {
 			},
 		];
 		const { findByRole, queryByText } = render(
-			<AgentChat
-				inputBar={inputBar}
+			<ChatHarness
 				messages={messages}
 				onOpenArtifact={onOpenArtifact}
 				onSend={vi.fn()}
@@ -843,8 +867,7 @@ describe("review regressions", () => {
 			},
 		];
 		const { findByRole } = render(
-			<AgentChat
-				inputBar={inputBar}
+			<ChatHarness
 				messages={messages}
 				onOpenArtifact={onOpenArtifact}
 				onSend={vi.fn()}
@@ -918,14 +941,7 @@ describe("review regressions", () => {
 	it("renders a safe project-persistence error without an absolute path", () => {
 		const safeMessage = "Could not save the session's project assignment. Please try again.";
 		const { getByRole } = render(
-			<AgentChat
-				error={new Error(safeMessage)}
-				inputBar={inputBar}
-				messages={[]}
-				onSend={vi.fn()}
-				onStop={vi.fn()}
-				status="error"
-			/>,
+			<ChatHarness error={new Error(safeMessage)} messages={[]} onSend={vi.fn()} onStop={vi.fn()} status="error" />,
 		);
 
 		const alert = getByRole("alert");
