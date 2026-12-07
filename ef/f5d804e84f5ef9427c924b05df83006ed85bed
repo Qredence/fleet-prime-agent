@@ -1,0 +1,703 @@
+web/app/src/features/chat/hooks/tests/use-pi-chat-events.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-612
+web/app/src/features/chat/lib/tests/chat-helpers.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-77
+web/app/src/features/chat/components/perf/chat-render.bench.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-137
+web/app/src/features/dashboards/components/tests/dashboard-request-card.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-2,64-65
+web/app/src/features/chat/hooks/composer-assistance.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 12-14,224-231,233,236,261,267,270,480,482-483
+web/app/src/features/chat/hooks/use-subagent-chat.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 14-17,23,139-185,188,190-191,193-196,198-199,201,212
+web/app/src/features/sessions/components/session-activity-panel.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 5-8
+web/app/src/features/sessions/lib/tests/agent-tab-state.test.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-95
+web/app/src/features/settings/components/dashboards-section.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1,7,13-14,82,95,97,107,114,126,128,140
+  s_c1f3aca2ad1824::t_12590820f2f736 8-12
+web/app/src/features/chat/lib/tests/chat-stream-state.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-802
+web/app/src/features/tools/components/tool-timeline.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 16,22,30
+  s_c1f3aca2ad1824::t_12590820f2f736 17-21
+web/app/src/components/layout/right-panel-shell.tsx
+  s_c1f3aca2ad1824::t_fb9110e390b4ef 2,91-94
+web/app/src/features/chat/components/subagents/subagent-transcript.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 9,23,25
+  s_c1f3aca2ad1824::t_12590820f2f736 13-18
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 8,10-12,19-22,24,58-65,137,139-146,148-150,152-163
+web/app/src/features/sessions/components/tests/agent-tab-bar.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-106
+scripts/__tests__/changeset-policy.test.mjs
+  s_c1f3aca2ad1824::t_6af1b238198faf 17-18
+scripts/__tests__/check-web-boundaries.test.mjs
+  s_c1f3aca2ad1824::t_6af1b238198faf 63
+web/app/package.json
+  s_c1f3aca2ad1824::t_a83348bb936a66 22
+web/app/doctor.config.jsonc
+  s_c1f3aca2ad1824::t_1963792eb91976 19,23,39,48,54,60-63,68,72,76,84,95-97,110
+web/app/src/routes/__root.tsx
+  s_c1f3aca2ad1824::t_45af246eff3f26 112
+  s_c1f3aca2ad1824::t_69a588af1a5b6c 2-3,13,16-17
+  s_c1f3aca2ad1824::t_11201ca844de67 91
+web/app/src/routes/p.$projectId.s.$sessionId.tsx
+  s_c1f3aca2ad1824::t_162ed354a56573 1
+  s_c1f3aca2ad1824::t_c86d8e07e4007e 2-11,16-41,43
+  s_c1f3aca2ad1824::t_dc4fd5ea73ed7a 12-15
+  s_c1f3aca2ad1824::t_bcae1f669c258d 42
+web/app/src/features/chat/components/transcript/message-turns.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-10,17-384
+  s_c1f3aca2ad1824::t_12590820f2f736 11-15
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 16
+web/app/src/features/chat/hooks/tests/use-chat-workspace-data.test.ts
+  s_c1f3aca2ad1824::t_547cb2172a0e75 749
+  s_c1f3aca2ad1824::t_d468a62149d4aa 343-348
+  s_c1f3aca2ad1824::t_5cf789eebd1e88 727
+  s_c1f3aca2ad1824::t_1f72563baaba73 810,812,821,826
+  s_c1f3aca2ad1824::t_bf90502bbd3695 372-373,376,378-379,382,390,398-403,406,409-412,416,426-427,431-454
+  s_c1f3aca2ad1824::t_d37f5584ad4e3a 43-52
+  s_c1f3aca2ad1824::t_2d8fc85d8a2533 230-233,246,251-254
+  s_c1f3aca2ad1824::t_46d6d0ab0341be 182
+  s_c1f3aca2ad1824::t_4d4c4c34def351 748,750-774
+  s_c1f3aca2ad1824::t_d7023c9418cd6f 290-292
+  s_c1f3aca2ad1824::t_32930af9035568 6-7
+  s_c1f3aca2ad1824::t_531199914dacd0 127-132
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 115-116,135,161,168,190,194,198,220,314,404-405,713-714,735
+  s_c1f3aca2ad1824::t_f6fa126383603a 640,651,661,663-666,675-678,688-691,696-697,701-704,707-711,715-716,722,724-726,730-734,740-741
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 216,265,282,300
+web/app/src/features/chat/components/composer/tests/mode-selector.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-88
+web/app/src/features/chat/lib/tests/chat-error-notify.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-121
+web/app/src/features/chat/components/subagents/subagent-list.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 3,15,32
+web/app/src/features/chat/components/composer/composer-triggers.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 2-4,179,181,183,192,194,201-226,228,233
+web/app/src/features/sessions/lib/session-insights.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-92
+web/app/src/features/settings/components/harness-runtime-section.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-137
+web/app/src/features/settings/components/providers/provider-credentials-editor.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 5,7,29-30,89
+web/app/src/features/connectors/components/mcp-connections-section.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-644
+web/app/src/lib/layout/workspace-search.ts
+  s_c1f3aca2ad1824::t_1989ab9deb7b06 1-14
+web/app/src/lib/fluid/shape-context.tsx
+  s_c1f3aca2ad1824::t_09ba1c13edfacd 1,102,109,111-113,123
+web/app/src/features/chat/hooks/use-pi-chat.ts
+  s_c1f3aca2ad1824::t_8d964b1c3aa108 180
+  s_c1f3aca2ad1824::t_763388afd77c4a 270-275,277-281
+  s_c1f3aca2ad1824::t_b6f212e39c8d1c 94
+  s_c1f3aca2ad1824::t_368393606119e7 119
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-75,77-93,95-118,120-179,181-261,276,282-312,318-477,479-926
+  s_c1f3aca2ad1824::t_69bb75e59860df 76
+  s_c1f3aca2ad1824::t_4fb83abc51356b 313-317
+  s_c1f3aca2ad1824::t_83578212ecf33e 262-269
+  s_c1f3aca2ad1824::t_d47913a1557b9e 478
+web/app/src/features/sessions/components/session-sidebar/resource-tree.tsx
+  s_c1f3aca2ad1824::t_9e5492b21a1a27 397-434,437-447
+  s_c1f3aca2ad1824::t_a1c1843705fdc6 72-76
+  s_c1f3aca2ad1824::t_3a4a20bd60df19 23-28
+  s_c1f3aca2ad1824::t_8699f5d9f3a1d6 331-333,354
+  s_c1f3aca2ad1824::t_5d7248d8f33a8b 347-353,355-365,528,536,544,546-547,549,551-552,554,556-557,559,561-562,574-575,578,582,586,592,595,597-598
+  s_c1f3aca2ad1824::t_e7c073fa41a808 533-535
+  s_c1f3aca2ad1824::t_8ce482c1a7cdf4 543
+  s_c1f3aca2ad1824::t_3c43aa7292fd8a 545
+  s_c1f3aca2ad1824::t_098311a27bf911 548
+  s_c1f3aca2ad1824::t_5665ca6ac99ec5 550
+  s_c1f3aca2ad1824::t_c23af040529a30 553
+  s_c1f3aca2ad1824::t_50c2f0e6e83261 555
+  s_c1f3aca2ad1824::t_f50dbab975495b 558
+  s_c1f3aca2ad1824::t_1011f2da8def85 560
+  s_c1f3aca2ad1824::t_545d1dc3ca058e 576-577
+  s_c1f3aca2ad1824::t_34011ea19a2b19 579-581
+  s_c1f3aca2ad1824::t_218958b4ba051c 583-585
+  s_c1f3aca2ad1824::t_f908b0bbb79684 587-591
+  s_c1f3aca2ad1824::t_701f9317648748 593-594
+  s_c1f3aca2ad1824::t_ef4b8f33225f63 596
+  s_c1f3aca2ad1824::t_09453ab796a4fa 3,489,496,519,530-532,538-541,564-565,567-571
+web/app/src/features/settings/components/settings-draft-provider.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 2
+web/app/src/features/agents/components/tests/-agents-page.test.tsx
+  s_c1f3aca2ad1824::t_e0adf63bcd5ae3 1-107
+web/app/src/features/chat/lib/tests/chat-runtime-url.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-56
+web/app/src/features/settings/components/resources-section.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-228
+web/app/src/features/chat/hooks/tests/use-subagent-chat.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-249
+web/app/src/components/layout/use-chat-shell-state.ts
+  s_c1f3aca2ad1824::t_11ed3d143c6d31 57-58,61-65
+  s_c1f3aca2ad1824::t_23d1427ba9da72 1,27-32,34,37,40-41
+  s_c1f3aca2ad1824::t_01705bad0326e8 108,129
+  s_c1f3aca2ad1824::t_ae5d6b7c4808c4 142,154-155,157,166
+  s_c1f3aca2ad1824::t_12590820f2f736 5-10
+  s_c1f3aca2ad1824::t_bcb67ffe3a6e4f 66-68,74
+  s_c1f3aca2ad1824::t_273e55f35ef137 156,158
+  s_c1f3aca2ad1824::t_e53c7b300e4529 43-49,151
+  s_c1f3aca2ad1824::t_5d8555a13ce2c7 179,189
+  s_c1f3aca2ad1824::t_4bf78a7411abb7 188,190
+  s_c1f3aca2ad1824::t_e62b3294d2a100 71-73
+  s_c1f3aca2ad1824::t_e9e1692ca7a6bc 69-70
+  s_c1f3aca2ad1824::t_90b5f0a1b65646 42
+  s_c1f3aca2ad1824::t_38087ba03f5efc 159
+web/app/src/features/artifacts/components/artifacts-panel.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 5-7,11-13,330-336
+web/app/src/routes/agents.tsx
+  s_c1f3aca2ad1824::t_e0adf63bcd5ae3 2
+web/app/src/components/openui/openui-renderer.tsx
+  s_c1f3aca2ad1824::t_be78990fd80484 6,140,150,152,236
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 7
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 8
+  s_c1f3aca2ad1824::t_f628f019c97ea0 136,153-160,162-167,170-171,217-219,234,237-241
+web/app/src/features/sessions/hooks/use-agent-tabs.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 3-8,13,54,56-69,74-81,83-86,88
+web/app/src/features/sessions/hooks/use-session-sidebar.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1,3,5-168,173-183,185-220,222-239,241-319
+  s_c1f3aca2ad1824::t_c99422abecdd2a 169-172,184
+  s_c1f3aca2ad1824::t_b68ee614754268 2,4
+  s_c1f3aca2ad1824::t_b004c70be9622e 221
+  s_c1f3aca2ad1824::t_bf69169867baaa 240
+web/app/src/components/layout/chat-workspace-dialogs.tsx
+  s_c1f3aca2ad1824::t_fb9110e390b4ef 1,19,22,24,27,122-125
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 2,4-5,52
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 3,47
+web/app/src/features/chat/components/composer/tests/input-bar.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-439
+web/app/src/features/chat/lib/tests/workspace-suggestions.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-2,7-47
+  s_c1f3aca2ad1824::t_12590820f2f736 3-6
+web/app/src/features/connectors/components/tests/mcp-connections-section.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-134
+web/app/src/features/settings/components/use-resources-form.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 2,9,49
+web/app/src/features/chat/components/transcript/tests/virtualized-turn-list.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-192
+web/app/src/features/chat/hooks/tests/composer-inline-completion.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-185
+web/app/playwright/smoke.spec.ts
+  s_c1f3aca2ad1824::t_66cdf519da7976 747
+  s_c1f3aca2ad1824::t_799821ba7c37b4 856
+  s_c1f3aca2ad1824::t_5923c578f5c3a9 471
+  s_c1f3aca2ad1824::t_32029ec7256ce6 378
+  s_c1f3aca2ad1824::t_2a3a32dfa27e3e 782,785,789-791,795-803
+  s_c1f3aca2ad1824::t_e08f20f6611abe 843-848,854,862-865
+  s_c1f3aca2ad1824::t_4e7753bc4ecb0e 48-49,56,74-75
+  s_c1f3aca2ad1824::t_e82fe178a7d26f 352
+  s_c1f3aca2ad1824::t_763388afd77c4a 2
+  s_c1f3aca2ad1824::t_889eaecf406725 547
+  s_c1f3aca2ad1824::t_ede15c013c493d 657-661
+  s_c1f3aca2ad1824::t_ae54caf7eb7e1c 804
+web/app/src/components/layout/right-panel-data.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 16
+web/app/src/components/ui/card.tsx
+  s_c1f3aca2ad1824::t_7ed5293a6a3c72 135-145,318
+web/app/src/features/sessions/components/session-sidebar/tests/action-dialogs.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-69
+web/app/src/features/chat/hooks/tests/composer-intent.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-228
+web/app/src/features/tools/components/file-diff.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 4,127,134
+web/app/src/features/workspace/components/tests/workspace-panel.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-437
+web/app/src/lib/openui/tests/openui-tools.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-34
+web/app/src/features/chat/hooks/tests/use-throttled-transcript-summary.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-109
+web/app/src/features/artifacts/lib/prime-agent-artifacts.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-256
+web/app/src/lib/tests/analytics-stub.test.ts
+  s_c1f3aca2ad1824::t_fbf28b6f2678bd 1-127
+web/app/src/features/chat/hooks/use-throttled-transcript-summary.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 3
+web/app/src/features/chat/components/chat-welcome.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-56
+web/app/src/features/chat/components/markdown/markdown.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 2,17,258-259
+web/app/src/components/ui/lightbox.tsx
+  s_c1f3aca2ad1824::t_7ed5293a6a3c72 2,33-36,38-41
+web/app/src/features/tools/components/tests/citations.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-31
+web/app/src/components/layout/right-panel-launcher.tsx
+  s_c1f3aca2ad1824::t_237ba45b740167 142-143
+  s_c1f3aca2ad1824::t_fb9110e390b4ef 145-153,256-266
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 13
+web/app/src/features/chat/components/composer/tests/composer-triggers.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-253
+web/app/src/features/chat/lib/chat-error-notify.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-48
+web/app/src/lib/fluid/icon-context.tsx
+  s_c1f3aca2ad1824::t_09ba1c13edfacd 15,264
+web/app/src/lib/fluid/size-context.tsx
+  s_c1f3aca2ad1824::t_09ba1c13edfacd 1,120-123,125
+web/app/src/features/chat/hooks/chat-input-bar-props.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 4-7,98-152
+web/app/src/features/artifacts/lib/tests/prime-agent-artifacts.test.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-101
+web/app/src/components/layout/tests/chat-workspace-shell.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 7-8
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 4-5,19,37
+web/app/src/features/sessions/components/session-sidebar/create-project-dialog.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 3-5,48-64
+web/app/src/features/chat/lib/chat-stream-state.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-688
+web/app/src/features/workspace/components/workspace-panel.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 9,12,17-18,21-22,174-181
+web/app/src/features/chat/lib/tests/plan-presentation.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-66
+web/app/src/features/chat/lib/tests/workspace-url.test.ts
+  s_c1f3aca2ad1824::t_9564e93eda57ba 1-2,4-49
+  s_c1f3aca2ad1824::t_763388afd77c4a 3
+web/app/src/features/chat/lib/tests/plan-state.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-48
+web/app/src/features/sessions/components/tests/session-insights-panel.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-182
+web/app/src/features/settings/components/tests/dashboards-section.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-59
+web/app/src/features/workspace/hooks/tests/use-workspace-split-layout.test.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-37
+web/app/src/features/sessions/components/tests/session-activity-panel.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-188
+web/app/src/components/layout/chat-workspace-shell.tsx
+  s_c1f3aca2ad1824::t_d6b344f6eded7b 120-122
+  s_c1f3aca2ad1824::t_59f0c1eb85ee58 7
+  s_c1f3aca2ad1824::t_bc4c0535f5d8c2 59-60,65-69,71,73,107-110,119
+  s_c1f3aca2ad1824::t_2e84ed30197db8 169
+  s_c1f3aca2ad1824::t_ab54f55702dfd4 83-91,95-104
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 11,19-20,30
+  s_c1f3aca2ad1824::t_fb9110e390b4ef 2,61,63,70,77,105,112,126-132,134-141,143-144,146-158,160-168,170-177,179-197
+  s_c1f3aca2ad1824::t_763388afd77c4a 92-94
+  s_c1f3aca2ad1824::t_44d1f6216b92de 118
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 3-6,25
+  s_c1f3aca2ad1824::t_5b0e4f3f829467 50-52,54-58
+web/app/src/features/sessions/hooks/tests/use-session-tree.test.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-322
+web/app/src/test/review-regressions.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 7-11
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 5-6,12
+web/app/scripts/render-checks.mjs
+  s_c1f3aca2ad1824::t_d6dac8dde22517 66
+web/app/src/components/ui/combobox-item.tsx
+  s_c1f3aca2ad1824::t_569fbb1a12d7ed 9
+  s_c1f3aca2ad1824::t_f148c5b39354b3 1-8,10-136
+web/app/playwright/workspace-routes.spec.ts
+  s_c1f3aca2ad1824::t_d1cdf1f8957cab 1-107,109-229,231-234,236-241,247-258,262-265,267-268
+  s_c1f3aca2ad1824::t_9969f5e75cf1f3 242-245
+  s_c1f3aca2ad1824::t_e58f29b66b9910 230,235
+  s_c1f3aca2ad1824::t_04e2ce4ab969b6 108
+  s_c1f3aca2ad1824::t_e531fa18b3794e 246,259-261,266
+web/app/src/features/sessions/lib/tests/sidebar-types.test.ts
+  s_c1f3aca2ad1824::t_12590820f2f736 3-7
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-2,8-89
+web/app/scripts/check-bundle-budget.mjs
+  s_c1f3aca2ad1824::t_cbb020db6c2007 113-114
+  s_c1f3aca2ad1824::t_935f703a9034d9 58
+  s_c1f3aca2ad1824::t_665fdf62096866 10
+  s_c1f3aca2ad1824::t_f74d0990301e7e 27-43,45
+  s_c1f3aca2ad1824::t_e060a76301923f 99
+  s_c1f3aca2ad1824::t_76848614ce4d6d 70-72
+web/app/src/components/ui/combobox.tsx
+  s_c1f3aca2ad1824::t_f628f019c97ea0 135,157,177-186,188-200,214-225,497
+  s_c1f3aca2ad1824::t_0f5bc41d020f2f 3,5,9,13,16,18,30-48
+  s_c1f3aca2ad1824::t_be78990fd80484 176
+web/app/src/features/settings/components/settings-pane-content.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-423
+web/app/src/components/layout/right-panel-registry.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 63
+  s_c1f3aca2ad1824::t_bde1a9b1f371e2 378
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 37,43,48,53,58,68,73
+web/app/src/features/chat/components/workspace-route-states.tsx
+  s_c1f3aca2ad1824::t_763388afd77c4a 7-11,57
+  s_c1f3aca2ad1824::t_29df328e8b80f8 47
+  s_c1f3aca2ad1824::t_04f56237e6b627 1
+  s_c1f3aca2ad1824::t_e2c66591c9f123 2-6,12-46,49-53,55-56,58-67
+  s_c1f3aca2ad1824::t_60d926504f4eb6 48,54
+web/app/src/features/sessions/components/session-sidebar/thread-search-popover.tsx
+  s_c1f3aca2ad1824::t_12590820f2f736 7-12
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 6,50-58,66
+web/app/src/routes/index.tsx
+  s_c1f3aca2ad1824::t_f97803b2c70d9a 1-2,4-7,9-32
+web/app/scripts/message-turn-identity-check.tsx
+  s_c1f3aca2ad1824::t_12590820f2f736 4-7
+web/app/src/features/connectors/components/-connectors-page.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1,9
+web/app/src/features/chat/components/markdown/markdown-code.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 3,6,12,25,62-64
+web/app/src/components/layout/tests/use-chat-shell-state.test.tsx
+  s_c1f3aca2ad1824::t_763388afd77c4a 32
+  s_c1f3aca2ad1824::t_5de040d8b17dd2 50,52-53
+  s_c1f3aca2ad1824::t_ccec785eb3fdc9 19-20,26
+  s_c1f3aca2ad1824::t_9f2e690582ff0d 36-49,51,54-61
+web/app/src/features/settings/components/providers/tests/model-discovery.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-93
+web/app/src/features/chat/hooks/tests/chat-sse.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-101
+web/app/src/features/chat/components/transcript/tests/session-reasoning-panel.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-33
+web/app/src/routes/p.$projectId.tsx
+  s_c1f3aca2ad1824::t_e9267c9f1225ab 28-30,32-35
+  s_c1f3aca2ad1824::t_7f66195850313f 1-27,31,36-51
+web/app/src/features/chat/components/composer/prompt-input.tsx
+  s_c1f3aca2ad1824::t_12590820f2f736 15-19
+web/app/src/features/settings/components/lists.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-133
+web/app/src/components/ui/dialog.tsx
+  s_c1f3aca2ad1824::t_7ed5293a6a3c72 78
+web/app/src/components/layout/animated-sidebar.tsx
+  s_c1f3aca2ad1824::t_fb9110e390b4ef 126,128,153-165,233,297
+web/app/src/features/chat/lib/chat-client.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-91,99-507
+  s_c1f3aca2ad1824::t_12590820f2f736 92-98
+web/app/playwright/perf-smoke.spec.ts
+  s_c1f3aca2ad1824::t_2bf2a6717ae5bf 60
+  s_c1f3aca2ad1824::t_b4657f67bb31a5 2
+web/app/src/features/chat/components/composer/tests/composer-selector-trigger.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-36
+web/app/src/features/tools/components/tests/session-agent-plan.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-16
+web/app/src/features/dashboards/components/dashboard-board.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 8,11-12,127,130-133
+web/app/src/features/chat/hooks/use-skip-pending-question.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-56
+web/app/src/features/settings/components/tests/settings-dialog.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-323
+web/app/src/features/chat/hooks/tests/use-pi-chat-bootstrap.test.tsx
+  s_c1f3aca2ad1824::t_018022794e071a 61-62,66-104
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-10,12-34,36-60,105
+  s_c1f3aca2ad1824::t_9a598a07865dfc 35
+  s_c1f3aca2ad1824::t_3c26d206b6ebab 11
+  s_c1f3aca2ad1824::t_e9e1692ca7a6bc 63-65
+web/app/src/features/tools/lib/tool-output-normalizer.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-594
+web/app/src/features/sessions/components/session-sidebar/project-list.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-249
+web/app/src/features/sessions/components/session-insights-panel.tsx
+  s_c1f3aca2ad1824::t_12590820f2f736 3-7
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-2,8-136
+web/app/src/lib/layout/tests/workspace-search.test.ts
+  s_c1f3aca2ad1824::t_9d4b47d8b20990 1-49
+web/app/src/features/chat/hooks/tests/composer-draft-cache.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-88
+web/app/src/features/connectors/components/tests/-connectors-page.test.tsx
+  s_c1f3aca2ad1824::t_e0adf63bcd5ae3 1-122
+web/app/src/features/chat/components/model-selector-list.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 2,62
+web/app/src/features/sessions/components/session-sidebar/navigation.tsx
+  s_c1f3aca2ad1824::t_12590820f2f736 49-53
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 21,31-32,34,45,254-341
+web/app/src/features/chat/components/subagents/subagents-panel.tsx
+  s_c1f3aca2ad1824::t_12590820f2f736 8-11
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 7,12,40,51-63,65-68,71-76,78-90
+web/app/src/features/chat/components/agent-chat.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 9-16,23-27,31-32,35,61,83,253-267,270-273,281,573-577,579-594,646,649,785-787
+  s_c1f3aca2ad1824::t_12590820f2f736 18-22
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 41
+web/app/src/lib/layout/tests/right-panel-ids.test.ts
+  s_c1f3aca2ad1824::t_5a5cdf873a4ca5 1-3,5-48
+  s_c1f3aca2ad1824::t_763388afd77c4a 4
+web/app/src/features/sessions/components/session-sidebar/tests/resource-tree.test.tsx
+  s_c1f3aca2ad1824::t_97f662e733a09e 1-2
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 3-33
+  s_c1f3aca2ad1824::t_763388afd77c4a 36,55-61
+  s_c1f3aca2ad1824::t_5c7871b3e8ce7c 34-35,37-54,62-97
+web/app/src/features/chat/hooks/message-scroller-rail.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 2,202-213,215-227
+web/app/src/features/workspace/components/repl-panel.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-186
+web/app/src/features/chat/hooks/use-pi-chat-stream.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-24,30-1050
+  s_c1f3aca2ad1824::t_12590820f2f736 25-29
+web/app/src/features/dashboards/components/dashboard-view.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-116
+web/app/src/routes/p.$projectId.index.tsx
+  s_c1f3aca2ad1824::t_acb47d86ad381e 18
+  s_c1f3aca2ad1824::t_ec8c4cce313bd8 1-17,19-85
+web/app/src/features/chat/lib/chat-helpers.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-402
+web/app/src/features/chat/components/transcript/tests/reasoning-line.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-69
+web/app/src/features/chat/lib/plan-presentation.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-45
+web/app/src/features/settings/components/use-model-defaults-form.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 8-9,11-13,96,98
+web/app/src/features/tools/lib/tests/tool-output-normalizer.test.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-370
+.changeset/web-app-structural-cleanup.md
+  s_c1f3aca2ad1824::t_6c0f5f3c3e5b57 6-7
+  s_c1f3aca2ad1824::t_2b68900fee445a 1-4
+  s_c1f3aca2ad1824::t_2b1e52d0b01e84 5
+web/app/src/components/ui/select.tsx
+  s_c1f3aca2ad1824::t_7ed5293a6a3c72 91,93-96,107-108,110-118,120,311
+web/app/src/router.tsx
+  s_c1f3aca2ad1824::t_b952522d0eb412 5,14
+web/app/src/features/chat/components/transcript/user-message.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-207
+web/app/src/components/README.md
+  s_c1f3aca2ad1824::t_6af1b238198faf 1,3,8-19,22,24,26-28,30-31,35-37
+web/app/src/features/chat/components/transcript/tests/conversation-turn-rendering.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-181
+web/app/src/features/settings/components/providers/model-defaults-section.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 4-6,11-13,81-85,88-91,93-94
+web/app/src/features/chat/components/markdown/tests/markdown.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-149
+web/app/src/features/chat/components/tests/prompt-suggestions.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-23
+web/app/src/features/settings/components/providers/provider-credentials-section.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-381
+web/app/src/features/chat/components/composer/composer-controls.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 2-4,63-66
+web/app/src/features/settings/components/tests/composer-intent-section.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-22
+web/app/src/features/settings/components/use-settings-draft-state.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-23
+web/app/src/features/workspace/components/resources-panel.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-144
+web/app/src/features/chat/components/tests/chat-welcome.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-27
+web/app/src/components/ui/combobox-field.tsx
+  s_c1f3aca2ad1824::t_62e152244f95a2 7
+  s_c1f3aca2ad1824::t_3f4cd7560a347a 1-6,8-180
+web/app/src/features/settings/components/composer-intent-section.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1,3-5,59,76,78,90
+web/app/src/features/settings/lib/model-patterns.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-52
+web/app/src/features/chat/components/subagents/subagent-chat-panel.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-96
+web/app/src/features/chat/lib/chat-fetch.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-308
+web/app/src/features/chat/hooks/use-chat-workspace-actions.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 2-4,7-18,20-21,23-31,33-72,81-88,90-125,127,132,134-140,142-145,148,154,156-160,162,164-176,180-181,183-279
+  s_c1f3aca2ad1824::t_a3d0f261b19740 73-75,79-80,89
+  s_c1f3aca2ad1824::t_a4155afd9c9a77 22
+  s_c1f3aca2ad1824::t_fd7666eba223f9 76-78
+  s_c1f3aca2ad1824::t_73bbd59b1bebd0 126,128-131,133,141,146-147,149-153,161,163,177-179
+  s_c1f3aca2ad1824::t_b9c9c037c14739 1,5-6,19,32
+  s_c1f3aca2ad1824::t_763388afd77c4a 155,182
+web/app/src/features/settings/components/sandbox-provider-section.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1,8-9,70-71
+web/app/src/features/chat/hooks/use-pi-chat-plan-decisions.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-67
+web/app/src/features/chat/lib/tests/pending-attachment-lifecycle.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-42
+web/app/src/test/react-doctor-regressions.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 6-7
+web/app/src/features/dashboards/components/tests/dashboard-render.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-106
+web/app/src/features/chat/hooks/tests/use-pi-chat-messaging.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-1294
+web/app/src/features/tools/lib/tests/tool-action-icon.test.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-11,17-47
+  s_c1f3aca2ad1824::t_12590820f2f736 12-16
+web/app/src/features/chat/hooks/use-workspace-route.ts
+  s_c1f3aca2ad1824::t_1b8862b4184602 5-9
+  s_c1f3aca2ad1824::t_dd1a0ee8b846d1 40-42
+  s_c1f3aca2ad1824::t_37b9fa3913f620 43-46
+  s_c1f3aca2ad1824::t_6a4c91b1075eb9 60
+  s_c1f3aca2ad1824::t_20936393cc153c 27-30,36-39,48,56,64,67
+  s_c1f3aca2ad1824::t_75e57aca9947c5 1-4,10-26,31-35,47,49-55,57-59,61-63,65-66,68
+web/app/src/features/chat/lib/tests/chat-fetch.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-124
+web/app/src/hooks/use-keyboard-nav-gate.ts
+  s_c1f3aca2ad1824::t_fb9110e390b4ef 1,29,31
+web/app/src/features/settings/components/tests/settings-row.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-23
+web/app/src/features/chat/hooks/tests/use-skip-pending-question.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-77
+web/app/src/features/settings/components/settings-dialog.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-475
+web/app/src/features/settings/components/tests/resources-section.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-61
+web/app/scripts/check-app-shape.mjs
+  s_c1f3aca2ad1824::t_9ae3e583743f4e 1-91,94-196
+  s_c1f3aca2ad1824::t_f628f019c97ea0 92
+  s_c1f3aca2ad1824::t_295b8c1a270ca6 93
+web/app/src/features/chat/components/composer/input-bar.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 6,12,18-20,23,25-26,164-165,167-171,198,204-207,209-215,261-268
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 21-22
+web/app/src/features/chat/hooks/tests/chat-queries.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-264
+web/app/src/features/chat/components/generative-text-renderer.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 2-3,28-30
+web/app/src/features/tools/components/tests/tool-approval.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-48
+web/app/src/features/settings/components/providers/provider-brand-icon.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 7
+web/app/src/features/settings/components/use-provider-credentials-controller.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 16,121-124,129-132,135-151
+web/app/src/features/tools/components/session-tool-renderer.tsx
+  s_c1f3aca2ad1824::t_12590820f2f736 21-25
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 2-4,11-15,17-18,20
+web/app/src/features/sessions/hooks/tests/use-agent-tabs.test.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-49
+web/app/src/features/chat/hooks/chat-queries.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-49,60-132,142-377
+  s_c1f3aca2ad1824::t_2034eac62a0d99 50-59
+  s_c1f3aca2ad1824::t_15fb2d451a828b 133-141
+web/app/scripts/component-contract-check.ts
+  s_c1f3aca2ad1824::t_12590820f2f736 8-12
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 7
+  s_c1f3aca2ad1824::t_a7a2ae4b063b15 58-59
+web/app/src/features/chat/components/composer/tests/inline-completion.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-349
+web/app/playwright/workspace-fixtures.ts
+  s_c1f3aca2ad1824::t_763388afd77c4a 95-98
+  s_c1f3aca2ad1824::t_8744c4d1f58165 1-7,11,13-31,48,51-52,54-55,63,76-84,99,106,108
+  s_c1f3aca2ad1824::t_a4f9d40f906782 12
+  s_c1f3aca2ad1824::t_d1b9007ca74e63 8-10,32-47,49-50,53,64-71,75,107
+  s_c1f3aca2ad1824::t_0a9137d659c0b5 56-62,72-74,85-94,100-105
+web/app/src/features/chat/components/transcript/message-scroller.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 2-4,70-73,75-79,81,90,92-94,96-102,118,125,127,129
+web/app/src/features/chat/lib/workspace-suggestions.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-33
+web/app/src/components/ui/breadcrumb.tsx
+  s_c1f3aca2ad1824::t_7ed5293a6a3c72 49-51,135,138
+web/app/src/features/chat/components/model-selector.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 5,12
+web/app/src/features/chat/lib/forbidden-session-recovery.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-85
+web/app/src/features/dashboards/components/dashboards-panel.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-57
+web/app/src/features/settings/components/tests/settings-draft-provider.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-84
+web/app/src/features/settings/components/use-settings-form.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 3,5-7,9
+web/app/src/routes/connectors.tsx
+  s_c1f3aca2ad1824::t_e0adf63bcd5ae3 2
+web/app/src/components/ui/switch.tsx
+  s_c1f3aca2ad1824::t_7ed5293a6a3c72 3,93-100,123-142,144-158,160,188,190,201
+web/app/src/lib/layout/right-panel-ids.ts
+  s_c1f3aca2ad1824::t_28e14478b787e5 1-34
+web/app/src/features/chat/hooks/tests/use-last-project.test.ts
+  s_c1f3aca2ad1824::t_d402e9216f7746 1-112
+web/app/src/features/sessions/components/session-sidebar.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-5,7,50,52
+  s_c1f3aca2ad1824::t_12590820f2f736 12-16
+web/app/src/features/chat/components/composer/tests/input-bar-state.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-50
+web/app/src/components/layout/chat-header.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 3
+web/app/src/lib/layout/canvas-utils.ts
+  s_c1f3aca2ad1824::t_8a3b325e40620d 19
+web/app/src/features/sessions/components/tests/session-sidebar.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-473
+web/app/src/features/chat/lib/workspace-url.ts
+  s_c1f3aca2ad1824::t_f06ffa2a1e12fa 1-27
+web/app/src/features/chat/components/markdown/lazy-markdown.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-20
+web/app/app-shape.baseline.json
+  s_c1f3aca2ad1824::t_5390fea99f9a8d 2-8
+  s_c1f3aca2ad1824::t_2965b5fe99d305 1,9
+web/app/src/features/chat/hooks/tests/use-chat-view.test.ts
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 1-55
+web/app/src/features/settings/components/providers/add-models-dialog.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 4-7
+web/app/src/components/ui/table.tsx
+  s_c1f3aca2ad1824::t_7ed5293a6a3c72 45
+web/app/src/features/chat/hooks/use-chat-workspace-data.ts
+  s_c1f3aca2ad1824::t_28524ffc54690c 37,40,60-65,68-70,76-77,101,108-109,132-145,150-151,187-196
+  s_c1f3aca2ad1824::t_12590820f2f736 47-50
+  s_c1f3aca2ad1824::t_405ade85b2ef9e 103
+  s_c1f3aca2ad1824::t_1355f64d8d17a0 153-156
+  s_c1f3aca2ad1824::t_a1a6146285e1b3 257,266-279
+  s_c1f3aca2ad1824::t_2f21bc5256b0f9 576-578,580-582,596-598
+  s_c1f3aca2ad1824::t_3fb5f9399e5457 887
+  s_c1f3aca2ad1824::t_db90fbc607007c 812
+  s_c1f3aca2ad1824::t_6577860d1b9fbe 185
+  s_c1f3aca2ad1824::t_878037e92c691e 548-550,552-553
+  s_c1f3aca2ad1824::t_bc4f159acdf0bf 181-183
+  s_c1f3aca2ad1824::t_d40eb69b7de19e 540,551
+  s_c1f3aca2ad1824::t_aec9d3b177a0e4 147
+  s_c1f3aca2ad1824::t_139778773a9616 513-515
+  s_c1f3aca2ad1824::t_4c8eab85b61406 104-107
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 7,9-10,19-23,34-36,38-39,41,280,547
+  s_c1f3aca2ad1824::t_763388afd77c4a 72-75
+  s_c1f3aca2ad1824::t_f8f68d4ea7e937 546,554
+  s_c1f3aca2ad1824::t_8c0d15ff73d96a 574-575,584-585,592-595
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 6,24,46,52-53,56-57
+  s_c1f3aca2ad1824::t_53e528287faa07 799
+  s_c1f3aca2ad1824::t_7e54b508dc3de3 524-528,530,541,560,567,572,579,583,586-591,599
+  s_c1f3aca2ad1824::t_91f3762aa4ffd1 790
+  s_c1f3aca2ad1824::t_cd8641ed474824 4
+  s_c1f3aca2ad1824::t_ef00613861fa93 664-671
+  s_c1f3aca2ad1824::t_7b4ab459188477 632-633,637-640,642,645-647,649,651-652,655,659
+  s_c1f3aca2ad1824::t_2a8cb75917536e 55
+  s_c1f3aca2ad1824::t_070af1b721ab86 878
+  s_c1f3aca2ad1824::t_545ea6c166b0a2 761
+web/app/src/features/sessions/components/session-sidebar/action-dialogs.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-218
+web/app/src/features/chat/hooks/use-last-project.ts
+  s_c1f3aca2ad1824::t_4a79f3df0b3082 57
+  s_c1f3aca2ad1824::t_9c86f7c1fc81b3 34,41,47,49,55
+  s_c1f3aca2ad1824::t_8183d32af51b95 62
+  s_c1f3aca2ad1824::t_1bf58f2e2f5f57 2,5-7,9-22,24-28,31-33,35-38,40,43,51,60-61,63-65,67
+web/app/src/features/sessions/lib/transcript-summary.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-33
+web/app/src/components/ui/combobox-context.ts
+  s_c1f3aca2ad1824::t_2e5083d01b7eeb 1-20,26-30,32-86
+  s_c1f3aca2ad1824::t_df6799e4cbe9f9 31
+  s_c1f3aca2ad1824::t_0f5bc41d020f2f 21-25
+web/app/src/features/sessions/components/tests/session-tree-panel.test.tsx
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 1-285
+web/app/src/features/chat/hooks/use-chat-view.ts
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 4
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 3,15-19
+web/app/src/components/layout/tests/right-panels.test.tsx
+  s_c1f3aca2ad1824::t_605c2d4d39d18a 13-15,24
+  s_c1f3aca2ad1824::t_3a3bf9c99b55cc 45,47-48
+  s_c1f3aca2ad1824::t_9aa25c6dae3b27 11-12,21-22,27
+web/app/src/features/agents/components/-agents-page.tsx
+  s_c1f3aca2ad1824::t_865b853c1f5dec 5
+web/app/src/features/chat/components/transcript/message.tsx
+  s_c1f3aca2ad1824::t_6081cfaf284f4d 2,61
+web/app/src/features/chat/components/transcript/streaming-response.tsx
+  s_c1f3aca2ad1824::t_50dfe340d4d167 3,87,94
+web/app/src/features/chat/components/transcript/virtualized-turn-list.tsx
+  s_c1f3aca2ad1824::t_0de2b61f6f3c1d 115,126
+web/app/src/features/chat/hooks/inline-completion.ts
+  s_c1f3aca2ad1824::t_e04421f8b01a4a 1,190,201
+web/app/src/features/dashboards/lib/dashboard-client.ts
+  s_c1f3aca2ad1824::t_b4b966a5fab235 2
+web/app/src/features/sessions/components/agent-tab-bar.tsx
+  s_c1f3aca2ad1824::t_ee305bf470329c 135-143
+web/app/src/features/sessions/components/session-tree-panel.tsx
+  s_c1f3aca2ad1824::t_c5a2a7a592a515 3,118-119,124-127,129,135,137,156,158-163
+web/app/src/features/sessions/hooks/use-session-tree.ts
+  s_c1f3aca2ad1824::t_a471b2b2d583d4 4-6,55,59,61,64,66-73,75-104,107-111
+web/app/src/features/sessions/lib/sidebar-types.ts
+  s_c1f3aca2ad1824::t_d9c96640965292 14
+web/app/src/features/settings/components/use-settings-actions.ts
+  s_c1f3aca2ad1824::t_eea02defb5dbec 18-19,21,33,110-118,120-124,126-136,138-148,150-152,157-188
+web/app/src/features/tools/components/citations.tsx
+  s_c1f3aca2ad1824::t_684dda920d1087 3,162-165
+web/app/src/features/tools/components/session-agent-plan.tsx
+  s_c1f3aca2ad1824::t_50d2fc5db23500 3,18
+web/app/src/features/tools/components/tool-code-block.tsx
+  s_c1f3aca2ad1824::t_7d0ee6d6cec34f 3,86-91,131,138
+web/app/src/features/tools/components/tool-result.tsx
+  s_c1f3aca2ad1824::t_c07cabf7ada05c 224,230
+web/app/src/features/workspace/hooks/use-workspace-split-layout.ts
+  s_c1f3aca2ad1824::t_2f6da6c0cc99e8 2,94,117,124-136,138-150
+web/app/src/features/workspace/lib/workspace-file.ts
+  s_c1f3aca2ad1824::t_34f76d0679c90c 6
+web/app/src/routeTree.gen.ts
+  s_c1f3aca2ad1824::t_e90250083605c9 18,42,50,82-86,202-206,243-247,256,280,288,320,328,338,362,370,381,405,413,445,453,462,486,494,504,553-559,721-727,777-783,900-913,921
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eff5d804e84f5ef9427c924b05df83006ed85bed",
+  "prompts": {},
+  "sessions": {
+    "s_c1f3aca2ad1824": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "4f1bd4f5-2b7e-4354-94e3-547035360ef9",
+        "model": "custom:openai-byok/gpt-6.2-sol"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
