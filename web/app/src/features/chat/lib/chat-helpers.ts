@@ -109,11 +109,12 @@ export function createTextMessage(
 	role: ChatMessage["role"],
 	text: string,
 	id: string = crypto.randomUUID(),
+	createdAt: number = Date.now(),
 ): ChatMessage {
 	return {
 		id,
 		role,
-		createdAt: Date.now(),
+		createdAt,
 		parts: [{ type: "text", text }],
 	};
 }

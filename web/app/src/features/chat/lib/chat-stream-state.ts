@@ -9,6 +9,7 @@ import type { ChatMessage, ChatMessagePart } from "@prime-agent/web-protocol/cha
 import { isChatTextPart, isChatToolPart } from "@prime-agent/web-protocol/chat-types";
 import type { QueueState } from "@/features/chat/lib/chat-fetch";
 import { labelForState } from "@/features/chat/lib/chat-fetch";
+import { DEFAULT_STREAM_DEPS, type ChatStreamEventDeps } from "@/features/chat/lib/chat-stream-deps";
 import {
 	appendAssistantDelta,
 	applyAssistantReasoningText,
@@ -102,7 +103,11 @@ function hasRenderableParts(message: ChatMessage): boolean {
  * `run-…-a0`; rename (or create) the bubble once without re-entering the
  * event reducer.
  */
-function reconcileAssistantId(transition: ChatStreamTransition, messageId: string | undefined): ChatStreamTransition {
+function reconcileAssistantId(
+	transition: ChatStreamTransition,
+	messageId: string | undefined,
+	deps: ChatStreamEventDeps,
+): ChatStreamTransition {
 	if (!messageId) return transition;
 	const { assistantId, snapshot } = transition;
 	if (assistantId === messageId) return transition;
@@ -121,7 +126,7 @@ function reconcileAssistantId(transition: ChatStreamTransition, messageId: strin
 		assistantId: messageId,
 		snapshot: {
 			...snapshot,
-			messages: [...snapshot.messages, createTextMessage("assistant", "", messageId)],
+			messages: [...snapshot.messages, createTextMessage("assistant", "", messageId, deps.now())],
 		},
 	};
 }
@@ -352,9 +357,14 @@ function replaceOrAppendInFlight(
  *
  * @param transition - The current assistant identifier and chat stream snapshot
  * @param event - The stream event to apply
+ * @param deps - Injected id/time sources; defaults read `crypto` and `Date`
  * @returns The updated assistant identifier and chat stream snapshot
  */
-export function applyChatStreamEvent(transition: ChatStreamTransition, event: ChatStreamEvent): ChatStreamTransition {
+export function applyChatStreamEvent(
+	transition: ChatStreamTransition,
+	event: ChatStreamEvent,
+	deps: ChatStreamEventDeps = DEFAULT_STREAM_DEPS,
+): ChatStreamTransition {
 	if (event.type === "session_snapshot") {
 		return {
 			assistantId: null,
@@ -432,7 +442,7 @@ export function applyChatStreamEvent(transition: ChatStreamTransition, event: Ch
 				},
 			};
 		}
-		const reconciledMessage = reconcileAssistantId(transition, event.message.id);
+		const reconciledMessage = reconcileAssistantId(transition, event.message.id, deps);
 		return {
 			assistantId: reconciledMessage.assistantId,
 			snapshot: {
@@ -458,7 +468,7 @@ export function applyChatStreamEvent(transition: ChatStreamTransition, event: Ch
 				activityLabel: event.sessionReset ? "Started a fresh Pi session" : event.diagnostics?.[0],
 				messages: alreadyPresent
 					? transition.snapshot.messages
-					: [...transition.snapshot.messages, createTextMessage("assistant", "", event.id)],
+					: [...transition.snapshot.messages, createTextMessage("assistant", "", event.id, deps.now())],
 				sessionMetadata: mergeSessionMetadata(transition.snapshot.sessionMetadata, {
 					sessionId: event.sessionId,
 				}),
@@ -476,7 +486,7 @@ export function applyChatStreamEvent(transition: ChatStreamTransition, event: Ch
 		event.type === "reasoning_text" ||
 		event.type === "tool" ||
 		event.type === "payload"
-			? reconcileAssistantId(transition, event.messageId)
+			? reconcileAssistantId(transition, event.messageId, deps)
 			: transition;
 	const { assistantId, snapshot } = reconciled;
 	if (event.type === "reasoning_text" && assistantId) {
@@ -519,7 +529,7 @@ export function applyChatStreamEvent(transition: ChatStreamTransition, event: Ch
 			assistantId,
 			snapshot: {
 				...snapshot,
-				messages: placeQuestionTool(snapshot.messages, event, assistantId),
+				messages: placeQuestionTool(snapshot.messages, event, assistantId, deps),
 			},
 		};
 	}
@@ -630,6 +640,7 @@ function placeQuestionTool(
 	messages: Array<ChatMessage>,
 	event: Extract<ChatStreamEvent, { type: "tool" }>,
 	assistantId: string | null,
+	deps: ChatStreamEventDeps,
 ): Array<ChatMessage> {
 	const toolCallId = event.part.toolCallId ?? "";
 	if (!toolCallId) return messages;
@@ -667,10 +678,10 @@ function placeQuestionTool(
 		return [
 			...messages,
 			{
-				id: event.messageId ?? crypto.randomUUID(),
+				id: event.messageId ?? deps.createId(),
 				role: "assistant",
 				parts: [questionPart],
-				createdAt: Date.now(),
+				createdAt: deps.now(),
 			},
 		];
 	}
