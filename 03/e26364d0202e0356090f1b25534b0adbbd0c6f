@@ -1,0 +1,59 @@
+.changeset/web-chat-session-store.md
+  s_c1f3aca2ad1824::t_7e93c7dbfc68c2 5
+web/app/src/features/chat/model/chat-session-reducer.ts
+  s_c1f3aca2ad1824::t_c3c81a95302ff1 40-45
+  s_c1f3aca2ad1824::t_f42cbdb4fe0b03 39
+web/app/src/features/chat/hooks/use-messaging.ts
+  s_c1f3aca2ad1824::t_dee926c3c43954 61
+  s_c1f3aca2ad1824::t_37dfc83c4e0cb8 40
+  s_c1f3aca2ad1824::t_2a39ccab90e9e2 1-4,6-7,9,11-13,15-39,41-60,62-282,284-601
+  s_c1f3aca2ad1824::t_047ef18aa681be 283
+  s_c1f3aca2ad1824::t_8b3fbc019fda84 5,8,10,14
+web/app/src/features/chat/hooks/use-chat-session-store.ts
+  s_c1f3aca2ad1824::t_0abfa37c4cf461 1-55
+web/app/src/features/chat/hooks/use-question-answer.ts
+  s_c1f3aca2ad1824::t_17c292f7246dba 1-122
+web/app/src/features/chat/hooks/use-queue-mutations.ts
+  s_c1f3aca2ad1824::t_4e58d1556cd016 1-145
+web/app/src/features/chat/lib/forbidden-session-recovery.ts
+  s_c1f3aca2ad1824::t_b3571633ddb742 5,9,18,22-28,37,48-49,59,68
+web/app/src/features/chat/hooks/use-session-events.ts
+  s_c1f3aca2ad1824::t_5f53948ccc1743 2-71,77-321
+  s_c1f3aca2ad1824::t_7432b9681a36e8 1
+  s_c1f3aca2ad1824::t_70e9d1de3f9f55 72-76
+web/app/src/features/chat/hooks/tests/use-pi-chat-events.test.tsx
+  s_c1f3aca2ad1824::t_3d775a1f9e5837 3,5-6,10-32,51,66,83-90,107-108,111-123,140-142,168,240-242,252-255,272,306-307,322,335,350,366,393-396,422-425,450-453,477,512
+  s_c1f3aca2ad1824::t_70e9d1de3f9f55 8,228-231,284-287
+  s_c1f3aca2ad1824::t_0989d0cbd35f39 9
+web/app/src/features/chat/lib/stream-admission.ts
+  s_c1f3aca2ad1824::t_a6565e562a1a29 1-64
+web/app/src/features/chat/hooks/use-pi-chat.ts
+  s_c1f3aca2ad1824::t_faccab5c851bd1 549,551
+  s_c1f3aca2ad1824::t_c65215e1ca281e 23
+  s_c1f3aca2ad1824::t_2e336167d0e3a8 309,315-316,320-325
+  s_c1f3aca2ad1824::t_ac56dc95cae496 567-570
+  s_c1f3aca2ad1824::t_5f9e1e870083b7 12,19-22,24-26,33-34,62,73,87-93,108-111,121-132,136,150-151,164,168-169,176-179,200-224,233-245,247,277,280,299,327-345,348,360-362,379,383-389,393-396,402,404-407,425-442,450,462-463,469,471-472,487-491,494,503,505-506,529,538-539,543,553,556,562,565-566,572,577,581
+  s_c1f3aca2ad1824::t_571a612134e6b3 32
+  s_c1f3aca2ad1824::t_9188c8f7611f07 546-548,550,552
+  s_c1f3aca2ad1824::t_5cffd17ebb8a74 326
+web/app/src/features/chat/hooks/tests/use-pi-chat-bootstrap.test.tsx
+  s_c1f3aca2ad1824::t_c56f36364f93b8 68-72,77,79-81,83
+  s_c1f3aca2ad1824::t_58747ba270a059 19-32,36,38,40,42
+  s_c1f3aca2ad1824::t_d1cd110c058746 4-5,33-34,37,43-45,54-55,74-75,78,84-86,96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "03e26364d0202e0356090f1b25534b0adbbd0c6f",
+  "prompts": {},
+  "sessions": {
+    "s_c1f3aca2ad1824": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "4f1bd4f5-2b7e-4354-94e3-547035360ef9",
+        "model": "custom:GLM-5.3-0"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
