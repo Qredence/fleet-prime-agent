@@ -1,0 +1,43 @@
+web/app/src/features/chat/lib/chat-helpers.ts
+  s_c1f3aca2ad1824::t_4e38860d8b1a58 112,117
+web/app/src/features/chat/lib/chat-stream-state.ts
+  s_c1f3aca2ad1824::t_a65c72b9df810b 532
+  s_c1f3aca2ad1824::t_8e51f29b9bcc1c 445
+  s_c1f3aca2ad1824::t_ac7d949daee330 106-110,129
+  s_c1f3aca2ad1824::t_f170167ec63054 681,684
+  s_c1f3aca2ad1824::t_2f6d813052293a 643
+  s_c1f3aca2ad1824::t_8bf83846c121f9 360,363-367
+  s_c1f3aca2ad1824::t_9ba7b5279b2e6e 12
+  s_c1f3aca2ad1824::t_80191763d012e6 471
+  s_c1f3aca2ad1824::t_40dd3d3f9c6ebf 489
+web/app/src/features/chat/model/tests/chat-session-reducer.test.ts
+  s_c1f3aca2ad1824::t_cd31912872963b 5
+  s_c1f3aca2ad1824::t_61c44eb2632f02 6,14,69-87,98,102-106,131,134,136-141,149,153,159,181,202,242-243,267-268,297-298,336-340,343-344,365-371
+  s_c1f3aca2ad1824::t_5239218b3dab7d 1-4,7-13,15-68,88-97,100-101,107-130,132-133,135,142-148,150-152,154-158,160-177,179-180,182-201,203-241,244-266,269-286,288-296,299-328,335,341-342,345-364,372-373
+  s_c1f3aca2ad1824::t_742f183e63219e 99,178,287
+  s_c1f3aca2ad1824::t_6484f3a2674f68 329-334
+web/app/src/features/chat/lib/chat-stream-deps.ts
+  s_c1f3aca2ad1824::t_64602955f10a0d 1-15
+.changeset/web-chat-session-store.md
+  s_c1f3aca2ad1824::t_e0dbecc55d571a 1-5
+web/app/src/features/chat/model/chat-session-reducer.ts
+  s_c1f3aca2ad1824::t_9eaadb2b3b4f80 1-2,5-30,35-179
+  s_c1f3aca2ad1824::t_d6b30c8e70d12b 3-4
+  s_c1f3aca2ad1824::t_73ac9526ee215d 31-34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "75e1218a8ccf24041ee03213ab91b80bc414ead1",
+  "prompts": {},
+  "sessions": {
+    "s_c1f3aca2ad1824": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "4f1bd4f5-2b7e-4354-94e3-547035360ef9",
+        "model": "custom:GLM-5.3-0"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
