@@ -47,9 +47,11 @@ The browser never receives upstream runtime objects. TanStack Start route module
 
 Owns the TanStack Start browser product: routes, browser state, client behavior, all frontend components and styles, and product composition.
 
-Presentation lives under `src/components/`: `ui` (Base UI primitives), `openui` (generative UI), `layout` (app chrome), and the product areas `chat`, `sessions`, `workspace`, `artifacts`, `settings`, `tools`, and `connectors`. Components contain UI, with UI tests in a `tests/` directory beside the owning component. Private hooks and helpers may live beside their owning product UI. Shared hooks live in `src/hooks`, shared clients and domain logic in `src/lib`, and route-only pages in `src/routes`. Shared Fluid motion helpers live in `src/lib/fluid`; animated product UI stays in its owning area.
+Product presentation lives under `src/features/<domain>/` (`chat`, `sessions`, `workspace`, `artifacts`, `settings`, `tools`, `dashboards`, `connectors`, `agents`) with `components/`, `hooks/`, and `lib/` owned by that domain. Shared UI lives under `src/components/`: `ui` (Base UI primitives), `openui` (generative UI), and `layout` (app chrome). Tests live in a `tests/` directory beside the owning component, hook, or helper. Shared cross-cutting hooks live in `src/hooks`, shared clients and infrastructure in `src/lib`, and route-only entries in `src/routes`. Shared Fluid motion helpers live in `src/lib/fluid`; animated product UI stays in its owning feature.
 
 It consumes Fleet browser-safe contracts. Server-only route wrappers may depend on `web/server`, but browser code must not import Prime Agent execution-runtime packages.
+
+The URL owns selection. `/p/$projectId` addresses a project workspace and `/p/$projectId/s/$sessionId` addresses one session (`panel` and `tab` search params carry the open side panel and agent tab). Route loaders read projects, sessions, models, and settings through TanStack Query. Browser history moves between visited sessions; changing the panel or tab updates the current entry rather than adding a new one. `/` forwards to the project used last and keeps its workspace only when no project exists yet.
 
 ### `web/server`
 
