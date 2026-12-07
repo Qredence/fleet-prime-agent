@@ -1,5 +1,3 @@
-"use client";
-
 import { forwardRef, type TextareaHTMLAttributes } from "react";
 import { fontWeights } from "@/lib/fluid/font-weight";
 import { useShape } from "@/lib/fluid/shape-context";

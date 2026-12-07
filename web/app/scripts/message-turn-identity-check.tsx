@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 
 import { isValidElement } from "react";
-import { buildAssistantElements, getAssistantToolElementKey } from "@/components/chat/transcript/message-turns";
+import {
+	buildAssistantElements,
+	getAssistantToolElementKey,
+} from "@/features/chat/components/transcript/message-turns";
 
 const noIdTask = { type: "tool-Task" };
 

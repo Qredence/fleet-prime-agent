@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ConnectorsPage } from "@/routes/-connectors-page";
+import { ConnectorsPage } from "@/features/connectors/components/-connectors-page";
 
 export const Route = createFileRoute("/connectors")({
 	component: ConnectorsPage,

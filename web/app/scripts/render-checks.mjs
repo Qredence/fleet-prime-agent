@@ -63,6 +63,7 @@ const groups = [
 	["message-identities", "check:message-identities"],
 	["openui", "check:openui"],
 	["components", "check:components"],
+	["app-shape", "check:app-shape"],
 ];
 
 const results = await Promise.all(groups.map(([label, scriptName]) => runCheck(label, scriptName)));

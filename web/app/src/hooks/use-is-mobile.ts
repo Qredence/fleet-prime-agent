@@ -1,5 +1,3 @@
-"use client";
-
 import { useSyncExternalStore } from "react";
 import { CHROME_MOBILE_MAX_WIDTH_QUERY } from "@/lib/layout-constants";
 

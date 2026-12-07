@@ -1,5 +1,3 @@
-"use client";
-
 import { ScrollArea as ScrollAreaPrimitive } from "@base-ui/react/scroll-area";
 import { createContext, forwardRef, useContext, type ComponentPropsWithoutRef, type ComponentRef } from "react";
 import { useTouchPrimary } from "@/hooks/use-touch-primary";

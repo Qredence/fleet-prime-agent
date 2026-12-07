@@ -1,11 +1,11 @@
 import type { PrimeAgentSessionPresentation } from "@prime-agent/web-protocol/chat-protocol";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { runWorkspaceAction } from "@/lib/chat/chat-error-notify";
-import type { useChatWorkspaceData } from "@/hooks/chat/use-chat-workspace-data";
+import { runWorkspaceAction } from "@/features/chat/lib/chat-error-notify";
+import type { useChatWorkspaceData } from "@/features/chat/hooks/use-chat-workspace-data";
 import { ChatWorkspaceShell } from "@/components/layout/chat-workspace-shell";
-import { AgentTabBar } from "@/components/sessions/agent-tab-bar";
-import { EMPTY_CHAT_TRANSCRIPT_SUMMARY } from "@/lib/sessions/transcript-summary";
+import { AgentTabBar } from "@/features/sessions/components/agent-tab-bar";
+import { EMPTY_CHAT_TRANSCRIPT_SUMMARY } from "@/features/sessions/lib/transcript-summary";
 import { notify } from "@/lib/notify";
 
 vi.mock("@/lib/notify", () => ({
@@ -16,7 +16,7 @@ vi.mock("@/lib/notify", () => ({
 	},
 }));
 
-vi.mock("@/components/chat/agent-chat", () => ({
+vi.mock("@/features/chat/components/agent-chat", () => ({
 	ChatPanel: () => <div data-testid="chat-panel" />,
 }));
 
@@ -34,7 +34,7 @@ const { useChatWorkspaceDataMock } = vi.hoisted(() => ({
 	useChatWorkspaceDataMock: vi.fn(),
 }));
 
-vi.mock("@/hooks/chat/use-chat-workspace-data", () => ({
+vi.mock("@/features/chat/hooks/use-chat-workspace-data", () => ({
 	useChatWorkspaceData: () => useChatWorkspaceDataMock(),
 }));
 

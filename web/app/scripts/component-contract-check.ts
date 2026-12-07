@@ -4,8 +4,12 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import ts from "typescript";
 import { RIGHT_PANEL_DEFINITIONS, RIGHT_PANEL_REGISTRY } from "@/components/layout/right-panel-registry";
-import { sessionAgentPlanPresentation } from "@/components/tools/session-agent-plan";
-import { SETTINGS_SECTIONS, SETTINGS_SECTION_REGISTRY, isSettingsSectionId } from "@/lib/settings/settings-sections";
+import { sessionAgentPlanPresentation } from "@/features/tools/components/session-agent-plan";
+import {
+	SETTINGS_SECTIONS,
+	SETTINGS_SECTION_REGISTRY,
+	isSettingsSectionId,
+} from "@/features/settings/lib/settings-sections";
 import {
 	findStaticInlineStyleViolations,
 	nativeControlPattern,
@@ -51,7 +55,8 @@ for (const file of componentSources) {
 	const source = readFileSync(file, "utf8");
 	const relativePath = relative(APP_ROOT, file).replaceAll("\\", "/");
 	const isProductComponent =
-		relativePath.startsWith("src/components/") && !relativePath.startsWith("src/components/ui/");
+		(relativePath.startsWith("src/components/") && !relativePath.startsWith("src/components/ui/")) ||
+		relativePath.startsWith("src/features/");
 	const isTestFile = /\.test\.tsx?$/.test(relativePath);
 	if (/from ["']@base-ui\/react/.test(source) && !relativePath.startsWith("src/components/ui/")) {
 		directBaseUiImports.push(file);

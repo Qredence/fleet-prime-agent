@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { createWorkspaceFixture, mockWorkspaceCollections } from "./workspace-fixtures";
 
 // Perf smoke: runtime mirror of web/app/scripts/check-bundle-budget.mjs.
 //
@@ -56,7 +57,7 @@ test.describe("performance smoke", () => {
 	test("welcome scopes project requests and refreshes sessions once", async ({ page }) => {
 		const projectRequests: Array<URL> = [];
 		let sessionListRequests = 0;
-		await page.route("**/api/chat/sessions", (route) => route.fulfill({ json: { sessions: [] } }));
+		await mockWorkspaceCollections(page, createWorkspaceFixture(["perf-smoke-session"]));
 		page.on("request", (request) => {
 			if (request.method() !== "GET") return;
 			const url = new URL(request.url());

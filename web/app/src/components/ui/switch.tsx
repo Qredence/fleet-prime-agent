@@ -1,8 +1,6 @@
-"use client";
-
 import { Switch as SwitchPrimitive } from "@base-ui/react/switch";
 import { animate, m, type Transition, useMotionValue, useReducedMotion } from "motion/react";
-import { forwardRef, type HTMLAttributes, useCallback, useContext, useEffect, useId, useRef, useState } from "react";
+import { forwardRef, type HTMLAttributes, useContext, useEffect, useId, useRef, useState } from "react";
 import { FieldLabelIdContext } from "@/components/ui/field-context";
 import { useShape } from "@/lib/fluid/shape-context";
 import { useSize, type SizeVariant } from "@/lib/fluid/size-context";
@@ -92,17 +90,14 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 			hasMounted.current = true;
 		}, []);
 
-		const commitToggle = useCallback(
-			(nextChecked?: boolean) => {
-				const resolved = nextChecked ?? !checked;
-				if (checkedProp === undefined) {
-					setUncontrolledChecked(resolved);
-				}
-				onCheckedChange?.(resolved);
-				onToggle?.();
-			},
-			[checked, checkedProp, onCheckedChange, onToggle],
-		);
+		const commitToggle = (nextChecked?: boolean) => {
+			const resolved = nextChecked ?? !checked;
+			if (checkedProp === undefined) {
+				setUncontrolledChecked(resolved);
+			}
+			onCheckedChange?.(resolved);
+			onToggle?.();
+		};
 
 		const isHovered = hovered && !disabled;
 		const isPressed = pressed && !disabled;
@@ -125,50 +120,44 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 			}
 		}, [thumbMotion, thumbX, motionX]);
 
-		const handlePointerDown = useCallback(
-			(e: {
-				button: number;
-				clientX: number;
-				currentTarget: { setPointerCapture?: (pointerId: number) => void };
-				pointerId: number;
-				pointerType: string;
-			}) => {
-				if (disabled) return;
-				if (e.pointerType === "mouse" && e.button !== 0) return;
-				setPressed(true);
-				dragging.current = false;
-				didDrag.current = false;
-				pointerStart.current = {
-					clientX: e.clientX,
-					originX: motionX.get(),
-				};
-				if (typeof e.currentTarget.setPointerCapture === "function") {
-					e.currentTarget.setPointerCapture(e.pointerId);
-				}
-			},
-			[disabled, motionX],
-		);
+		const handlePointerDown = (e: {
+			button: number;
+			clientX: number;
+			currentTarget: { setPointerCapture?: (pointerId: number) => void };
+			pointerId: number;
+			pointerType: string;
+		}) => {
+			if (disabled) return;
+			if (e.pointerType === "mouse" && e.button !== 0) return;
+			setPressed(true);
+			dragging.current = false;
+			didDrag.current = false;
+			pointerStart.current = {
+				clientX: e.clientX,
+				originX: motionX.get(),
+			};
+			if (typeof e.currentTarget.setPointerCapture === "function") {
+				e.currentTarget.setPointerCapture(e.pointerId);
+			}
+		};
 
-		const handlePointerMove = useCallback(
-			(e: { clientX: number }) => {
-				if (!pointerStart.current) return;
-				const delta = e.clientX - pointerStart.current.clientX;
+		const handlePointerMove = (e: { clientX: number }) => {
+			if (!pointerStart.current) return;
+			const delta = e.clientX - pointerStart.current.clientX;
 
-				if (!dragging.current) {
-					if (Math.abs(delta) < DRAG_DEAD_ZONE) return;
-					dragging.current = true;
-				}
+			if (!dragging.current) {
+				if (Math.abs(delta) < DRAG_DEAD_ZONE) return;
+				dragging.current = true;
+			}
 
-				const dragMin = THUMB_OFFSET;
-				const pressedThumbWidth = metrics.thumbSize + metrics.pressExtend;
-				const dragMax = metrics.trackWidth - THUMB_OFFSET - pressedThumbWidth;
-				const rawX = pointerStart.current.originX + delta;
-				motionX.set(Math.max(dragMin, Math.min(dragMax, rawX)));
-			},
-			[motionX, metrics],
-		);
+			const dragMin = THUMB_OFFSET;
+			const pressedThumbWidth = metrics.thumbSize + metrics.pressExtend;
+			const dragMax = metrics.trackWidth - THUMB_OFFSET - pressedThumbWidth;
+			const rawX = pointerStart.current.originX + delta;
+			motionX.set(Math.max(dragMin, Math.min(dragMax, rawX)));
+		};
 
-		const handlePointerUp = useCallback(() => {
+		const handlePointerUp = () => {
 			if (!pointerStart.current) return;
 			setPressed(false);
 
@@ -196,9 +185,9 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 			}
 
 			pointerStart.current = null;
-		}, [checked, commitToggle, motionX, thumbMotion, metrics, thumbTravel]);
+		};
 
-		const handlePointerCancel = useCallback(() => {
+		const handlePointerCancel = () => {
 			if (!pointerStart.current) return;
 			setPressed(false);
 
@@ -209,7 +198,7 @@ const Switch = forwardRef<HTMLDivElement, SwitchProps>(
 			}
 
 			pointerStart.current = null;
-		}, [checked, motionX, thumbMotion, thumbTravel]);
+		};
 
 		return (
 			<div

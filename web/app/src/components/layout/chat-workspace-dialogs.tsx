@@ -1,8 +1,8 @@
-import { lazy, Suspense, useCallback, useState } from "react";
-import { runWorkspaceAction } from "@/lib/chat/chat-error-notify";
-import type { SettingsSectionId } from "@/lib/settings/settings-sections";
-import type { ForkPickerEntry } from "@/components/chat/fork-picker-dialog";
-import type { useChatWorkspaceData } from "@/hooks/chat/use-chat-workspace-data";
+import { lazy, Suspense, useState } from "react";
+import { runWorkspaceAction } from "@/features/chat/lib/chat-error-notify";
+import type { SettingsSectionId } from "@/features/settings/lib/settings-sections";
+import type { ForkPickerEntry } from "@/features/chat/components/fork-picker-dialog";
+import type { useChatWorkspaceData } from "@/features/chat/hooks/use-chat-workspace-data";
 
 type WorkspaceData = ReturnType<typeof useChatWorkspaceData>;
 
@@ -16,15 +16,15 @@ export function useChatWorkspaceDialogs() {
 	const [forkPickerEntries, setForkPickerEntriesState] = useState<Array<ForkPickerEntry> | null>(null);
 	const [forkPickerDialogEverOpened, setForkPickerDialogEverOpened] = useState(false);
 
-	const setSettingsDialogOpen = useCallback((open: boolean) => {
+	const setSettingsDialogOpen = (open: boolean) => {
 		if (open) setSettingsDialogEverOpened(true);
 		setSettingsDialogOpenState(open);
-	}, []);
+	};
 
-	const setForkPickerEntries = useCallback((entries: Array<ForkPickerEntry> | null) => {
+	const setForkPickerEntries = (entries: Array<ForkPickerEntry> | null) => {
 		if (entries !== null) setForkPickerDialogEverOpened(true);
 		setForkPickerEntriesState(entries);
-	}, []);
+	};
 
 	return {
 		forkPickerDialogEverOpened,
@@ -44,12 +44,12 @@ const LazyChatCommandPalette = lazy(() =>
 	})),
 );
 const LazySettingsDialog = lazy(() =>
-	import("@/components/settings/settings-dialog").then(({ SettingsDialog }) => ({
+	import("@/features/settings/components/settings-dialog").then(({ SettingsDialog }) => ({
 		default: SettingsDialog,
 	})),
 );
 const LazyForkPickerDialog = lazy(() =>
-	import("@/components/chat/fork-picker-dialog").then(({ ForkPickerDialog }) => ({
+	import("@/features/chat/components/fork-picker-dialog").then(({ ForkPickerDialog }) => ({
 		default: ForkPickerDialog,
 	})),
 );
@@ -119,13 +119,10 @@ export function ChatWorkspaceOverlayDialogs({ dialogs }: { dialogs: WorkspaceDat
 		settingsDialogOpen,
 		settingsInitialTab,
 	} = dialogs;
-	const handleSettingsOpenChange = useCallback(
-		(open: boolean) => {
-			setSettingsDialogOpen(open);
-			if (!open) setSettingsInitialTab(undefined);
-		},
-		[setSettingsDialogOpen, setSettingsInitialTab],
-	);
+	const handleSettingsOpenChange = (open: boolean) => {
+		setSettingsDialogOpen(open);
+		if (!open) setSettingsInitialTab(undefined);
+	};
 
 	return (
 		<>

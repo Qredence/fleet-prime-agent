@@ -1,5 +1,3 @@
-"use client";
-
 import {
 	createContext,
 	forwardRef,
@@ -8,7 +6,6 @@ import {
 	type TdHTMLAttributes,
 	type ThHTMLAttributes,
 	useContext,
-	useMemo,
 } from "react";
 import { fontWeights } from "@/lib/fluid/font-weight";
 import { SizeProvider, type SizeVariant, useSize } from "@/lib/fluid/size-context";
@@ -45,7 +42,7 @@ const Table = forwardRef<HTMLTableElement, TableProps>(
 	) => {
 		const sizeClasses = useSize(size);
 		const selectedKey = selectedIndices.join(",");
-		const selected = useMemo(() => new Set(selectedKey ? selectedKey.split(",").map(Number) : []), [selectedKey]);
+		const selected = new Set(selectedKey ? selectedKey.split(",").map(Number) : []);
 		const table = (
 			<TableContext.Provider value={{ selected }}>
 				<div data-slot="table-container" className="relative">

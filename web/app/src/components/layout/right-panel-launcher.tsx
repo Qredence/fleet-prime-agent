@@ -10,7 +10,7 @@ import { TabStrip } from "@/components/layout/tab-strip";
 import { Button } from "@/components/ui/button";
 import { MobileDrawer } from "@/components/ui/mobile-drawer";
 import { Select, type SelectOption } from "@/components/ui/select";
-import { getResourceGroups } from "@/lib/workspace/resource-helpers";
+import { getResourceGroups } from "@/features/workspace/lib/resource-helpers";
 import { DESKTOP_PANEL_ONLY } from "@/lib/layout-constants";
 import { cn } from "@/lib/utils";
 
@@ -139,24 +139,18 @@ export function RightPanelLauncher({
 		(count, group) => count + group.items.length,
 		0,
 	);
-	const totalArtifacts = useMemo(() => {
-		const total = sessionBlocks + openUIArtifacts;
-		return total > 0 ? total : undefined;
-	}, [openUIArtifacts, sessionBlocks]);
+	const artifactTotal = sessionBlocks + openUIArtifacts;
+	const totalArtifacts = artifactTotal > 0 ? artifactTotal : undefined;
 
-	const tabs = useMemo(
-		() =>
-			SIDE_PANEL_GROUPS.map((definition) => ({
-				...definition,
-				badge:
-					definition.id === "artifacts"
-						? totalArtifacts
-						: definition.id === "session"
-							? totalResources || undefined
-							: undefined,
-			})),
-		[totalArtifacts, totalResources],
-	);
+	const tabs = SIDE_PANEL_GROUPS.map((definition) => ({
+		...definition,
+		badge:
+			definition.id === "artifacts"
+				? totalArtifacts
+				: definition.id === "session"
+					? totalResources || undefined
+					: undefined,
+	}));
 
 	const activeGroup = tabs.find((tab) => activePanel !== null && tab.panels.includes(activePanel));
 	const selectedIndex = activeGroup ? tabs.indexOf(activeGroup) : -1;
@@ -259,24 +253,17 @@ function ResponsivePanelLauncher({
 		return () => observer.disconnect();
 	}, [measure, panelOptions, selectedIndex]);
 
-	const selectPanel = useCallback(
-		(nextPanel: string) => {
-			const nextIndex = panelOptions.findIndex((panel) => panel.id === nextPanel);
-			if (nextIndex >= 0) onSelect(nextIndex);
-		},
-		[onSelect, panelOptions],
-	);
-	const panelTabs = useMemo(
-		() =>
-			panelOptions.map((panel) => ({
-				id: panel.id,
-				label: panel.title,
-				icon: panel.icon,
-				badge: panel.badge,
-				ariaLabel: panel.ariaLabel,
-			})),
-		[panelOptions],
-	);
+	const selectPanel = (nextPanel: string) => {
+		const nextIndex = panelOptions.findIndex((panel) => panel.id === nextPanel);
+		if (nextIndex >= 0) onSelect(nextIndex);
+	};
+	const panelTabs = panelOptions.map((panel) => ({
+		id: panel.id,
+		label: panel.title,
+		icon: panel.icon,
+		badge: panel.badge,
+		ariaLabel: panel.ariaLabel,
+	}));
 
 	return (
 		<div

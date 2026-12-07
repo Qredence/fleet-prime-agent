@@ -1,5 +1,3 @@
-"use client";
-
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import {
 	type ButtonHTMLAttributes,
@@ -12,7 +10,6 @@ import {
 	useContext,
 	useEffect,
 	useLayoutEffect,
-	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -78,7 +75,7 @@ function Dialog({ children, open: openProp, defaultOpen = false, onOpenChange, m
 		if (openProp === undefined) setUncontrolledOpen(next);
 	};
 	const { actionsRef, rootOpen, onOpenChange: handleOpenChange } = usePopupExit(open, setOpen);
-	const exit = useMemo(() => ({ open, actionsRef }), [open, actionsRef]);
+	const exit = { open, actionsRef };
 
 	return (
 		<DialogExitContext.Provider value={exit}>

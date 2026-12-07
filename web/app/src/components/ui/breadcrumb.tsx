@@ -1,5 +1,3 @@
-"use client";
-
 import {
 	Children,
 	createContext,
@@ -9,7 +7,6 @@ import {
 	type OlHTMLAttributes,
 	type ReactNode,
 	type Ref,
-	useCallback,
 	useContext,
 	useState,
 } from "react";
@@ -49,12 +46,9 @@ const SeparatorContext = createContext<ReactNode>(undefined);
 
 const Breadcrumb = forwardRef<HTMLElement, BreadcrumbProps>(
 	({ className, size, separator, children, onMouseMove, onMouseEnter, onMouseLeave, onClick, ...props }, ref) => {
-		const setRef = useCallback(
-			(node: HTMLElement | null) => {
-				assignRef(ref, node);
-			},
-			[ref],
-		);
+		const setRef = (node: HTMLElement | null) => {
+			assignRef(ref, node);
+		};
 
 		const nav = (
 			<nav
@@ -138,10 +132,10 @@ function textOf(children: ReactNode): string | undefined {
 
 function useCutLabel() {
 	const [cut, setCut] = useState(false);
-	const check = useCallback((crumb: HTMLElement) => {
+	const check = (crumb: HTMLElement) => {
 		const label = crumb.querySelector<HTMLElement>("[data-slot=breadcrumb-label]");
 		setCut(!!label && label.scrollWidth > label.clientWidth + 0.5);
-	}, []);
+	};
 	return { cut, check };
 }
 

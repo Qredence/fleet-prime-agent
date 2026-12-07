@@ -2,14 +2,14 @@ import type { PrimeAgentArtifactRun, PrimeAgentSessionPresentation } from "@prim
 import type { ChatMessage } from "@prime-agent/web-protocol/chat-types";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { ArtifactsPanelContent } from "@/components/artifacts/artifacts-panel";
-import { collectSessionOpenUIBlocks } from "@/lib/artifacts/artifacts-utils";
-import { AgentChat } from "@/components/chat/agent-chat";
-import { Markdown } from "@/components/chat/markdown/markdown";
-import { PayloadPart } from "@/components/chat/transcript/payload-part";
-import { MessageQueue } from "@/components/chat/composer/message-queue";
-import { SubagentList } from "@/components/chat/subagents/subagent-list";
-import { ToolTimeline } from "@/components/tools/tool-timeline";
+import { ArtifactsPanelContent } from "@/features/artifacts/components/artifacts-panel";
+import { collectSessionOpenUIBlocks } from "@/features/artifacts/lib/artifacts-utils";
+import { AgentChat } from "@/features/chat/components/agent-chat";
+import { Markdown } from "@/features/chat/components/markdown/markdown";
+import { PayloadPart } from "@/features/chat/components/transcript/payload-part";
+import { MessageQueue } from "@/features/chat/components/composer/message-queue";
+import { SubagentList } from "@/features/chat/components/subagents/subagent-list";
+import { ToolTimeline } from "@/features/tools/components/tool-timeline";
 import { notify } from "@/lib/notify";
 
 vi.mock("@/components/openui/openui-renderer", () => ({

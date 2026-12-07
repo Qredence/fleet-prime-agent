@@ -1,5 +1,3 @@
-"use client";
-
 // ---------------------------------------------------------------------------
 // Components never import an icon directly: they look one up by the role it
 // plays (`useIcons()["chevron-down"]`). That keeps the icon set swappable in
@@ -14,7 +12,7 @@
 // without the false alarm.
 // ---------------------------------------------------------------------------
 
-import { createContext, useContext, useMemo, type ComponentType, type ReactNode } from "react";
+import { createContext, useContext, type ComponentType, type ReactNode } from "react";
 
 import {
 	ChevronRight,
@@ -263,7 +261,7 @@ function useIcons(): Record<IconName, IconComponent> {
  * is new on every render and re-renders every component that reads an icon.
  */
 function IconProvider({ children, icons }: { children: ReactNode; icons?: Partial<Record<IconName, IconComponent>> }) {
-	const value = useMemo(() => ({ ...defaultIcons, ...icons }), [icons]);
+	const value = { ...defaultIcons, ...icons };
 	return <IconContext.Provider value={value}>{children}</IconContext.Provider>;
 }
 

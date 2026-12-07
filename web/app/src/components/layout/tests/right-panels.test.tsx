@@ -8,23 +8,23 @@ import type { ChatMessage } from "@prime-agent/web-protocol/chat-types";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ArtifactsPanelContent } from "@/components/artifacts/artifacts-panel";
-import { collectSessionOpenUIBlocks } from "@/lib/artifacts/artifacts-utils";
-import { SubagentChatPanel } from "@/components/chat/subagents/subagent-chat-panel";
-import { SubagentTranscriptView } from "@/components/chat/subagents/subagent-transcript";
-import { SubagentsPanelContent } from "@/components/chat/subagents/subagents-panel";
+import { ArtifactsPanelContent } from "@/features/artifacts/components/artifacts-panel";
+import { collectSessionOpenUIBlocks } from "@/features/artifacts/lib/artifacts-utils";
+import { SubagentChatPanel } from "@/features/chat/components/subagents/subagent-chat-panel";
+import { SubagentTranscriptView } from "@/features/chat/components/subagents/subagent-transcript";
+import { SubagentsPanelContent } from "@/features/chat/components/subagents/subagents-panel";
 import { Button } from "@/components/ui/button";
 import type { RightPanel } from "@/lib/layout/canvas-utils";
 import { MobilePanel, RightPanelLauncher } from "@/components/layout/right-panel-launcher";
 import { RightPanelShell } from "@/components/layout/right-panel-shell";
 import { useChatShellState } from "@/components/layout/use-chat-shell-state";
-import { EMPTY_CHAT_TRANSCRIPT_SUMMARY } from "@/lib/sessions/transcript-summary";
-import { ReplPanelContent } from "@/components/workspace/repl-panel";
+import { EMPTY_CHAT_TRANSCRIPT_SUMMARY } from "@/features/sessions/lib/transcript-summary";
+import { ReplPanelContent } from "@/features/workspace/components/repl-panel";
 
-vi.mock("@/components/chat/generative-text-renderer", () => ({
+vi.mock("@/features/chat/components/generative-text-renderer", () => ({
 	SessionGenerativeTextRenderer: ({ content }: { content: string }) => <div>{content}</div>,
 }));
-vi.mock("@/components/tools/session-tool-renderer", () => ({
+vi.mock("@/features/tools/components/session-tool-renderer", () => ({
 	SessionToolRenderer: () => null,
 }));
 vi.mock("@/components/openui/openui-renderer", () => ({
@@ -42,9 +42,10 @@ const emptyPresentation: PrimeAgentSessionPresentation = {
 let notifyResize: (() => void) | undefined;
 
 function ChatShellStateProbe() {
+	const [panel, setPanel] = useState<RightPanel>(null);
 	const { openArtifact, rightPanel, selectedArtifacts } = useChatShellState(undefined, {
-		sessionMetadata: {},
-		setSessionMetadata: vi.fn(),
+		rightPanel: panel,
+		onRightPanelChange: setPanel,
 	});
 
 	return (

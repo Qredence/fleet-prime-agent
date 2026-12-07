@@ -13,7 +13,7 @@ import type {
 import type { ChatStatus } from "@prime-agent/web-protocol/chat-types";
 import type { RightPanel } from "@/lib/layout/canvas-utils";
 import type { ArtifactOpenTarget } from "@/components/layout/use-chat-shell-state";
-import type { ChatTranscriptSummary } from "@/lib/sessions/transcript-summary";
+import type { ChatTranscriptSummary } from "@/features/sessions/lib/transcript-summary";
 
 export type RightPanelData = {
 	activityLabel?: string;

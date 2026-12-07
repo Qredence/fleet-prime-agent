@@ -1,5 +1,3 @@
-"use client";
-
 import { forwardRef, useRef, useState, type InputHTMLAttributes } from "react";
 import { fontWeights } from "@/lib/fluid/font-weight";
 import { useIcons } from "@/lib/fluid/icon-context";

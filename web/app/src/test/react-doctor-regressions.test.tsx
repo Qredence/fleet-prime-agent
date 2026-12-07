@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ChatClient } from "@/lib/chat/chat-client";
-import { usePiChat } from "@/hooks/chat/use-pi-chat";
+import type { ChatClient } from "@/features/chat/lib/chat-client";
+import { usePiChat } from "@/features/chat/hooks/use-pi-chat";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 

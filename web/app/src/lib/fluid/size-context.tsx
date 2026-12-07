@@ -1,6 +1,4 @@
-"use client";
-
-import { createContext, useContext, useState, useCallback, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useState, type ReactNode } from "react";
 import { typeClasses, typeClass, fieldTouchClass, type TypeScaleRole } from "@/lib/fluid/type-scale";
 
 type SizeVariant = "default" | "compact";
@@ -119,15 +117,12 @@ function SizeProvider({
 	// Controlled providers ignore setSize entirely — a background write to the
 	// shadowed internal state would pop back out if the size prop were later
 	// removed.
-	const setSize = useCallback(
-		(next: SizeVariant) => {
-			if (isControlled) return;
-			setInternalSize(next);
-		},
-		[isControlled],
-	);
+	const setSize = (next: SizeVariant) => {
+		if (isControlled) return;
+		setInternalSize(next);
+	};
 
-	const value = useMemo(() => ({ size: resolved, setSize, classes: sizeMap[resolved] }), [resolved, setSize]);
+	const value = { size: resolved, setSize, classes: sizeMap[resolved] };
 
 	return <SizeContext.Provider value={value}>{children}</SizeContext.Provider>;
 }
