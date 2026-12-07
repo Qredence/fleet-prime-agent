@@ -1,10 +1,35 @@
 import type { PrimeAgentSessionPresentation } from "@prime-agent/web-protocol/chat-protocol";
-import type { ChatMessage } from "@prime-agent/web-protocol/chat-types";
 import { act, renderHook } from "@testing-library/react";
+import type { MutableRefObject } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useChatSessionStore, type ChatSessionStore } from "@/features/chat/hooks/use-chat-session-store";
+import { usePiChatSessionEvents } from "@/features/chat/hooks/use-session-events";
 import type { ChatClient } from "@/features/chat/lib/chat-client";
-import { EMPTY_SESSION_PRESENTATION } from "@/features/chat/lib/chat-stream-state";
-import { usePiChatSessionEvents } from "@/features/chat/hooks/use-pi-chat-stream";
+import { EMPTY_SESSION_PRESENTATION, type ChatStreamRecoveryState } from "@/features/chat/lib/chat-stream-state";
+
+type SessionEventsHarness = {
+	client: ChatClient;
+	metadata?: { sessionId?: string };
+	recoveryRef?: MutableRefObject<ChatStreamRecoveryState>;
+	sessionId?: string;
+};
+
+function renderSessionEvents(options: SessionEventsHarness) {
+	return renderHook(
+		({ sessionId }) => {
+			const store: ChatSessionStore = useChatSessionStore(options.metadata ?? { sessionId: sessionId! });
+			usePiChatSessionEvents({
+				client: options.client,
+				dispatch: store.dispatch,
+				recoveryRef: options.recoveryRef,
+				sessionId,
+				stateRef: store.stateRef,
+			});
+			return store;
+		},
+		{ initialProps: { sessionId: options.sessionId } },
+	);
+}
 
 describe("usePiChatSessionEvents", () => {
 	afterEach(() => {
@@ -23,24 +48,7 @@ describe("usePiChatSessionEvents", () => {
 			}
 		}
 		vi.stubGlobal("EventSource", Source);
-		let messages: Array<ChatMessage> = [];
-		const { unmount } = renderHook(() =>
-			usePiChatSessionEvents({
-				client: {} as ChatClient,
-				presentationRef: { current: EMPTY_SESSION_PRESENTATION },
-				sessionId: "reset-session",
-				sessionMetadataRef: { current: { sessionId: "reset-session" } },
-				setActivityLabelSynced: vi.fn(),
-				setAdapterCapabilities: vi.fn(),
-				setMessagesSynced: (update) => {
-					messages = typeof update === "function" ? update(messages) : update;
-				},
-				setPresentationSynced: vi.fn(),
-				setQueueSynced: vi.fn(),
-				setSessionMetadataSynced: vi.fn(),
-				statusRef: { current: "ready" },
-			}),
-		);
+		const { result, unmount } = renderSessionEvents({ client: {} as ChatClient, sessionId: "reset-session" });
 		const send = (frame: unknown) =>
 			Source.current.onmessage?.(new MessageEvent("message", { data: JSON.stringify(frame) }));
 		await act(async () => {
@@ -55,6 +63,7 @@ describe("usePiChatSessionEvents", () => {
 			});
 			send({ type: "delta", text: "after" });
 		});
+		const messages = result.current.state.stream.messages;
 		expect(messages).toHaveLength(1);
 		expect(messages[0]).toMatchObject({ id: "reply", parts: [{ type: "text", text: "before after" }] });
 		unmount();
@@ -71,30 +80,14 @@ describe("usePiChatSessionEvents", () => {
 			}
 		}
 		vi.stubGlobal("EventSource", EventSourceStub);
-		let messages: Array<ChatMessage> = [
-			{ id: "active-assistant", role: "assistant", parts: [{ type: "text", text: "" }] },
-		];
-		const setMessagesSynced = vi.fn(
-			(updater: Array<ChatMessage> | ((current: Array<ChatMessage>) => Array<ChatMessage>)) => {
-				messages = typeof updater === "function" ? updater(messages) : updater;
-			},
-		);
-		const statusRef = { current: "streaming" as const };
-		renderHook(() =>
-			usePiChatSessionEvents({
-				client: {} as ChatClient,
-				presentationRef: { current: EMPTY_SESSION_PRESENTATION },
-				sessionId: "session-a",
-				sessionMetadataRef: { current: { sessionId: "session-a" } },
-				setActivityLabelSynced: vi.fn(),
-				setAdapterCapabilities: vi.fn(),
-				setMessagesSynced,
-				setPresentationSynced: vi.fn(),
-				setQueueSynced: vi.fn(),
-				setSessionMetadataSynced: vi.fn(),
-				statusRef,
-			}),
-		);
+		const { result } = renderSessionEvents({ client: {} as ChatClient, sessionId: "session-a" });
+		await act(async () => {
+			result.current.dispatch({
+				type: "messages/set",
+				messages: [{ id: "active-assistant", role: "assistant", parts: [{ type: "text", text: "" }] }],
+			});
+			result.current.dispatch({ type: "status", status: "streaming" });
+		});
 		const source = EventSourceStub.instances[0]!;
 		await act(async () => {
 			source.onmessage?.(
@@ -111,18 +104,23 @@ describe("usePiChatSessionEvents", () => {
 				}),
 			);
 		});
-		expect(messages).toHaveLength(1);
-		expect(messages[0]?.parts).toContainEqual(
+		expect(result.current.state.stream.messages).toHaveLength(1);
+		expect(result.current.state.stream.messages[0]?.parts).toContainEqual(
 			expect.objectContaining({ toolCallId: "question-1", state: "input-streaming" }),
 		);
-		messages = [
-			{
-				id: "duplicate-question",
-				role: "assistant",
-				parts: [{ type: "tool-Question", toolCallId: "question-1", state: "input-streaming" }],
-			},
-			...messages,
-		];
+		await act(async () => {
+			result.current.dispatch({
+				type: "messages/set",
+				messages: [
+					{
+						id: "duplicate-question",
+						role: "assistant",
+						parts: [{ type: "tool-Question", toolCallId: "question-1", state: "input-streaming" }],
+					},
+					...result.current.state.stream.messages,
+				],
+			});
+		});
 
 		await act(async () => {
 			source.onmessage?.(
@@ -139,9 +137,9 @@ describe("usePiChatSessionEvents", () => {
 				}),
 			);
 		});
-		expect(messages).toHaveLength(1);
-		expect(messages[0]?.id).toBe("active-assistant");
-		expect(messages[0]?.parts).toContainEqual(
+		expect(result.current.state.stream.messages).toHaveLength(1);
+		expect(result.current.state.stream.messages[0]?.id).toBe("active-assistant");
+		expect(result.current.state.stream.messages[0]?.parts).toContainEqual(
 			expect.objectContaining({ toolCallId: "question-1", state: "output-available" }),
 		);
 	});
@@ -167,22 +165,7 @@ describe("usePiChatSessionEvents", () => {
 				applyEvent,
 			},
 		};
-		renderHook(() =>
-			usePiChatSessionEvents({
-				client: {} as ChatClient,
-				recoveryRef,
-				presentationRef: { current: EMPTY_SESSION_PRESENTATION },
-				sessionId: "session-recovery",
-				sessionMetadataRef: { current: { sessionId: "session-recovery" } },
-				setActivityLabelSynced: vi.fn(),
-				setAdapterCapabilities: vi.fn(),
-				setMessagesSynced: vi.fn(),
-				setPresentationSynced: vi.fn(),
-				setQueueSynced: vi.fn(),
-				setSessionMetadataSynced: vi.fn(),
-				statusRef: { current: "streaming" },
-			}),
-		);
+		renderSessionEvents({ client: {} as ChatClient, recoveryRef, sessionId: "session-recovery" });
 		const source = EventSourceStub.instances[0]!;
 		const send = (sequence: number, text = "replayed") =>
 			source.onmessage?.(
@@ -242,25 +225,10 @@ describe("usePiChatSessionEvents", () => {
 		}
 		vi.stubGlobal("EventSource", EventSourceStub);
 
-		const sessionMetadataRef = { current: { sessionId: "session-a" } };
-		const setMessagesSynced = vi.fn();
-		const setPresentationSynced = vi.fn();
-		const setSessionMetadataSynced = vi.fn();
-		renderHook(() =>
-			usePiChatSessionEvents({
-				client: { loadSession } as unknown as ChatClient,
-				presentationRef: { current: EMPTY_SESSION_PRESENTATION },
-				sessionId: "session-a",
-				sessionMetadataRef,
-				setActivityLabelSynced: vi.fn(),
-				setAdapterCapabilities: vi.fn(),
-				setMessagesSynced,
-				setPresentationSynced,
-				setQueueSynced: vi.fn(),
-				setSessionMetadataSynced,
-				statusRef: { current: "ready" },
-			}),
-		);
+		const { result } = renderSessionEvents({
+			client: { loadSession } as unknown as ChatClient,
+			sessionId: "session-a",
+		});
 
 		await act(async () => {
 			EventSourceStub.instances[0]?.onmessage?.(
@@ -269,7 +237,9 @@ describe("usePiChatSessionEvents", () => {
 				}),
 			);
 		});
-		sessionMetadataRef.current = { sessionId: "session-b" };
+		await act(async () => {
+			result.current.dispatch({ type: "session/metadata", metadata: { sessionId: "session-b" } });
+		});
 		await act(async () => {
 			resolveSession({
 				messages: [],
@@ -279,9 +249,10 @@ describe("usePiChatSessionEvents", () => {
 			await Promise.resolve();
 		});
 
-		expect(setMessagesSynced).not.toHaveBeenCalled();
-		expect(setPresentationSynced).not.toHaveBeenCalled();
-		expect(setSessionMetadataSynced).not.toHaveBeenCalled();
+		// The stale hydration must not commit: the visible session stays on
+		// session-b with an untouched transcript.
+		expect(result.current.state.stream.messages).toEqual([]);
+		expect(result.current.state.stream.sessionMetadata).toEqual({ sessionId: "session-b" });
 	});
 
 	it("ignores an agent-settled hydration that resolves after effect teardown", async () => {
@@ -298,6 +269,7 @@ describe("usePiChatSessionEvents", () => {
 					},
 				),
 		);
+
 		class EventSourceStub {
 			static instances: EventSourceStub[] = [];
 			readonly close = vi.fn();
@@ -309,25 +281,10 @@ describe("usePiChatSessionEvents", () => {
 		}
 		vi.stubGlobal("EventSource", EventSourceStub);
 
-		const setMessagesSynced = vi.fn();
-		const setPresentationSynced = vi.fn();
-		const setSessionMetadataSynced = vi.fn();
-		const setQueueSynced = vi.fn();
-		const { unmount } = renderHook(() =>
-			usePiChatSessionEvents({
-				client: { loadSession } as unknown as ChatClient,
-				presentationRef: { current: EMPTY_SESSION_PRESENTATION },
-				sessionId: "session-a",
-				sessionMetadataRef: { current: { sessionId: "session-a" } },
-				setActivityLabelSynced: vi.fn(),
-				setAdapterCapabilities: vi.fn(),
-				setMessagesSynced,
-				setPresentationSynced,
-				setQueueSynced,
-				setSessionMetadataSynced,
-				statusRef: { current: "ready" },
-			}),
-		);
+		const { result, unmount } = renderSessionEvents({
+			client: { loadSession } as unknown as ChatClient,
+			sessionId: "session-a",
+		});
 
 		await act(async () => {
 			EventSourceStub.instances[0]?.onmessage?.(
@@ -346,10 +303,8 @@ describe("usePiChatSessionEvents", () => {
 			await Promise.resolve();
 		});
 
-		expect(setMessagesSynced).not.toHaveBeenCalled();
-		expect(setPresentationSynced).not.toHaveBeenCalled();
-		expect(setSessionMetadataSynced).not.toHaveBeenCalled();
-		expect(setQueueSynced).not.toHaveBeenCalled();
+		expect(result.current.state.stream.messages).toEqual([]);
+		expect(result.current.state.stream.sessionMetadata).toEqual({ sessionId: "session-a" });
 	});
 
 	it("ignores queued frames from a closed session stream after a session switch", async () => {
@@ -364,24 +319,7 @@ describe("usePiChatSessionEvents", () => {
 		}
 		vi.stubGlobal("EventSource", EventSourceStub);
 
-		const setActivityLabelSynced = vi.fn();
-		const { rerender } = renderHook(
-			({ sessionId }) =>
-				usePiChatSessionEvents({
-					client: {} as ChatClient,
-					presentationRef: { current: EMPTY_SESSION_PRESENTATION },
-					sessionId,
-					sessionMetadataRef: { current: { sessionId } },
-					setActivityLabelSynced,
-					setAdapterCapabilities: vi.fn(),
-					setMessagesSynced: vi.fn(),
-					setPresentationSynced: vi.fn(),
-					setQueueSynced: vi.fn(),
-					setSessionMetadataSynced: vi.fn(),
-					statusRef: { current: "ready" },
-				}),
-			{ initialProps: { sessionId: "session-a" } },
-		);
+		const { result, rerender } = renderSessionEvents({ client: {} as ChatClient, sessionId: "session-a" });
 
 		const staleSource = EventSourceStub.instances[0]!;
 		rerender({ sessionId: "session-b" });
@@ -394,7 +332,7 @@ describe("usePiChatSessionEvents", () => {
 		});
 
 		expect(staleSource.close).toHaveBeenCalledOnce();
-		expect(setActivityLabelSynced).not.toHaveBeenCalled();
+		expect(result.current.state.stream.activityLabel).toBeUndefined();
 	});
 
 	it("ignores a queued frame from a stream superseded by reconnect", async () => {
@@ -409,22 +347,7 @@ describe("usePiChatSessionEvents", () => {
 			}
 		}
 		vi.stubGlobal("EventSource", EventSourceStub);
-		const setActivityLabelSynced = vi.fn();
-		renderHook(() =>
-			usePiChatSessionEvents({
-				client: {} as ChatClient,
-				presentationRef: { current: EMPTY_SESSION_PRESENTATION },
-				sessionId: "session-a",
-				sessionMetadataRef: { current: { sessionId: "session-a" } },
-				setActivityLabelSynced,
-				setAdapterCapabilities: vi.fn(),
-				setMessagesSynced: vi.fn(),
-				setPresentationSynced: vi.fn(),
-				setQueueSynced: vi.fn(),
-				setSessionMetadataSynced: vi.fn(),
-				statusRef: { current: "ready" },
-			}),
-		);
+		const { result } = renderSessionEvents({ client: {} as ChatClient, sessionId: "session-a" });
 
 		const staleSource = EventSourceStub.instances[0]!;
 		await act(async () => {
@@ -440,7 +363,7 @@ describe("usePiChatSessionEvents", () => {
 		});
 
 		expect(EventSourceStub.instances).toHaveLength(2);
-		expect(setActivityLabelSynced).not.toHaveBeenCalled();
+		expect(result.current.state.stream.activityLabel).toBeUndefined();
 	});
 
 	it("retries failed snapshots without advancing the durable cursor", async () => {
@@ -467,22 +390,10 @@ describe("usePiChatSessionEvents", () => {
 						resolveLoad = resolve;
 					}),
 			);
-		const setMessagesSynced = vi.fn();
-		const { unmount } = renderHook(() =>
-			usePiChatSessionEvents({
-				client: { loadSession } as unknown as ChatClient,
-				presentationRef: { current: EMPTY_SESSION_PRESENTATION },
-				sessionId: "resync-test",
-				sessionMetadataRef: { current: { sessionId: "resync-test" } },
-				setActivityLabelSynced: vi.fn(),
-				setAdapterCapabilities: vi.fn(),
-				setMessagesSynced,
-				setPresentationSynced: vi.fn(),
-				setQueueSynced: vi.fn(),
-				setSessionMetadataSynced: vi.fn(),
-				statusRef: { current: "ready" },
-			}),
-		);
+		const { result, unmount } = renderSessionEvents({
+			client: { loadSession } as unknown as ChatClient,
+			sessionId: "resync-test",
+		});
 		const send = (data: unknown, sequence = "") =>
 			EventSourceStub.instances[0]!.onmessage?.(
 				new MessageEvent("message", { data: JSON.stringify(data), lastEventId: sequence }),
@@ -508,7 +419,10 @@ describe("usePiChatSessionEvents", () => {
 			});
 		});
 		expect(JSON.parse(window.sessionStorage.getItem(key)!).lastEventId).toBe(10);
-		expect(setMessagesSynced).toHaveBeenCalledWith([]);
+		// The resync hydration committed: the canonical presentation landed in
+		// the store while the transcript stayed empty.
+		expect(result.current.state.stream.presentation).toBe(EMPTY_SESSION_PRESENTATION);
+		expect(result.current.state.stream.messages).toEqual([]);
 		unmount();
 	});
 
@@ -528,27 +442,15 @@ describe("usePiChatSessionEvents", () => {
 		vi.stubGlobal("EventSource", EventSourceStub);
 		window.sessionStorage.removeItem("pi:sse:last-event-id:session-gen");
 
-		const setActivityLabelSynced = vi.fn();
 		const loadSession = vi.fn(async () => ({
 			messages: [],
 			presentation: EMPTY_SESSION_PRESENTATION,
 			session: { sessionId: "session-gen" },
 		}));
-		renderHook(() =>
-			usePiChatSessionEvents({
-				client: { loadSession } as unknown as ChatClient,
-				presentationRef: { current: EMPTY_SESSION_PRESENTATION },
-				sessionId: "session-gen",
-				sessionMetadataRef: { current: { sessionId: "session-gen" } },
-				setActivityLabelSynced,
-				setAdapterCapabilities: vi.fn(),
-				setMessagesSynced: vi.fn(),
-				setPresentationSynced: vi.fn(),
-				setQueueSynced: vi.fn(),
-				setSessionMetadataSynced: vi.fn(),
-				statusRef: { current: "ready" },
-			}),
-		);
+		const { result } = renderSessionEvents({
+			client: { loadSession } as unknown as ChatClient,
+			sessionId: "session-gen",
+		});
 
 		const first = EventSourceStub.instances[0]!;
 		await act(async () => {
@@ -572,6 +474,7 @@ describe("usePiChatSessionEvents", () => {
 		expect(window.sessionStorage.getItem("pi:sse:last-event-id:session-gen")).toBe(
 			JSON.stringify({ generation: "gen-1", lastEventId: 14 }),
 		);
+		expect(result.current.state.stream.queue).toEqual({ steering: ["hi"], followUp: [] });
 
 		await act(async () => {
 			first.onerror?.();
@@ -606,7 +509,7 @@ describe("usePiChatSessionEvents", () => {
 		expect(window.sessionStorage.getItem("pi:sse:last-event-id:session-gen")).toBe(
 			JSON.stringify({ generation: "gen-2", lastEventId: 0 }),
 		);
-		expect(setActivityLabelSynced).not.toHaveBeenCalledWith("resync-required");
+		expect(result.current.state.stream.activityLabel).toBeUndefined();
 		expect(loadSession).toHaveBeenCalledWith({ sessionId: "session-gen" });
 	});
 });

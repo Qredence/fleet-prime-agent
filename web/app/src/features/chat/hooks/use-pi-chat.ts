@@ -3,45 +3,35 @@ import type {
 	ChatModelSelection,
 	ChatOpenUIArtifactUpsertRequest,
 	ChatPlanAction,
-	ChatQuestionAnswer,
-	ChatQueueMutationKind,
-	ChatQueueMutationRequest,
 	ChatSessionInfo,
 	ChatSessionMetadata,
-	ChatStreamEvent,
-	FleetAdapterCapabilities,
 	OpenUIHtmlArtifactPayload,
-	PrimeAgentSessionPresentation,
 } from "@prime-agent/web-protocol/chat-protocol";
-import type { ChatMessage, ChatStatus } from "@prime-agent/web-protocol/chat-types";
 import type { ChatAttachment, ProjectId } from "@prime-agent/web-protocol/fleet-contract";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type MutableRefObject, type RefObject, useCallback, useEffect, useRef, useState } from "react";
-import type { ChatClient } from "@/features/chat/lib/chat-client";
-import { chatClient } from "@/features/chat/lib/chat-client";
-import { notifyChatError } from "@/features/chat/lib/chat-error-notify";
-import type { QueueState } from "@/features/chat/lib/chat-fetch";
-import {
-	applyChatStreamEvent,
-	EMPTY_QUEUE_STATE,
-	EMPTY_SESSION_PRESENTATION,
-	normalizeSessionMetadata,
-} from "@/features/chat/lib/chat-stream-state";
-import { hydratePlanPresentationMessages, planPresentationForToolCall } from "@/features/chat/lib/plan-presentation";
-import { isPlanDecisionToolCall } from "@/features/chat/lib/plan-state";
+import { useCallback, useEffect, useRef, type MutableRefObject } from "react";
 import {
 	chatQueryKeys,
 	sessionsListOptions,
 	useDeleteChatSession,
 	useRenameChatSession,
 } from "@/features/chat/hooks/chat-queries";
-import { resolvePlanDecisionMessages } from "@/features/chat/hooks/use-pi-chat-plan-decisions";
-import { usePiChatMessaging, usePiChatSessionEvents } from "@/features/chat/hooks/use-pi-chat-stream";
+import { useChatSessionStore } from "@/features/chat/hooks/use-chat-session-store";
+import { usePiChatMessaging } from "@/features/chat/hooks/use-messaging";
+import { useQuestionAnswer } from "@/features/chat/hooks/use-question-answer";
+import { usePiChatSessionEvents } from "@/features/chat/hooks/use-session-events";
+import { useQueuedMessageMutations } from "@/features/chat/hooks/use-queue-mutations";
+import type { ChatClient } from "@/features/chat/lib/chat-client";
+import { chatClient } from "@/features/chat/lib/chat-client";
+import { notifyChatError } from "@/features/chat/lib/chat-error-notify";
 import {
 	runForbiddenSessionRecovery,
 	tryRecoverForbiddenSession,
 	tryRecoverUnknownSession,
 } from "@/features/chat/lib/forbidden-session-recovery";
+import { EMPTY_QUEUE_STATE, EMPTY_SESSION_PRESENTATION } from "@/features/chat/lib/chat-stream-state";
+import { hydratePlanPresentationMessages } from "@/features/chat/lib/plan-presentation";
+import type { ChatDispatch, ChatState } from "@/features/chat/model/chat-session-reducer";
 import { notify } from "@/lib/notify";
 import { removeSessionOpenUIState } from "@/lib/openui/openui-state-cleanup";
 
@@ -69,37 +59,23 @@ export type UsePiChatOptions = {
 
 type PiChatBootstrapOptions = {
 	client: ChatClient;
+	dispatch: ChatDispatch;
 	initialSessionMetadataRef: MutableRefObject<ChatSessionMetadata>;
 	initializedRef: MutableRefObject<boolean>;
 	resumeRequestRef: MutableRefObject<number>;
 	recoverFromForbiddenSession: (projectIdOverride?: ProjectId | null, isCurrent?: () => boolean) => Promise<void>;
 	readSessions: () => Promise<Array<ChatSessionInfo>>;
-	setActivityLabelSynced: (label: string | undefined) => void;
-	setError: (error: Error | null) => void;
-	setMessagesSynced: (updater: Array<ChatMessage> | ((current: Array<ChatMessage>) => Array<ChatMessage>)) => void;
-	setPlanLabelSynced: (label: string | undefined) => void;
-	setPresentationSynced: (presentation: PrimeAgentSessionPresentation) => void;
-	setQueueSynced: (queue: QueueState) => void;
-	setSessionMetadataSynced: (metadata: ChatSessionMetadata) => void;
-	setStatus: (status: ChatStatus) => void;
 };
 
 /** Initial session list + load; exported for focused tests. */
 export function usePiChatBootstrap({
 	client,
+	dispatch,
 	initialSessionMetadataRef,
 	initializedRef,
 	resumeRequestRef,
 	recoverFromForbiddenSession,
 	readSessions,
-	setActivityLabelSynced,
-	setError,
-	setMessagesSynced,
-	setPlanLabelSynced,
-	setPresentationSynced,
-	setQueueSynced,
-	setSessionMetadataSynced,
-	setStatus,
 }: PiChatBootstrapOptions) {
 	useEffect(() => {
 		if (initializedRef.current) return;
@@ -108,12 +84,13 @@ export function usePiChatBootstrap({
 		const generation = resumeRequestRef.current;
 		const isCurrent = () => !controller.signal.aborted && resumeRequestRef.current === generation;
 		let completed = false;
-		setStatus("ready");
-		setError(null);
-		setQueueSynced(EMPTY_QUEUE_STATE);
-		setActivityLabelSynced(undefined);
-		setPlanLabelSynced(undefined);
-		setMessagesSynced([]);
+		dispatch({ type: "status", status: "ready" });
+		dispatch({ type: "error", error: null });
+		dispatch({
+			type: "snapshot/merge",
+			patch: { queue: EMPTY_QUEUE_STATE, activityLabel: undefined, planLabel: undefined },
+		});
+		dispatch({ type: "messages/set", messages: [] });
 
 		const storedSession = initialSessionMetadataRef.current;
 		void readSessions()
@@ -128,7 +105,10 @@ export function usePiChatBootstrap({
 						? availableSessions.find((candidate) => candidate.projectId === storedSession.projectId)
 						: availableSessions[0]);
 				if (!fallback) {
-					setSessionMetadataSynced(storedSession.projectId ? { projectId: storedSession.projectId } : {});
+					dispatch({
+						type: "session/metadata",
+						metadata: storedSession.projectId ? { projectId: storedSession.projectId } : {},
+					});
 					return undefined;
 				}
 				const metadata = selected
@@ -138,14 +118,22 @@ export function usePiChatBootstrap({
 			})
 			.then((result) => {
 				if (!result || !isCurrent()) return;
-				setSessionMetadataSynced(result.session);
-				setMessagesSynced(hydratePlanPresentationMessages(result.messages, result.planPresentations));
-				setPresentationSynced(result.presentation);
-				setActivityLabelSynced(result.sessionReset ? "Started a fresh Pi session" : undefined);
+				dispatch({ type: "session/metadata", metadata: result.session });
+				dispatch({
+					type: "messages/set",
+					messages: hydratePlanPresentationMessages(result.messages, result.planPresentations),
+				});
+				dispatch({
+					type: "snapshot/merge",
+					patch: {
+						presentation: result.presentation,
+						activityLabel: result.sessionReset ? "Started a fresh Pi session" : undefined,
+					},
+				});
 			})
 			.catch(async (err) => {
 				if (!isCurrent()) return;
-				const recoveryDeps = { setError, setStatus, isCurrent };
+				const recoveryDeps = { dispatch, isCurrent };
 				const recovered =
 					(await tryRecoverForbiddenSession(
 						err,
@@ -159,8 +147,8 @@ export function usePiChatBootstrap({
 					));
 				if (recovered || !isCurrent()) return;
 				const nextError = err instanceof Error ? err : new Error(String(err));
-				setError(nextError);
-				setStatus("error");
+				dispatch({ type: "error", error: nextError });
+				dispatch({ type: "status", status: "error" });
 				notifyChatError(nextError);
 			})
 			.finally(() => {
@@ -173,35 +161,21 @@ export function usePiChatBootstrap({
 		};
 	}, [
 		client,
+		dispatch,
 		initialSessionMetadataRef,
 		initializedRef,
-		resumeRequestRef,
-		recoverFromForbiddenSession,
 		readSessions,
-		setActivityLabelSynced,
-		setError,
-		setMessagesSynced,
-		setPlanLabelSynced,
-		setPresentationSynced,
-		setQueueSynced,
-		setSessionMetadataSynced,
-		setStatus,
+		recoverFromForbiddenSession,
+		resumeRequestRef,
 	]);
-}
-
-function useSyncedState<T>(initialValue: T | (() => T)): [T, RefObject<T>, (updater: T | ((current: T) => T)) => void] {
-	const [state, setState] = useState<T>(initialValue);
-	const ref = useRef<T>(state);
-	const setSynced = useCallback((updater: T | ((current: T) => T)) => {
-		const next = typeof updater === "function" ? (updater as (current: T) => T)(ref.current) : updater;
-		ref.current = next;
-		setState(next);
-	}, []);
-	return [state, ref, setSynced];
 }
 
 /**
  * Provides chat state and controls for managing Pi sessions, messages, streaming, queues, and presentations.
+ *
+ * All transcript, queue, label, presentation, and capability state lives in
+ * one chat session store; this hook wires its dispatch into bootstrap,
+ * messaging, session events, and the workspace-facing return value.
  *
  * @param model - The model selection used for chat responses.
  * @param options - Configuration for the chat client, initial session, persistence, and project context.
@@ -214,28 +188,39 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 	const sessions = sessionsQuery.data ?? [];
 	const renameChatSession = useRenameChatSession(client);
 	const deleteChatSession = useDeleteChatSession(client);
-	const [messages, messagesRef, setMessagesSynced] = useSyncedState<Array<ChatMessage>>([]);
-	const [status, setStatus] = useState<ChatStatus>("ready");
-	const [error, setError] = useState<Error | null>(null);
-	const [sessionMetadata, setSessionMetadata] = useState<ChatSessionMetadata>(() => initialSessionMetadata);
-	const [activityLabel, activityLabelRef, setActivityLabelSynced] = useSyncedState<string | undefined>(undefined);
-	const [planLabel, planLabelRef, setPlanLabelSynced] = useSyncedState<string | undefined>(undefined);
-	const [queue, setQueue] = useState<QueueState>(EMPTY_QUEUE_STATE);
-	const [presentation, presentationRef, setPresentationSynced] = useSyncedState<PrimeAgentSessionPresentation>(
-		() => EMPTY_SESSION_PRESENTATION,
-	);
 	const initialSessionMetadataRef = useRef(initialSessionMetadata);
 	const projectIdRef = useRef(projectId);
-	const sessionMetadataRef = useRef(sessionMetadata);
-	const queueRef = useRef(queue);
 	const queueRevisionRef = useRef(0);
-	const queuedMutationTailRef = useRef<Promise<unknown> | null>(null);
 	const pendingSendControllerRef = useRef<AbortController | null>(null);
 	const streamControllersRef = useRef(new Map<string, AbortController>());
 	const resumeRequestRef = useRef(0);
-	const statusRef = useRef(status);
 	const initializedRef = useRef(false);
 	const sendMessageRef = useRef<(input: SendMessageInput) => Promise<boolean>>(() => Promise.resolve(false));
+
+	// Reading the callback from a ref keeps `persistSession` out of the store
+	// commit path: an unstable prop would otherwise re-commit per render.
+	const persistSessionRef = useRef(persistSession);
+	useEffect(() => {
+		persistSessionRef.current = persistSession;
+	}, [persistSession]);
+
+	// Side effects the old per-setter callbacks owned: queue-revision staleness
+	// guarding and last-project persistence ride on every committed store
+	// transition instead of living inside individual setters.
+	const handleStoreCommit = useCallback((previous: ChatState, next: ChatState) => {
+		if (next.stream.queue !== previous.stream.queue) queueRevisionRef.current += 1;
+		const previousMetadata = previous.stream.sessionMetadata;
+		const nextMetadata = next.stream.sessionMetadata;
+		if (
+			nextMetadata !== previousMetadata &&
+			(nextMetadata.sessionId !== previousMetadata.sessionId ||
+				nextMetadata.projectId !== previousMetadata.projectId)
+		) {
+			queueRevisionRef.current += 1;
+			persistSessionRef.current(nextMetadata);
+		}
+	}, []);
+	const { state, stateRef, dispatch } = useChatSessionStore(initialSessionMetadata, handleStoreCommit);
 
 	// Append an assistant-role message from the web UI itself (never sent to
 	// prime-agent). Used by slash-command handlers (/session /context /logs
@@ -245,61 +230,23 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 	// should reason over.
 	const appendLocalMessage = useCallback(
 		(text: string) => {
-			setMessagesSynced((current) => [
-				...current,
-				{
-					id: crypto.randomUUID(),
-					role: "assistant" as const,
-					source: "local",
-					createdAt: Date.now(),
-					parts: [{ type: "text" as const, text }],
-				},
-			]);
+			dispatch({
+				type: "messages/set",
+				messages: (current) => [
+					...current,
+					{
+						id: crypto.randomUUID(),
+						role: "assistant" as const,
+						source: "local",
+						createdAt: Date.now(),
+						parts: [{ type: "text" as const, text }],
+					},
+				],
+			});
 		},
-		[setMessagesSynced],
+		[dispatch],
 	);
 
-	// Reading the callback from a ref keeps `setSessionMetadataSynced` stable:
-	// the bootstrap effect depends on it, and an unstable dep would restart the
-	// session load on every render.
-	const persistSessionRef = useRef(persistSession);
-	useEffect(() => {
-		persistSessionRef.current = persistSession;
-	}, [persistSession]);
-
-	const setSessionMetadataSynced = useCallback((metadata: ChatSessionMetadata) => {
-		const current = sessionMetadataRef.current;
-		const next = normalizeSessionMetadata(metadata);
-		if (current.sessionId === next.sessionId && current.projectId === next.projectId) {
-			return;
-		}
-
-		queueRevisionRef.current += 1;
-		sessionMetadataRef.current = next;
-		setSessionMetadata(next);
-		persistSessionRef.current(next);
-	}, []);
-
-	const setQueueSynced = useCallback((nextQueue: QueueState) => {
-		queueRevisionRef.current += 1;
-		queueRef.current = nextQueue;
-		setQueue(nextQueue);
-	}, []);
-
-	const invalidateQueueMutations = useCallback(() => {
-		queueRevisionRef.current += 1;
-	}, []);
-
-	const persistOpenUIArtifact = useCallback(
-		async (candidate: OpenUIArtifactCandidate): Promise<string | undefined> => {
-			const sessionId = sessionMetadataRef.current.sessionId;
-			if (!sessionId) return undefined;
-			const result = await client.upsertOpenUIArtifact({ sessionId, ...candidate });
-			if (sessionMetadataRef.current.sessionId === sessionId) setPresentationSynced(result.presentation);
-			return result.artifact.id;
-		},
-		[client, setPresentationSynced],
-	);
 	useEffect(() => {
 		projectIdRef.current = projectId;
 	}, [projectId]);
@@ -327,133 +274,11 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 				projectId: projectIdOverride ?? projectIdRef.current,
 				refreshSessions,
 				refreshProjects: () => queryClient.invalidateQueries({ queryKey: chatQueryKeys.projects.list }),
-				setActivityLabelSynced,
-				setError,
-				setMessagesSynced,
-				setPlanLabelSynced,
-				setPresentationSynced,
-				setQueueSynced,
-				setSessionMetadataSynced,
-				setStatus,
+				dispatch,
 			});
 		},
-		[
-			client,
-			queryClient,
-			refreshSessions,
-			setActivityLabelSynced,
-			setMessagesSynced,
-			setPlanLabelSynced,
-			setPresentationSynced,
-			setQueueSynced,
-			setSessionMetadataSynced,
-		],
+		[client, dispatch, projectIdRef, queryClient, refreshSessions],
 	);
-
-	const submitQuestionAnswer = useCallback(
-		async ({ toolCallId, answer }: { toolCallId?: string; answer: ChatQuestionAnswer }) => {
-			if (isPlanDecisionToolCall(toolCallId)) {
-				const nextMessages = resolvePlanDecisionMessages(messagesRef.current, toolCallId, answer);
-				setMessagesSynced(nextMessages);
-				const presentation = planPresentationForToolCall(nextMessages, toolCallId);
-				if (presentation && sessionMetadataRef.current.sessionId) {
-					await client
-						.upsertPlanPresentation({
-							sessionId: sessionMetadataRef.current.sessionId,
-							presentation,
-						})
-						.catch(() => undefined);
-				}
-				const selected = answer.selectedIds?.[0];
-				if (selected === "execute") {
-					await sendMessageRef.current({
-						text: "Execute the approved plan.",
-						mode: "agent",
-						planAction: "execute",
-						openUI: true,
-					});
-					// The run settled; drop the persisted "executing" state so reloads
-					// do not show a stale in-flight plan card.
-					const settledPresentation = planPresentationForToolCall(messagesRef.current, toolCallId);
-					if (settledPresentation && sessionMetadataRef.current.sessionId) {
-						await client
-							.upsertPlanPresentation({
-								sessionId: sessionMetadataRef.current.sessionId,
-								presentation: {
-									...settledPresentation,
-									state: { ...settledPresentation.state, executing: false },
-								},
-							})
-							.catch(() => undefined);
-					}
-					if (settledPresentation) {
-						// Keep the visible card in sync with the settled record: without
-						// this the in-memory presentation keeps showing "executing".
-						setMessagesSynced((current) =>
-							current.map((message) => {
-								if (message.role !== "assistant") return message;
-								return {
-									...message,
-									parts: message.parts.map((part) => {
-										if (
-											part.type !== "tool-PlanWrite" ||
-											part.toolCallId !== toolCallId ||
-											!part.input ||
-											typeof part.input !== "object"
-										) {
-											return part;
-										}
-										const input = part.input as Record<string, unknown>;
-										const presentation = input.presentation;
-										if (!presentation || typeof presentation !== "object") return part;
-										return {
-											...part,
-											input: {
-												...input,
-												executing: false,
-												presentation: { ...presentation, executing: false },
-											},
-										};
-									}),
-								};
-							}),
-						);
-					}
-				} else if (selected === "refine" || answer.text?.trim()) {
-					await sendMessageRef.current({
-						text: answer.text?.trim() || "Refine the plan.",
-						mode: "plan",
-						planAction: "refine",
-						openUI: true,
-					});
-				}
-				return { ok: true };
-			}
-			const result = await client.answerQuestion({
-				sessionId: sessionMetadataRef.current.sessionId,
-				toolCallId,
-				answer,
-			});
-
-			if (result.message) {
-				await sendMessageRef.current({
-					text: result.message,
-					planAction: result.planAction,
-				});
-			}
-
-			return result;
-		},
-		[client, messagesRef, setMessagesSynced],
-	);
-
-	useEffect(() => {
-		sessionMetadataRef.current = sessionMetadata;
-	}, [sessionMetadata]);
-
-	useEffect(() => {
-		statusRef.current = status;
-	}, [status]);
 
 	useEffect(() => {
 		initialSessionMetadataRef.current = initialSessionMetadata;
@@ -471,90 +296,56 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 
 	usePiChatBootstrap({
 		client,
+		dispatch,
 		initialSessionMetadataRef,
 		initializedRef,
 		resumeRequestRef,
 		recoverFromForbiddenSession,
 		readSessions,
-		setActivityLabelSynced,
-		setError,
-		setMessagesSynced,
-		setPlanLabelSynced,
-		setPresentationSynced,
-		setQueueSynced,
-		setSessionMetadataSynced,
-		setStatus,
 	});
 
-	const adapterCapabilitiesRef = useRef<FleetAdapterCapabilities | undefined>(undefined);
-	const setAdapterCapabilities = useCallback((capabilities: FleetAdapterCapabilities | undefined) => {
-		adapterCapabilitiesRef.current = capabilities;
-	}, []);
-	const applyConversationEvent = useCallback(
-		(assistantId: string | null, event: ChatStreamEvent) => {
-			const next = applyChatStreamEvent(
-				{
-					assistantId,
-					snapshot: {
-						adapterCapabilities: adapterCapabilitiesRef.current,
-						activityLabel: activityLabelRef.current,
-						messages: messagesRef.current,
-						presentation: presentationRef.current,
-						planLabel: planLabelRef.current,
-						queue: queueRef.current,
-						sessionMetadata: sessionMetadataRef.current,
-					},
-				},
-				event,
-			);
-			const { snapshot } = next;
-			setAdapterCapabilities(snapshot.adapterCapabilities);
-			setMessagesSynced(snapshot.messages);
-			if (snapshot.presentation) setPresentationSynced(snapshot.presentation);
-			setSessionMetadataSynced(snapshot.sessionMetadata);
-			setQueueSynced(snapshot.queue);
-			setActivityLabelSynced(snapshot.activityLabel);
-			setPlanLabelSynced(snapshot.planLabel);
-			return next.assistantId;
-		},
-		[
-			activityLabelRef,
-			messagesRef,
-			planLabelRef,
-			presentationRef,
-			setActivityLabelSynced,
-			setAdapterCapabilities,
-			setMessagesSynced,
-			setPlanLabelSynced,
-			setPresentationSynced,
-			setQueueSynced,
-			setSessionMetadataSynced,
-		],
-	);
 	const { cancelStreamRecovery, resetStreamAdmission, sendMessage, streamRecoveryRef } = usePiChatMessaging({
-		applyConversationEvent,
 		client,
+		dispatch,
 		model,
 		pendingSendControllerRef,
 		projectId,
 		recoverFromForbiddenSession,
 		refreshSessions,
-		sessionMetadataRef,
-		setActivityLabelSynced,
-		setError,
-		setMessagesSynced,
-		setPresentationSynced,
-		setPlanLabelSynced,
-		setQueueSynced,
-		setSessionMetadataSynced,
-		setStatus,
+		stateRef,
+		status: state.status,
 		streamControllersRef,
-		status,
 	});
+
+	const { deleteQueuedMessage, editQueuedMessage } = useQueuedMessageMutations({
+		client,
+		dispatch,
+		queueRevisionRef,
+		stateRef,
+	});
+
+	const answerQuestion = useQuestionAnswer({ client, dispatch, sendMessageRef, stateRef });
+
+	const invalidateQueueMutations = useCallback(() => {
+		queueRevisionRef.current += 1;
+	}, []);
+
+	const persistOpenUIArtifact = useCallback(
+		async (candidate: OpenUIArtifactCandidate): Promise<string | undefined> => {
+			const sessionId = stateRef.current.stream.sessionMetadata.sessionId;
+			if (!sessionId) return undefined;
+			const result = await client.upsertOpenUIArtifact({ sessionId, ...candidate });
+			if (stateRef.current.stream.sessionMetadata.sessionId === sessionId) {
+				dispatch({ type: "snapshot/merge", patch: { presentation: result.presentation } });
+			}
+			return result.artifact.id;
+		},
+		[client, dispatch, stateRef],
+	);
 
 	const stop = useCallback(() => {
 		cancelStreamRecovery();
-		const metadata = sessionMetadataRef.current;
+		const metadata = stateRef.current.stream.sessionMetadata;
 		resetStreamAdmission(metadata.sessionId);
 		pendingSendControllerRef.current?.abort();
 		pendingSendControllerRef.current = null;
@@ -566,133 +357,9 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 			streamControllersRef.current.delete(metadata.sessionId);
 		}
 		invalidateQueueMutations();
-		setStatus("ready");
-		setQueueSynced(EMPTY_QUEUE_STATE);
-		setActivityLabelSynced(undefined);
-	}, [
-		cancelStreamRecovery,
-		client,
-		invalidateQueueMutations,
-		resetStreamAdmission,
-		setActivityLabelSynced,
-		setQueueSynced,
-	]);
-
-	const mutateQueuedMessage = useCallback(
-		(
-			lane: ChatQueueMutationRequest["lane"],
-			index: number,
-			expectedText: string,
-			mutation: ChatQueueMutationKind,
-			options?: { staleMessage?: string },
-		) => {
-			const originatingSessionId = sessionMetadataRef.current.sessionId;
-			const requestedRevision = queueRevisionRef.current;
-			const requestedItems = lane === "steering" ? queueRef.current.steering : queueRef.current.followUp;
-			const requestedMatchCount = requestedItems.filter((item) => item === expectedText).length;
-			const previousMutation = queuedMutationTailRef.current ?? Promise.resolve();
-			const queuedMutation = previousMutation
-				.catch(() => undefined)
-				.then(async () => {
-					if (!originatingSessionId || sessionMetadataRef.current.sessionId !== originatingSessionId) return false;
-					const refuseStaleMutation = (expectedRace: boolean) => {
-						if (!expectedRace && options?.staleMessage) {
-							notifyChatError(new Error(options.staleMessage));
-						}
-						return false;
-					};
-					const current = queueRef.current;
-					const items = lane === "steering" ? current.steering : current.followUp;
-					let resolvedIndex: number | undefined;
-					if (queueRevisionRef.current === requestedRevision) {
-						resolvedIndex = items[index] === expectedText ? index : undefined;
-					} else {
-						if (requestedMatchCount !== 1) return refuseStaleMutation(true);
-						// Queue snapshots expose text only, so a unique match in both snapshots
-						// is the only safe way to resolve an item after a revision.
-						const currentMatches = items.reduce<Array<number>>((matches, item, itemIndex) => {
-							if (item === expectedText) matches.push(itemIndex);
-							return matches;
-						}, []);
-						resolvedIndex = currentMatches.length === 1 ? currentMatches[0] : undefined;
-					}
-					if (resolvedIndex === undefined)
-						return refuseStaleMutation(queueRevisionRef.current !== requestedRevision);
-
-					const optimistic =
-						mutation.type === "delete"
-							? {
-									...current,
-									[lane]: items.filter((_, itemIndex) => itemIndex !== resolvedIndex),
-								}
-							: {
-									...current,
-									[lane]: items.map((item, itemIndex) => (itemIndex === resolvedIndex ? mutation.text : item)),
-								};
-					setQueueSynced(optimistic);
-					const requestRevision = queueRevisionRef.current;
-
-					try {
-						const result = await client.mutateQueuedMessage({
-							sessionId: originatingSessionId,
-							lane,
-							index: resolvedIndex,
-							expectedText,
-							mutation,
-						});
-						if (
-							sessionMetadataRef.current.sessionId !== originatingSessionId ||
-							queueRevisionRef.current !== requestRevision
-						) {
-							return result.status === "applied";
-						}
-						setQueueSynced(result.queue);
-						return result.status === "applied";
-					} catch (queueError) {
-						if (
-							sessionMetadataRef.current.sessionId === originatingSessionId &&
-							queueRevisionRef.current === requestRevision &&
-							queueRef.current === optimistic
-						) {
-							setQueueSynced(current);
-						}
-						throw queueError;
-					}
-				});
-			queuedMutationTailRef.current = queuedMutation.then(
-				() => undefined,
-				() => undefined,
-			);
-			return queuedMutation;
-		},
-		[client, setQueueSynced],
-	);
-
-	const deleteQueuedMessage = useCallback(
-		(lane: ChatQueueMutationRequest["lane"], index: number, expectedText: string) =>
-			mutateQueuedMessage(
-				lane,
-				index,
-				expectedText,
-				{ type: "delete" },
-				{
-					staleMessage: "The queued message changed before it could be deleted.",
-				},
-			),
-		[mutateQueuedMessage],
-	);
-
-	const editQueuedMessage = useCallback(
-		(lane: ChatQueueMutationRequest["lane"], index: number, expectedText: string, nextText: string) =>
-			mutateQueuedMessage(
-				lane,
-				index,
-				expectedText,
-				{ type: "replace", text: nextText, lane },
-				{ staleMessage: "The queued message changed before it could be updated." },
-			),
-		[mutateQueuedMessage],
-	);
+		dispatch({ type: "status", status: "ready" });
+		dispatch({ type: "snapshot/merge", patch: { queue: EMPTY_QUEUE_STATE, activityLabel: undefined } });
+	}, [cancelStreamRecovery, client, dispatch, invalidateQueueMutations, resetStreamAdmission, stateRef]);
 
 	/**
 	 * Creates a session and adopts it only if no newer create or resume request has started.
@@ -709,38 +376,38 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 			if (options?.preserveRunning === false) stop();
 			else {
 				invalidateQueueMutations();
-				setStatus("ready");
+				dispatch({ type: "status", status: "ready" });
 			}
 			const result = await client.createSession(options?.projectId ?? projectIdRef.current ?? projectId);
 			if (!isCurrent()) return;
-			setSessionMetadataSynced(result.session);
-			setMessagesSynced([]);
-			setPresentationSynced(result.presentation);
-			setQueueSynced(EMPTY_QUEUE_STATE);
-			setActivityLabelSynced(undefined);
-			setPlanLabelSynced(undefined);
+			dispatch({ type: "session/metadata", metadata: result.session });
+			dispatch({ type: "messages/set", messages: [] });
+			dispatch({ type: "snapshot/merge", patch: { presentation: result.presentation } });
+			dispatch({
+				type: "snapshot/merge",
+				patch: { queue: EMPTY_QUEUE_STATE, activityLabel: undefined, planLabel: undefined },
+			});
 			// A turn started on the previous session can mark this composer streaming
 			// while createSession is in flight. The new session is idle unless its
 			// own stream controller is already registered.
-			setStatus(streamControllersRef.current.has(result.session.sessionId ?? "") ? "streaming" : "ready");
+			dispatch({
+				type: "status",
+				status: streamControllersRef.current.has(result.session.sessionId ?? "") ? "streaming" : "ready",
+			});
 			notify.success("New session started");
 			await refreshSessions();
 			await queryClient.invalidateQueries({ queryKey: chatQueryKeys.projects.list });
 		},
 		[
+			cancelStreamRecovery,
 			client,
+			dispatch,
+			invalidateQueueMutations,
+			projectId,
+			projectIdRef,
 			queryClient,
 			refreshSessions,
-			setActivityLabelSynced,
-			setMessagesSynced,
-			setPresentationSynced,
-			setPlanLabelSynced,
-			setQueueSynced,
-			setSessionMetadataSynced,
-			invalidateQueueMutations,
-			cancelStreamRecovery,
 			stop,
-			projectId,
 		],
 	);
 
@@ -755,13 +422,24 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 				if (options?.preserveRunning === false) stop();
 				const result = await client.resumeSession(metadata);
 				if (!isCurrent()) return false;
-				setSessionMetadataSynced(result.session);
-				setMessagesSynced(hydratePlanPresentationMessages(result.messages, result.planPresentations));
-				setPresentationSynced(result.presentation);
-				setQueueSynced(EMPTY_QUEUE_STATE);
-				setActivityLabelSynced(result.sessionReset ? "Started a fresh Pi session" : undefined);
-				setPlanLabelSynced(undefined);
-				setStatus(streamControllersRef.current.has(result.session.sessionId ?? "") ? "streaming" : "ready");
+				dispatch({ type: "session/metadata", metadata: result.session });
+				dispatch({
+					type: "messages/set",
+					messages: hydratePlanPresentationMessages(result.messages, result.planPresentations),
+				});
+				dispatch({ type: "snapshot/merge", patch: { presentation: result.presentation } });
+				dispatch({
+					type: "snapshot/merge",
+					patch: {
+						queue: EMPTY_QUEUE_STATE,
+						activityLabel: result.sessionReset ? "Started a fresh Pi session" : undefined,
+						planLabel: undefined,
+					},
+				});
+				dispatch({
+					type: "status",
+					status: streamControllersRef.current.has(result.session.sessionId ?? "") ? "streaming" : "ready",
+				});
 				await refreshSessions();
 				if (!isCurrent()) return false;
 				return true;
@@ -769,7 +447,7 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 				// A newer resume may have selected a session while this request was
 				// in flight. Do not let its recovery replace that newer selection.
 				if (!isCurrent()) return false;
-				const recoveryDeps = { setError, setStatus, isCurrent };
+				const recoveryDeps = { dispatch, isCurrent };
 				// Recover into the project this resume targeted; mid-switch the
 				// hook-level default may still point at the previous project.
 				const recover = () => recoverFromForbiddenSession(metadata.projectId, isCurrent);
@@ -781,24 +459,19 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 					return false;
 				}
 				const nextError = err instanceof Error ? err : new Error(String(err));
-				setError(nextError);
-				setStatus("error");
+				dispatch({ type: "error", error: nextError });
+				dispatch({ type: "status", status: "error" });
 				notifyChatError(nextError);
 				return false;
 			}
 		},
 		[
+			cancelStreamRecovery,
 			client,
+			dispatch,
+			invalidateQueueMutations,
 			recoverFromForbiddenSession,
 			refreshSessions,
-			setActivityLabelSynced,
-			setMessagesSynced,
-			setPresentationSynced,
-			setPlanLabelSynced,
-			setQueueSynced,
-			setSessionMetadataSynced,
-			invalidateQueueMutations,
-			cancelStreamRecovery,
 			stop,
 		],
 	);
@@ -811,26 +484,14 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 			resumeRequestRef.current++;
 			cancelStreamRecovery();
 			invalidateQueueMutations();
-			setSessionMetadataSynced({ projectId: nextProjectId });
-			setMessagesSynced([]);
-			setPresentationSynced(EMPTY_SESSION_PRESENTATION);
-			setQueueSynced(EMPTY_QUEUE_STATE);
-			setActivityLabelSynced(undefined);
-			setPlanLabelSynced(undefined);
-			setStatus("ready");
+			// Project switch resets to exactly the session/reset shape: metadata,
+			// transcript, queue, labels, presentation, status, and error all clear;
+			// adapter capabilities survive because they describe the daemon
+			// connection, not the session.
+			dispatch({ type: "session/reset", metadata: { projectId: nextProjectId } });
 			return true;
 		},
-		[
-			cancelStreamRecovery,
-			resumeSession,
-			setActivityLabelSynced,
-			setMessagesSynced,
-			setPlanLabelSynced,
-			setPresentationSynced,
-			setQueueSynced,
-			setSessionMetadataSynced,
-			invalidateQueueMutations,
-		],
+		[cancelStreamRecovery, dispatch, invalidateQueueMutations, resumeSession],
 	);
 
 	useEffect(() => {
@@ -839,18 +500,10 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 
 	usePiChatSessionEvents({
 		client,
-		presentationRef,
+		dispatch,
 		recoveryRef: streamRecoveryRef,
-		sessionId: sessionMetadata.sessionId,
-		sessionMetadataRef,
-		setActivityLabelSynced,
-		setAdapterCapabilities,
-		setMessagesSynced,
-		setPresentationSynced,
-		setQueueSynced,
-		setSessionMetadataSynced,
-		statusRef,
-		queueRef,
+		sessionId: state.stream.sessionMetadata.sessionId,
+		stateRef,
 	});
 
 	const renameSession = useCallback(
@@ -873,7 +526,7 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 	 */
 	const deleteSession = useCallback(
 		async (sessionId: string): Promise<boolean> => {
-			const deletingActive = sessionMetadataRef.current.sessionId === sessionId;
+			const deletingActive = stateRef.current.stream.sessionMetadata.sessionId === sessionId;
 			if (deletingActive) stop();
 			try {
 				await deleteChatSession.mutateAsync(sessionId);
@@ -882,44 +535,50 @@ export function usePiChat(model: ChatModelSelection | undefined, options: UsePiC
 				notifyChatError(err);
 				return false;
 			}
-			if (sessionMetadataRef.current.sessionId === sessionId) {
-				setSessionMetadataSynced({});
-				setMessagesSynced([]);
-				setPresentationSynced(EMPTY_SESSION_PRESENTATION);
+			if (stateRef.current.stream.sessionMetadata.sessionId === sessionId) {
+				dispatch({ type: "session/reset", metadata: {} });
 			}
 			return true;
 		},
-		[deleteChatSession, setMessagesSynced, setPresentationSynced, setSessionMetadataSynced, stop],
+		[deleteChatSession, dispatch, stateRef, stop],
 	);
 
-	const getSessionMetadata = useCallback(() => sessionMetadataRef.current, []);
-	const getMessages = useCallback(() => messagesRef.current, [messagesRef]);
-	const answerQuestion = submitQuestionAnswer;
+	// Stable synchronous escape hatches over the store's committed mirror:
+	// consumers list these in their own callback deps, so they must never
+	// change identity, and the mirror read must not become a dependency.
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- reads the store's synchronous mirror by design
+	const getSessionMetadata = useCallback(() => stateRef.current.stream.sessionMetadata, []);
+	// eslint-disable-next-line react-hooks/exhaustive-deps -- reads the store's synchronous mirror by design
+	const getMessages = useCallback(() => stateRef.current.stream.messages, []);
+	const setError = useCallback((error: Error | null) => dispatch({ type: "error", error }), [dispatch]);
 
 	return {
-		activityLabel,
+		activityLabel: state.stream.activityLabel,
 		answerQuestion,
 		appendLocalMessage,
 		deleteQueuedMessage,
 		editQueuedMessage,
 		deleteSession,
-		error,
+		error: state.error,
 		getMessages,
 		getSessionMetadata,
-		messages,
-		planLabel,
-		presentation,
+		messages: state.stream.messages,
+		planLabel: state.stream.planLabel,
+		// The presentation is a whole-value replacement that every writer
+		// supplies; before the first hydration the store has none, and the
+		// historical contract handed consumers the cleared-session value.
+		presentation: state.stream.presentation ?? EMPTY_SESSION_PRESENTATION,
 		persistOpenUIArtifact,
-		queue,
+		queue: state.stream.queue,
 		renameSession,
 		refreshSessions,
 		resumeSession,
 		sendMessage,
-		sessionMetadata,
+		sessionMetadata: state.stream.sessionMetadata,
 		sessions,
 		setError,
 		startNewSession,
-		status,
+		status: state.status,
 		stop,
 		switchProject,
 	};

@@ -1,9 +1,10 @@
 import type { ChatSessionInfo } from "@prime-agent/web-protocol/chat-protocol";
 import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { useChatSessionStore } from "@/features/chat/hooks/use-chat-session-store";
+import { usePiChatBootstrap } from "@/features/chat/hooks/use-pi-chat";
 import type { ChatClient } from "@/features/chat/lib/chat-client";
 import { EMPTY_SESSION_PRESENTATION } from "@/features/chat/lib/chat-stream-state";
-import { usePiChatBootstrap } from "@/features/chat/hooks/use-pi-chat";
 
 describe("usePiChatBootstrap", () => {
 	it("does not hydrate after unmount while the initial session list is still pending", async () => {
@@ -14,39 +15,35 @@ describe("usePiChatBootstrap", () => {
 					resolveSessions = resolve;
 				}),
 		);
-		const setSessionMetadataSynced = vi.fn();
-		const setMessagesSynced = vi.fn();
-		const setPresentationSynced = vi.fn();
 		const initializedRef = { current: false };
-		const { unmount } = renderHook(() =>
-			usePiChatBootstrap({
-				client: {
-					loadSession: vi.fn().mockResolvedValue({
-						messages: [],
-						planPresentations: [],
-						presentation: EMPTY_SESSION_PRESENTATION,
-						session: { sessionId: "session-a" },
-					}),
-				} as unknown as ChatClient,
-				initialSessionMetadataRef: { current: { sessionId: "session-a" } },
-				initializedRef,
-				resumeRequestRef: { current: 0 },
-				recoverFromForbiddenSession: vi.fn(),
-				readSessions,
-				setActivityLabelSynced: vi.fn(),
-				setError: vi.fn(),
-				setMessagesSynced,
-				setPlanLabelSynced: vi.fn(),
-				setPresentationSynced,
-				setQueueSynced: vi.fn(),
-				setSessionMetadataSynced,
-				setStatus: vi.fn(),
+		// Every effect dependency must keep its identity across renders: the
+		// real store re-renders on dispatch, and an unstable dep would restart
+		// the bootstrap effect forever.
+		const client = {
+			loadSession: vi.fn().mockResolvedValue({
+				messages: [],
+				planPresentations: [],
+				presentation: EMPTY_SESSION_PRESENTATION,
+				session: { sessionId: "session-a" },
 			}),
-		);
+		} as unknown as ChatClient;
+		const initialSessionMetadataRef = { current: { sessionId: "session-a" } };
+		const resumeRequestRef = { current: 0 };
+		const recoverFromForbiddenSession = vi.fn();
+		const { result, unmount } = renderHook(() => {
+			const store = useChatSessionStore({});
+			usePiChatBootstrap({
+				client,
+				dispatch: store.dispatch,
+				initialSessionMetadataRef,
+				initializedRef,
+				recoverFromForbiddenSession,
+				readSessions,
+				resumeRequestRef,
+			});
+			return store;
+		});
 
-		setSessionMetadataSynced.mockClear();
-		setMessagesSynced.mockClear();
-		setPresentationSynced.mockClear();
 		unmount();
 		expect(initializedRef.current).toBe(false);
 		await act(async () => {
@@ -54,9 +51,8 @@ describe("usePiChatBootstrap", () => {
 			await Promise.resolve();
 		});
 
-		expect(setSessionMetadataSynced).not.toHaveBeenCalled();
-		expect(setMessagesSynced).not.toHaveBeenCalled();
-		expect(setPresentationSynced).not.toHaveBeenCalled();
+		expect(result.current.state.stream.sessionMetadata).toEqual({});
+		expect(result.current.state.stream.messages).toEqual([]);
 	});
 
 	it("hydrates the routed session through the cached session reader", async () => {
@@ -69,27 +65,25 @@ describe("usePiChatBootstrap", () => {
 			presentation: EMPTY_SESSION_PRESENTATION,
 			session: { projectId: "project-a", sessionId: "session-a" },
 		});
-		const setSessionMetadataSynced = vi.fn();
-		const setMessagesSynced = vi.fn();
+		const client = { loadSession } as unknown as ChatClient;
+		const initialSessionMetadataRef = { current: { projectId: "project-a", sessionId: "session-a" } };
+		const initializedRef = { current: false };
+		const resumeRequestRef = { current: 0 };
+		const recoverFromForbiddenSession = vi.fn();
 
-		renderHook(() =>
+		const { result } = renderHook(() => {
+			const store = useChatSessionStore({});
 			usePiChatBootstrap({
-				client: { loadSession } as unknown as ChatClient,
-				initialSessionMetadataRef: { current: { projectId: "project-a", sessionId: "session-a" } },
-				initializedRef: { current: false },
-				resumeRequestRef: { current: 0 },
-				recoverFromForbiddenSession: vi.fn(),
+				client,
+				dispatch: store.dispatch,
+				initialSessionMetadataRef,
+				initializedRef,
+				recoverFromForbiddenSession,
 				readSessions,
-				setActivityLabelSynced: vi.fn(),
-				setError: vi.fn(),
-				setMessagesSynced,
-				setPlanLabelSynced: vi.fn(),
-				setPresentationSynced: vi.fn(),
-				setQueueSynced: vi.fn(),
-				setSessionMetadataSynced,
-				setStatus: vi.fn(),
-			}),
-		);
+				resumeRequestRef,
+			});
+			return store;
+		});
 
 		await act(async () => {
 			await Promise.resolve();
@@ -99,7 +93,6 @@ describe("usePiChatBootstrap", () => {
 		// instead of forcing a second network read.
 		expect(readSessions).toHaveBeenCalledTimes(1);
 		expect(loadSession).toHaveBeenCalledWith({ projectId: "project-a", sessionId: "session-a" });
-		expect(setSessionMetadataSynced).toHaveBeenCalledWith({ projectId: "project-a", sessionId: "session-a" });
-		expect(setMessagesSynced).toHaveBeenCalledWith([]);
+		expect(result.current.state.stream.sessionMetadata).toEqual({ projectId: "project-a", sessionId: "session-a" });
 	});
 });

@@ -37,6 +37,13 @@ export type ChatAction =
 	| { type: "error"; error: Error | null };
 
 /**
+ * The store's dispatch: a reference-stable transition into the chat state.
+ * Consumers read it as a plain callback; the store hook owns its eagerly
+ * applied implementation.
+ */
+export type ChatDispatch = (action: ChatAction) => void;
+
+/**
  * Builds the chat store's initial state.
  *
  * @param metadata - The route-selected session metadata the hook mounts with
