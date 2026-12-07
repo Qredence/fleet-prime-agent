@@ -1,0 +1,31 @@
+docs/reference/adapter-contract.md
+  s_c1f3aca2ad1824::t_6af1b238198faf 248-249
+AGENTS.md
+  s_c1f3aca2ad1824::t_6af1b238198faf 72-73
+docs/proposals/codebase-maintenance-audit.md
+  s_c1f3aca2ad1824::t_6af1b238198faf 6
+docs/proposals/session-tree-rewind.md
+  s_c1f3aca2ad1824::t_6af1b238198faf 35
+CONTRIBUTING.md
+  s_c1f3aca2ad1824::t_6af1b238198faf 36,43
+ARCHITECTURE.md
+  s_c1f3aca2ad1824::t_0ca03742b1aff7 50
+  s_c1f3aca2ad1824::t_e7b3de63899de5 54
+  s_c1f3aca2ad1824::t_ff175111f08b58 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a8c00f3c46ed1f403ee54ec92dfb7f39c5257aa4",
+  "prompts": {},
+  "sessions": {
+    "s_c1f3aca2ad1824": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "4f1bd4f5-2b7e-4354-94e3-547035360ef9",
+        "model": "custom:openai-byok/gpt-6.2-sol"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
