@@ -1,0 +1,29 @@
+web/app/playwright/workspace-routes.spec.ts
+  s_c1f3aca2ad1824::t_a605bdce6e5f00 250
+  s_c1f3aca2ad1824::t_c8a0235240b89c 238,240-244,270,277-279,284-285,287-289,294,296-309,313-325,327-330,332-335,337,339-341
+  s_c1f3aca2ad1824::t_44f636fdc81bb6 239,245-249,251-262,326,336
+  s_c1f3aca2ad1824::t_06386eba48550f 290-293
+  s_c1f3aca2ad1824::t_90852f912a9ed5 271-272
+  s_c1f3aca2ad1824::t_b6cf34c03861ae 263-269,273-276
+  s_c1f3aca2ad1824::t_8c5eaa9e957f15 280-283,286,295,310-312,338
+  s_c1f3aca2ad1824::t_441449814743e0 331
+web/app/playwright/workspace-file-tree.spec.ts
+  s_c1f3aca2ad1824::t_1bfed07c33595c 108-112
+  s_c1f3aca2ad1824::t_a8bb5708f75242 113
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "616fb9bebd218b7d264fc0cd3675ef738896a876",
+  "prompts": {},
+  "sessions": {
+    "s_c1f3aca2ad1824": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "4f1bd4f5-2b7e-4354-94e3-547035360ef9",
+        "model": "custom:z-ai/glm-5.3-flash-0"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
