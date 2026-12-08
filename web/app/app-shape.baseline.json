@@ -2,8 +2,8 @@
   "description": "web/app structural debt ratchet. Each metric may only decrease. Update with `node scripts/check-app-shape.mjs --update` after a reduction.",
   "metrics": {
     "useClientFiles": 0,
-    "filesOver700Lines": 7,
-    "manualMemoHooks": 182,
+    "filesOver700Lines": 3,
+    "manualMemoHooks": 181,
     "testsOutsideTestsDirs": 0
   }
 }

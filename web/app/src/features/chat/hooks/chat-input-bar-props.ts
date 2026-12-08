@@ -3,7 +3,7 @@ import type { UploadedAttachment, WorkspaceAttachment } from "@prime-agent/web-p
 import { useMemo, useState } from "react";
 import type { ChatInputBarProps } from "@/features/chat/components/chat-context";
 import { resolveChatApiUrl } from "@/features/chat/lib/chat-runtime-url";
-import type { useChatWorkspaceData } from "@/features/chat/hooks/use-chat-workspace-data";
+import type { WorkspaceComposer } from "@/features/chat/hooks/use-composer-state";
 
 /**
  * Owns composer-local mode, attachment, and picker state so session/panel
@@ -30,35 +30,6 @@ export function useChatWorkspaceComposerState() {
 	};
 }
 
-type WorkspaceData = ReturnType<typeof useChatWorkspaceData>;
-type ChatInputBarComposer = Pick<
-	WorkspaceData["composer"],
-	| "addWorkspaceAttachment"
-	| "chatMode"
-	| "effortPickerOpen"
-	| "handleAttach"
-	| "handleLocalSlashSubmit"
-	| "handleSlashCommandSelect"
-	| "infoDescription"
-	| "inlineCompletion"
-	| "onComposerDraftChange"
-	| "modelKey"
-	| "modelPickerOpen"
-	| "models"
-	| "removeUploadedAttachment"
-	| "removeWorkspaceAttachment"
-	| "setChatMode"
-	| "setEffortPickerOpen"
-	| "setModelKey"
-	| "setModelPickerOpen"
-	| "setThinkingLevel"
-	| "slashCommands"
-	| "thinkingLevel"
-	| "uploadedAttachments"
-	| "workspaceAttachments"
-	| "workspaceReferenceSuggestions"
->;
-
 /**
  * Memoizes composer props so streaming transcript tokens do not rebuild the
  * input-bar object and break ChatComposerHost isolation. The memoized value
@@ -66,7 +37,7 @@ type ChatInputBarComposer = Pick<
  * token.
  */
 export function useChatInputBarProps(
-	composer: ChatInputBarComposer,
+	composer: WorkspaceComposer,
 	activeSessionId: string | undefined,
 ): ChatInputBarProps {
 	const {

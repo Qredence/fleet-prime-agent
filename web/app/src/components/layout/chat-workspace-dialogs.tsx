@@ -2,9 +2,12 @@ import { lazy, Suspense, useState } from "react";
 import { runWorkspaceAction } from "@/features/chat/lib/chat-error-notify";
 import type { SettingsSectionId } from "@/features/settings/lib/settings-sections";
 import type { ForkPickerEntry } from "@/features/chat/components/fork-picker-dialog";
-import type { useChatWorkspaceData } from "@/features/chat/hooks/use-chat-workspace-data";
+import type { WorkspaceConversation } from "@/features/chat/hooks/use-conversation";
+import type { WorkspaceDialogs } from "@/features/chat/hooks/use-workspace-dialogs";
+import type { WorkspacePanels } from "@/features/chat/hooks/use-workspace-panels";
 
-type WorkspaceData = ReturnType<typeof useChatWorkspaceData>;
+/** The dialog state the composer and dialogs workspace hooks share. */
+export type WorkspaceDialogState = ReturnType<typeof useChatWorkspaceDialogs>;
 
 /**
  * Owns settings and fork-picker dialog state for the chat workspace.
@@ -57,8 +60,6 @@ const LazyForkPickerDialog = lazy(() =>
 /**
  * Renders the command palette overlay when it is open.
  *
- * This component must be rendered inside the workspace provider.
- *
  * @returns The command palette overlay when open; otherwise an empty fragment.
  */
 
@@ -67,13 +68,13 @@ export function ChatCommandPaletteOverlay({
 	conversation,
 	dialogs,
 	panels,
-	session,
+	actions,
 }: {
-	chrome: WorkspaceData["chrome"];
-	conversation: WorkspaceData["conversation"];
-	dialogs: WorkspaceData["dialogs"];
-	panels: WorkspaceData["panels"];
-	session: WorkspaceData["session"];
+	chrome: WorkspacePanels["chrome"];
+	conversation: Pick<WorkspaceConversation, "sessions" | "status" | "stop">;
+	dialogs: WorkspaceDialogs;
+	panels: Pick<WorkspacePanels, "setRightPanel">;
+	actions: Pick<WorkspacePanels["actions"], "startNewSession" | "resumeSession">;
 }) {
 	return (
 		<>
@@ -82,14 +83,14 @@ export function ChatCommandPaletteOverlay({
 					<LazyChatCommandPalette
 						open
 						onOpenChange={dialogs.setCommandPaletteOpen}
-						onNewSession={() => runWorkspaceAction(() => session.startNewSession())}
+						onNewSession={() => runWorkspaceAction(() => actions.startNewSession())}
 						onStop={conversation.stop}
 						onResumeSession={(sessionToResume) =>
-							void session.resumeSession({ sessionId: sessionToResume.sessionId })
+							void actions.resumeSession({ sessionId: sessionToResume.sessionId })
 						}
 						onSetRightPanel={panels.setRightPanel}
 						onThemeChange={chrome.handleThemePreferenceChange}
-						sessions={session.sessions}
+						sessions={conversation.sessions}
 						isStreaming={conversation.status === "streaming"}
 						themePreference={chrome.themePreference}
 					/>
@@ -107,7 +108,7 @@ export function ChatCommandPaletteOverlay({
  *
  * @param dialogs - Dialog state and handlers for managing settings and fork picker interactions.
  */
-export function ChatWorkspaceOverlayDialogs({ dialogs }: { dialogs: WorkspaceData["dialogs"] }) {
+export function ChatWorkspaceOverlayDialogs({ dialogs }: { dialogs: WorkspaceDialogs }) {
 	const {
 		forkFromEntry,
 		forkPickerDialogEverOpened,
