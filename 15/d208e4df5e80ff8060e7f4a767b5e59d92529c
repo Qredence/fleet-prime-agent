@@ -1,0 +1,19 @@
+.circleci/config.yml
+  s_c1f3aca2ad1824::t_53bba48b3d883a 25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "15d208e4df5e80ff8060e7f4a767b5e59d92529c",
+  "prompts": {},
+  "sessions": {
+    "s_c1f3aca2ad1824": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "4f1bd4f5-2b7e-4354-94e3-547035360ef9",
+        "model": "custom:z-ai/glm-5.3-flash-0"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
