@@ -1,0 +1,26 @@
+web/app/src/features/chat/hooks/tests/use-subagent-chat.test.tsx
+  s_c1f3aca2ad1824::t_1803826ec41f20 232-240,248
+  s_c1f3aca2ad1824::t_637c0ecb2a052b 224-231,241-247,249
+web/app/src/features/chat/hooks/use-subagent-chat.ts
+  s_c1f3aca2ad1824::t_58107f31efe1e3 9,15,19-20,42-43,98-99,112,114,117-119,125-126,132,135-136,140-143,151,154,159,162-166,168-170,173,178-180,221,223-226,240,250-251,255-256,299,316-321,323,334,344,347,357,371,380-390
+  s_c1f3aca2ad1824::t_1803826ec41f20 174-177,271-274
+  s_c1f3aca2ad1824::t_c12a32f30af34c 113,115-116,120-124,218-219,277
+web/app/src/features/chat/model/chat-session-reducer.ts
+  s_c1f3aca2ad1824::t_8765795a7f027e 28,97-98,102,162,169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "164ff2df68d7efea9396dc90f2877790528e6fe7",
+  "prompts": {},
+  "sessions": {
+    "s_c1f3aca2ad1824": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "4f1bd4f5-2b7e-4354-94e3-547035360ef9",
+        "model": "custom:z-ai/glm-5.3-flash-0"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
