@@ -1,0 +1,85 @@
+web/app/src/components/layout/tests/chat-workspace-shell.test.tsx
+  s_c1f3aca2ad1824::t_1803826ec41f20 44-57
+  s_c1f3aca2ad1824::t_802d0aa6fdb35e 183
+  s_c1f3aca2ad1824::t_1cc8309a0e1ec5 41-43
+  s_c1f3aca2ad1824::t_e2b5c9b91b2ce1 58-60
+  s_c1f3aca2ad1824::t_02871966caa75f 184
+  s_c1f3aca2ad1824::t_3cb16f9a936129 5-7,28,32,36-37,40,61-63,74,104,172-173,176,186,234,245,268,281,297,309
+web/app/src/features/chat/hooks/tests/use-composer-state.test.ts
+  s_c1f3aca2ad1824::t_78b84d9192355c 3-8
+  s_c1f3aca2ad1824::t_a278a662475feb 1-2,9-285
+web/app/src/features/chat/hooks/use-composer-state.ts
+  s_c1f3aca2ad1824::t_1803826ec41f20 68-70
+  s_c1f3aca2ad1824::t_2f4d4f63ac89ed 25-26,52
+  s_c1f3aca2ad1824::t_5d40002a144dc2 1-24,27-28,30-51,53-67,71-76,81-217,219-287,290-309,311-322
+  s_c1f3aca2ad1824::t_04c9e55ddcc63e 77-80,218
+  s_c1f3aca2ad1824::t_faff4f0893e7b2 310
+  s_c1f3aca2ad1824::t_6899285fb90d9d 289
+  s_c1f3aca2ad1824::t_c59b4754f7e309 288
+  s_c1f3aca2ad1824::t_0ba1d74114db0e 29
+web/app/src/features/chat/hooks/use-workspace-panels.ts
+  s_c1f3aca2ad1824::t_a86c0425dbce1b 23-24
+  s_c1f3aca2ad1824::t_4798b151bdab83 51,129,131,186,200,202,205,217,252-253,256
+  s_c1f3aca2ad1824::t_8cbbe86070db6a 94,96-98,101-104
+  s_c1f3aca2ad1824::t_52bb23691a0262 5-6,20,41-42,47-48
+  s_c1f3aca2ad1824::t_d63820002e74e2 1-4,7-12,14-19,25-40,43-46,49-50,52-93,95,99-100,105-128,130,132-185,187-199,201,203-204,206-216,218-251,254-255,257-337,339-426
+  s_c1f3aca2ad1824::t_1803826ec41f20 13,21-22,338
+web/app/src/components/layout/chat-workspace-shell.tsx
+  s_c1f3aca2ad1824::t_0a4a1dc75055c1 7,9-13,65-75,150-151,165,169,174,177,184,190-193,196-197,201,209-210,216,219,370,385,397,410,412,477,479-480
+  s_c1f3aca2ad1824::t_1803826ec41f20 15-19,463
+  s_c1f3aca2ad1824::t_178112453b97b7 163,167
+  s_c1f3aca2ad1824::t_abb98dc926a7f7 403
+web/app/app-shape.baseline.json
+  s_c1f3aca2ad1824::t_37be5044533374 5
+  s_c1f3aca2ad1824::t_6ee171bf42ae7d 6
+web/app/src/features/chat/hooks/tests/use-conversation.test.ts
+  s_c1f3aca2ad1824::t_4f4f351fc26f84 4
+  s_c1f3aca2ad1824::t_7c64245b758eef 1-3,5-96
+web/app/src/features/chat/hooks/tests/workspace-fixture.ts
+  s_c1f3aca2ad1824::t_043293c9833aa3 20,309-310
+  s_c1f3aca2ad1824::t_73ea384034f2e9 1-16,19,21-308,311-377
+  s_c1f3aca2ad1824::t_6378ff9c8ee8db 17-18
+web/app/src/features/chat/hooks/use-workspace-session.ts
+  s_c1f3aca2ad1824::t_ff797fe0abe02f 1-78
+web/app/src/features/chat/hooks/use-conversation.ts
+  s_c1f3aca2ad1824::t_b31f65abc2e5a4 1-35,37-89,92-157
+  s_c1f3aca2ad1824::t_2344ee82ec08b1 36,90-91
+web/app/src/features/chat/hooks/tests/use-workspace-session.test.ts
+  s_c1f3aca2ad1824::t_4f4f351fc26f84 3
+  s_c1f3aca2ad1824::t_07e33b07370d16 1-2,4-56
+web/app/src/features/chat/hooks/tests/use-workspace-panels.test.ts
+  s_c1f3aca2ad1824::t_4f4f351fc26f84 3
+  s_c1f3aca2ad1824::t_1b4a1cf1dfaf69 1-2,4-212
+scripts/__tests__/check-web-boundaries.test.mjs
+  s_c1f3aca2ad1824::t_9b7cbe22002103 60
+.changeset/web-chat-session-store.md
+  s_c1f3aca2ad1824::t_300c1e10976ee1 5
+web/app/src/features/chat/hooks/use-workspace-dialogs.ts
+  s_c1f3aca2ad1824::t_6f51cb6d9194ab 1-3,5-27,33-49,51-61
+  s_c1f3aca2ad1824::t_7b24138ca28f4c 4
+  s_c1f3aca2ad1824::t_1803826ec41f20 28-32
+  s_c1f3aca2ad1824::t_a842e8761d247e 50
+web/app/src/features/chat/hooks/chat-input-bar-props.ts
+  s_c1f3aca2ad1824::t_378bcdb258770d 6
+  s_c1f3aca2ad1824::t_959173c9506b01 40
+web/app/src/components/layout/chat-workspace-dialogs.tsx
+  s_c1f3aca2ad1824::t_aea83be525542e 71,73-77,86,89,93,111
+  s_c1f3aca2ad1824::t_0b1d794d27460c 9-10
+  s_c1f3aca2ad1824::t_b2d55ad9afc567 5-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fe315fbad936143eb9fed9e4a8a869ef223be787",
+  "prompts": {},
+  "sessions": {
+    "s_c1f3aca2ad1824": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "4f1bd4f5-2b7e-4354-94e3-547035360ef9",
+        "model": "custom:z-ai/glm-5.3-flash-0"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
