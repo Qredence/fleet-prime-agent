@@ -1,0 +1,44 @@
+web/app/src/routes/index.tsx
+  s_c1f3aca2ad1824::t_ce9b4985fe32a8 4
+  s_c1f3aca2ad1824::t_ad5ece84c90333 20,30-33
+web/app/src/features/chat/hooks/tests/workspace-fixture.ts
+  s_c1f3aca2ad1824::t_4da21ca31df7db 187
+web/app/src/features/sessions/hooks/use-agent-tabs.ts
+  s_c1f3aca2ad1824::t_a04518553f0c13 76-78
+  s_c1f3aca2ad1824::t_ff460841ba7988 6
+web/app/src/features/chat/hooks/use-composer-state.ts
+  s_c1f3aca2ad1824::t_8de1dc5e2ee2b5 28
+  s_c1f3aca2ad1824::t_514b303813438b 31-33
+  s_c1f3aca2ad1824::t_fd5e343b97ff87 79-82,84-97
+web/app/doctor.config.jsonc
+  s_c1f3aca2ad1824::t_4869c52030d73c 53
+  s_c1f3aca2ad1824::t_708e00113c8eb7 35
+  s_c1f3aca2ad1824::t_a34ad85c6160dd 15,109
+  s_c1f3aca2ad1824::t_ca657b07f0b323 76-79
+web/app/src/lib/layout/right-panel-ids.ts
+  s_c1f3aca2ad1824::t_1e481e5629726c 1,6-9,11
+web/app/src/features/chat/hooks/use-pi-chat.ts
+  s_c1f3aca2ad1824::t_70af4d1d4fa88e 31
+web/app/src/components/layout/chat-workspace-shell.tsx
+  s_c1f3aca2ad1824::t_908f4b293e51c7 123-130
+web/app/src/features/chat/model/tests/chat-session-reducer.test.ts
+  s_c1f3aca2ad1824::t_ca657b07f0b323 7
+web/app/src/lib/layout/tests/right-panel-ids.test.ts
+  s_c1f3aca2ad1824::t_175319d48b7b22 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d221297c678f97c0659e4e03a6089dfedf79664b",
+  "prompts": {},
+  "sessions": {
+    "s_c1f3aca2ad1824": {
+      "agent_id": {
+        "tool": "droid",
+        "id": "4f1bd4f5-2b7e-4354-94e3-547035360ef9",
+        "model": "custom:z-ai/glm-5.3-flash-0"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
