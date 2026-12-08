@@ -6,21 +6,18 @@ import type {
 } from "@prime-agent/web-protocol/chat-protocol";
 import { ChatStreamEventDecodeSchema } from "@prime-agent/web-protocol/chat-protocol.zod";
 import type { ChatMessage, ChatStatus } from "@prime-agent/web-protocol/chat-types";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
 	createReconnectingEventSource,
 	createSseCursorStore,
 	type SseReconnectingController,
 } from "@/features/chat/hooks/chat-sse";
+import { useChatSessionStore } from "@/features/chat/hooks/use-chat-session-store";
 import type { ChatClient } from "@/features/chat/lib/chat-client";
 import { chatErrorFromStreamEvent, isUnknownSessionError, parseWithSchema } from "@/features/chat/lib/chat-fetch";
 import { createOptimisticUserMessage, removeOptimisticUserMessage } from "@/features/chat/lib/chat-helpers";
-import {
-	applyChatStreamEvent,
-	type ChatStreamSnapshot,
-	type ChatStreamTransition,
-	EMPTY_QUEUE_STATE,
-} from "@/features/chat/lib/chat-stream-state";
+import { EMPTY_QUEUE_STATE, type ChatStreamSnapshot } from "@/features/chat/lib/chat-stream-state";
+import { initialChatState } from "@/features/chat/model/chat-session-reducer";
 
 export type SubagentChatState = {
 	status: ChatStatus;
@@ -42,24 +39,13 @@ function childStatus(status: PrimeAgentRlmChild["status"]): ChatStatus {
 	return "ready";
 }
 
-function emptyState(): SubagentChatState {
-	return { status: "ready", loading: false, messages: [] };
-}
-
-/**
- * Creates an initial chat stream transition from a session response.
- *
- * @param response - The session response containing the initial messages, presentation, and metadata
- * @returns A chat stream transition initialized with the session snapshot
- */
-function initialTransition(response: ChatSessionResponse): ChatStreamTransition {
-	const snapshot: ChatStreamSnapshot = {
+function sessionSnapshot(response: ChatSessionResponse): ChatStreamSnapshot {
+	return {
 		messages: response.messages,
 		presentation: response.presentation,
 		queue: EMPTY_QUEUE_STATE,
 		sessionMetadata: response.session,
 	};
-	return { assistantId: null, snapshot };
 }
 
 /**
@@ -109,11 +95,10 @@ export function useSubagentChat({
 	stop: () => void;
 } {
 	const [reloadToken, setReloadToken] = useState(0);
-	const [state, setState] = useState<SubagentChatState>(emptyState);
+	const { state, dispatch } = useChatSessionStore({});
+	const [loading, setLoading] = useState(false);
 	/** Keeps the SSE stream connected while a locally sent turn is in flight. */
 	const [sendActive, setSendActive] = useState(false);
-	const transitionRef = useRef<ChatStreamTransition | null>(null);
-	const requestVersionRef = useRef(0);
 	const sendControllerRef = useRef<{
 		controller: AbortController;
 		parentSessionId: string;
@@ -124,33 +109,38 @@ export function useSubagentChat({
 	const childError = child?.error;
 	const childThreadIdentity =
 		enabled && parentSessionId && childId && childStatusValue ? `${parentSessionId}:${childId}` : null;
-	const [boundThreadIdentity, setBoundThreadIdentity] = useState(childThreadIdentity);
-	if (childThreadIdentity !== boundThreadIdentity) {
-		setBoundThreadIdentity(childThreadIdentity);
-		setState(emptyState());
-	}
-
-	useEffect(() => {
-		transitionRef.current = null;
-	}, [childThreadIdentity]);
+	const threadEpochRef = useRef(0);
+	const previousThreadRef = useRef(childThreadIdentity);
+	useLayoutEffect(() => {
+		if (previousThreadRef.current !== childThreadIdentity) {
+			previousThreadRef.current = childThreadIdentity;
+			dispatch({ type: "session/hydrated", snapshot: initialChatState({}).stream, resetAssistant: true });
+			dispatch({ type: "status", status: "ready" });
+			dispatch({ type: "error", error: null });
+		}
+		return () => {
+			// A send stays stoppable after switching threads, but its response
+			// cannot update the new thread.
+			threadEpochRef.current += 1;
+		};
+	}, [childThreadIdentity, dispatch]);
 
 	const refresh = useCallback(() => setReloadToken((value) => value + 1), []);
 
 	const sendMessage = async (text: string) => {
 		const trimmed = text.trim();
-		if (!trimmed || !parentSessionId || !childId) return;
+		if (!trimmed || !childThreadIdentity || !parentSessionId || !childId) return;
 		if (sendControllerRef.current) return;
 		const controller = new AbortController();
+		const threadEpoch = threadEpochRef.current;
+		const isCurrentSend = () => !controller.signal.aborted && threadEpoch === threadEpochRef.current;
 		sendControllerRef.current = { controller, parentSessionId, childId };
 		setSendActive(true);
 		const userMessage = createOptimisticUserMessage(trimmed);
-		setState((current) => ({
-			...current,
-			status: "streaming",
-			loading: false,
-			error: undefined,
-			messages: [...current.messages, userMessage],
-		}));
+		dispatch({ type: "messages/set", messages: (current) => [...current, userMessage] });
+		dispatch({ type: "status", status: "streaming" });
+		dispatch({ type: "error", error: null });
+		setLoading(false);
 		try {
 			// The POST response carries only control frames (start/done/error);
 			// live turn content arrives on the child SSE stream, which stays
@@ -158,38 +148,36 @@ export function useSubagentChat({
 			await client.streamMessage(
 				{ sessionId: parentSessionId, childId, message: trimmed, streamingBehavior: "steer" },
 				(event) => {
-					if (controller.signal.aborted) return;
+					if (!isCurrentSend()) return;
 					if (event.type === "error") throw chatErrorFromStreamEvent(event);
 					if (event.type === "start") {
-						setState((current) => ({ ...current, status: "streaming" }));
+						dispatch({ type: "status", status: "streaming" });
 					}
 				},
 				controller.signal,
 			);
-			if (controller.signal.aborted) return;
+			if (!isCurrentSend()) return;
 			try {
 				const response = await loadSession(parentSessionId, childId);
-				if (controller.signal.aborted) return;
-				const transition = initialTransition(response);
-				transitionRef.current = transition;
-				setState({
-					status: "ready",
-					loading: false,
-					messages: response.messages,
-					presentation: response.presentation,
-				});
+				if (!isCurrentSend()) return;
+				dispatch({ type: "session/hydrated", snapshot: sessionSnapshot(response), resetAssistant: true });
+				dispatch({ type: "status", status: "ready" });
+				dispatch({ type: "error", error: null });
+				setLoading(false);
 			} catch {
-				setState((current) => ({ ...current, status: "ready", loading: false }));
+				if (!isCurrentSend()) return;
+				dispatch({ type: "status", status: "ready" });
+				setLoading(false);
 			}
 		} catch (error) {
-			if (controller.signal.aborted) return;
-			setState((current) => ({
-				...current,
-				status: "error",
-				loading: false,
-				messages: removeOptimisticUserMessage(current.messages, userMessage.id),
-				error: error instanceof Error ? error : new Error(String(error)),
-			}));
+			if (!isCurrentSend()) return;
+			dispatch({
+				type: "messages/set",
+				messages: (current) => removeOptimisticUserMessage(current, userMessage.id),
+			});
+			dispatch({ type: "status", status: "error" });
+			dispatch({ type: "error", error: error instanceof Error ? error : new Error(String(error)) });
+			setLoading(false);
 		} finally {
 			if (sendControllerRef.current?.controller === controller) {
 				sendControllerRef.current = null;
@@ -212,13 +200,7 @@ export function useSubagentChat({
 	};
 
 	useEffect(() => {
-		const requestVersion = requestVersionRef.current + 1;
-		requestVersionRef.current = requestVersion;
-		const isCurrent = () => requestVersionRef.current === requestVersion;
-		if (reloadToken > 0) transitionRef.current = null;
-
 		if (!enabled || !parentSessionId || !childId || !childStatusValue) {
-			transitionRef.current = null;
 			return;
 		}
 
@@ -233,19 +215,15 @@ export function useSubagentChat({
 			allowZeroLastEventId: true,
 			removeWhenNoGeneration: true,
 		});
-		const isActive = () => !disposed && isCurrent();
+		const threadEpoch = threadEpochRef.current;
+		const isActive = () => !disposed && threadEpoch === threadEpochRef.current;
 
-		const updateFromTransition = (transition: ChatStreamTransition, nextStatus: ChatStatus, error?: Error) => {
+		const updateStatus = (status: ChatStatus, error: Error | null = null) => {
 			if (!isActive()) return;
-			currentStatus = nextStatus;
-			transitionRef.current = transition;
-			setState({
-				status: nextStatus,
-				loading: false,
-				messages: transition.snapshot.messages,
-				presentation: transition.snapshot.presentation,
-				...(error ? { error } : {}),
-			});
+			currentStatus = status;
+			dispatch({ type: "status", status });
+			dispatch({ type: "error", error });
+			setLoading(false);
 		};
 
 		const classifyAndReconnect = async (scheduleReconnect: () => void, closeStream: () => void) => {
@@ -259,7 +237,7 @@ export function useSubagentChat({
 				if (isUnknownSessionError(error)) {
 					closeStream();
 					const message = error instanceof Error ? error : new Error(String(error));
-					setState((current) => ({ ...current, status: "error", loading: false, error: message }));
+					updateStatus("error", message);
 					return;
 				}
 				scheduleReconnect();
@@ -269,18 +247,13 @@ export function useSubagentChat({
 		};
 
 		const load = async () => {
-			setState((current) => ({ ...current, loading: true, error: undefined }));
+			setLoading(true);
+			dispatch({ type: "error", error: null });
 			try {
 				const response = await loadSession(parentSessionId, childId);
 				if (!isActive()) return;
-				const transition = initialTransition(response);
-				transitionRef.current = transition;
-				setState({
-					status: currentStatus,
-					loading: false,
-					messages: response.messages,
-					presentation: response.presentation,
-				});
+				dispatch({ type: "session/hydrated", snapshot: sessionSnapshot(response), resetAssistant: true });
+				updateStatus(currentStatus);
 
 				if (childStatusValue !== "running" && childStatusValue !== "recovering" && !sendActive) return;
 
@@ -295,16 +268,13 @@ export function useSubagentChat({
 					},
 					onMalformedJson: () => {
 						subscription?.close();
-						setState((current) => ({
-							...current,
-							status: "error",
-							loading: false,
-							error: new Error(
-								"The subagent stream received an invalid event. Reload the conversation to refresh it.",
-							),
-						}));
+						updateStatus(
+							"error",
+							new Error("The subagent stream received an invalid event. Reload the conversation to refresh it."),
+						);
 					},
 					onMessage: (raw, sequence) => {
+						if (!isActive()) return;
 						if (sequence !== undefined) {
 							cursorStore.persist(sequence);
 						}
@@ -326,12 +296,7 @@ export function useSubagentChat({
 							frame = parseWithSchema(ChatStreamEventDecodeSchema, raw, "Subagent chat stream event");
 						} catch (error) {
 							subscription?.close();
-							setState((current) => ({
-								...current,
-								status: "error",
-								loading: false,
-								error: error instanceof Error ? error : new Error("Invalid subagent stream event"),
-							}));
+							updateStatus("error", error instanceof Error ? error : new Error("Invalid subagent stream event"));
 							return;
 						}
 
@@ -342,22 +307,20 @@ export function useSubagentChat({
 							return;
 						}
 
-						const currentTransition = transitionRef.current;
-						if (!currentTransition) return;
-						const nextTransition = applyChatStreamEvent(currentTransition, frame);
-						if (frame.type === "error") {
-							subscription?.close();
-							updateFromTransition(nextTransition, "error", chatErrorFromStreamEvent(frame));
-							return;
-						}
 						if (frame.type === "done" && frame.sessionReset) {
 							cursorStore.reset();
 							subscription?.close();
 							refresh();
 							return;
 						}
+						dispatch({ type: "stream/event", event: frame });
+						if (frame.type === "error") {
+							subscription?.close();
+							updateStatus("error", chatErrorFromStreamEvent(frame));
+							return;
+						}
 						if (frame.type === "done") {
-							updateFromTransition(nextTransition, "ready");
+							updateStatus("ready");
 							return;
 						}
 						if (frame.type === "session_snapshot") {
@@ -368,7 +331,7 @@ export function useSubagentChat({
 							if (frame.terminal) {
 								subscription?.close();
 							}
-							updateFromTransition(nextTransition, frame.status, snapshotError);
+							updateStatus(frame.status, snapshotError ?? null);
 							return;
 						}
 						if (frame.type === "state") {
@@ -378,10 +341,10 @@ export function useSubagentChat({
 									: frame.state.name === "agent_end" || frame.state.name === "turn_end"
 										? "ready"
 										: currentStatus;
-							updateFromTransition(nextTransition, nextStatus);
+							updateStatus(nextStatus);
 							return;
 						}
-						updateFromTransition(nextTransition, currentStatus);
+						updateStatus(currentStatus);
 					},
 					onError: ({ scheduleReconnect, close }) => {
 						void classifyAndReconnect(scheduleReconnect, close);
@@ -391,12 +354,7 @@ export function useSubagentChat({
 				subscription.connect();
 			} catch (error) {
 				if (!isActive()) return;
-				setState((current) => ({
-					...current,
-					status: "error",
-					loading: false,
-					error: error instanceof Error ? error : new Error(String(error)),
-				}));
+				updateStatus("error", error instanceof Error ? error : new Error(String(error)));
 			}
 		};
 
@@ -410,6 +368,7 @@ export function useSubagentChat({
 		childError,
 		childStatusValue,
 		client,
+		dispatch,
 		enabled,
 		loadSession,
 		parentSessionId,
@@ -418,5 +377,15 @@ export function useSubagentChat({
 		sendActive,
 	]);
 
-	return { ...state, refresh, sendMessage, sending: sendActive, stop };
+	return {
+		status: state.status,
+		error: state.error ?? undefined,
+		loading: Boolean(childThreadIdentity) && loading,
+		messages: state.stream.messages,
+		presentation: state.stream.presentation,
+		refresh,
+		sendMessage,
+		sending: sendActive,
+		stop,
+	};
 }

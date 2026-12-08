@@ -25,7 +25,7 @@ export type ChatState = {
 
 export type ChatAction =
 	| { type: "stream/event"; event: ChatStreamEvent }
-	| { type: "session/hydrated"; snapshot: ChatStreamSnapshot }
+	| { type: "session/hydrated"; snapshot: ChatStreamSnapshot; resetAssistant?: boolean }
 	| { type: "session/reset"; metadata: ChatSessionMetadata }
 	| { type: "session/metadata"; metadata: ChatSessionMetadata }
 	| {
@@ -94,12 +94,12 @@ export function chatSessionReducer(
 			};
 		}
 		case "session/hydrated": {
-			// Hydration replaces the visible snapshot but not the in-flight
-			// assistant bubble: a resync that lands mid-turn must keep applying
-			// deltas to the same bubble the stream already opened.
+			// Preserve the open bubble for main-session resync. A child reload
+			// replaces the thread, so its next frame must use the new snapshot.
 			return {
 				...state,
 				stream: action.snapshot,
+				assistantId: action.resetAssistant ? null : state.assistantId,
 			};
 		}
 		case "session/reset": {
@@ -159,12 +159,14 @@ export function chatSessionReducer(
 			};
 		}
 		case "status": {
+			if (state.status === action.status) return state;
 			return {
 				...state,
 				status: action.status,
 			};
 		}
 		case "error": {
+			if (state.error === action.error) return state;
 			return {
 				...state,
 				error: action.error,

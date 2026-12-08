@@ -223,6 +223,32 @@ describe("useSubagentChat sendMessage", () => {
 		expect(abortSession).toHaveBeenCalledWith({ sessionId: "parent", childId: "child-1" });
 	});
 
+	it("ignores reconciliation from a child that is no longer selected", async () => {
+		installEventSource();
+		const { result, rerender, child, loadSession } = createSendHarness([]);
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		let finish!: (value: ChatSessionResponse) => void;
+		loadSession.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					finish = resolve;
+				}),
+		);
+		let pendingSend: Promise<void> | undefined;
+		act(() => {
+			pendingSend = result.current.sendMessage("go deeper");
+		});
+		await waitFor(() => expect(finish).toBeTypeOf("function"));
+		loadSession.mockResolvedValue(response([message("new", "Second worker reply")]));
+		rerender({ selectedChild: { ...child, id: "child-2", label: "Second worker" } });
+		await waitFor(() => expect(result.current.messages).toEqual([message("new", "Second worker reply")]));
+		await act(async () => {
+			finish(response([message("old", "First worker reply")]));
+			await pendingSend;
+		});
+		expect(result.current.messages).toEqual([message("new", "Second worker reply")]);
+	});
+
 	it("stops the child whose send remains in flight after selection changes", async () => {
 		installEventSource();
 		const { result, rerender, child, streamMessage, abortSession } = createSendHarness();
