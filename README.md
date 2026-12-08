@@ -11,7 +11,8 @@ commands, and produces results. Fleet provides the interface and runs the stock,
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![CircleCI](https://dl.circleci.com/status-badge/img/circleci/SomxVLJYMpo86z6XUrZBUq/77Axvw4aep78EpwCW6Nsyh/tree/main.svg?style=svg)](https://dl.circleci.com/status-badge/redirect/circleci/SomxVLJYMpo86z6XUrZBUq/77Axvw4aep78EpwCW6Nsyh/tree/main)
 
-https://github.com/user-attachments/assets/3ea9344f-cb32-4568-a2ef-2012aa79e139
+<img width="2474" height="1155" alt="prime-agent" src="https://github.com/user-attachments/assets/c358d792-8804-463e-aa51-6ac964959e8c" />
+
 
 ## What you can do
 
