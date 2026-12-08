@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.12
+
+### Patch Changes
+
+- eff5d80: The web app now keeps the open project, session, and side panel in the URL. Sessions have shareable links (`/p/<project>/s/<session>`), browser back and forward move between the sessions you visited, and reloading or sharing a link restores the same session and open panel instead of starting a new chat. `/` opens the project you used last, and an unknown session or project redirects to a real one instead of failing.
+
+   Behind the scenes the app also dropped redundant client directives and manual memoization, moved tests next to their suites, split oversized modules, and grouped product code into feature folders. There is no visual change.
+
+- 75e1218: Main and subagent chats now use the same streaming state logic. A recovered reply continues in the original assistant bubble, and a late reply from one subagent no longer overwrites the transcript of another.
+
 ## 0.13.11
 
 ### Patch Changes
