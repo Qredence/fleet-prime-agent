@@ -1,5 +1,3 @@
-"use client";
-
 import {
 	Children,
 	cloneElement,
@@ -7,7 +5,6 @@ import {
 	forwardRef,
 	isValidElement,
 	useContext,
-	useMemo,
 	useRef,
 	type HTMLAttributes,
 	type MutableRefObject,
@@ -135,20 +132,17 @@ const CardGroup = forwardRef<HTMLDivElement, CardGroupProps>(
 		const outlined = border === "outlined";
 		const divided = !separated;
 
-		const contextValue = useMemo<CardGroupContextValue>(
-			() => ({
-				registerItem,
-				activeIndex,
-				selectedIndex,
-				orientation,
-				columns,
-				count,
-				separated,
-				divided,
-				outlined,
-			}),
-			[registerItem, activeIndex, selectedIndex, orientation, columns, count, separated, divided, outlined],
-		);
+		const contextValue = {
+			registerItem,
+			activeIndex,
+			selectedIndex,
+			orientation,
+			columns,
+			count,
+			separated,
+			divided,
+			outlined,
+		};
 
 		return (
 			<CardGroupContext.Provider value={contextValue}>
@@ -321,10 +315,7 @@ const Card = forwardRef<HTMLDivElement, CardProps>(
 				)
 			) : null;
 
-		const cardContext = useMemo<CardContextValue>(
-			() => ({ emphasized, orientation, clickable }),
-			[emphasized, orientation, clickable],
-		);
+		const cardContext = { emphasized, orientation, clickable };
 
 		const card = (
 			<CardContext.Provider value={cardContext}>

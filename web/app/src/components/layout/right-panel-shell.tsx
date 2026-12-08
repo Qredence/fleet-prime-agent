@@ -1,5 +1,5 @@
 import { Library } from "lucide-react";
-import { type PointerEvent as ReactPointerEvent, useMemo, useSyncExternalStore } from "react";
+import { type PointerEvent as ReactPointerEvent, useSyncExternalStore } from "react";
 import { ResizableCanvas } from "@/components/layout/resizable-canvas";
 import type { RightPanelData, WorkspacePanelData } from "@/components/layout/right-panel-data";
 import { MobilePanel, RightPanelTabs } from "@/components/layout/right-panel-launcher";
@@ -88,13 +88,10 @@ export function RightPanelShell({
 		<RightPanelContent panel={rightPanel} data={chat} workspace={workspace} onOpenUIAction={onOpenUIAction} />
 	);
 	const panelGroup = rightPanel ? getRightPanelGroup(rightPanel) : undefined;
-	const groupTabs = useMemo(
-		() =>
-			panelGroup && panelGroup.panels.length > 1
-				? panelGroup.panels.map((panel) => ({ id: panel, label: GROUP_VIEW_LABELS[panel] }))
-				: [],
-		[panelGroup],
-	);
+	const groupTabs =
+		panelGroup && panelGroup.panels.length > 1
+			? panelGroup.panels.map((panel) => ({ id: panel, label: GROUP_VIEW_LABELS[panel] }))
+			: [];
 	const fillBody = rightPanel !== null && FILL_BODY_PANELS.has(rightPanel);
 	const content = (
 		<>

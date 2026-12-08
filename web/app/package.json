@@ -19,6 +19,7 @@
     "check:openui": "tsx scripts/generate-openui-contract.ts --check && tsx scripts/openui-render-check.tsx",
     "check:openui-render": "tsx scripts/openui-render-check.tsx",
     "check:components": "tsx scripts/component-contract-check.ts",
+    "check:app-shape": "node scripts/check-app-shape.mjs",
     "check:all": "node scripts/render-checks.mjs"
   },
   "dependencies": {

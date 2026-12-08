@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page, type Route } from "@playwright/test";
+import { createWorkspaceFixture, mockWorkspaceCollections, type WorkspaceFixture } from "./workspace-fixtures";
 
 async function clickCenter(page: Page, locator: Locator) {
 	const box = await locator.boundingBox();
@@ -44,13 +45,15 @@ function isGetPath(response: { url(): string; request(): { method(): string } },
 }
 
 /** Keep welcome/settings smokes off persisted Prime transcripts and live POSTs. */
-async function mockEmptyWelcomeChat(page: Page, sessionId: string) {
+async function mockEmptyWelcomeChat(page: Page, sessionId: string): Promise<WorkspaceFixture> {
+	const fixture = createWorkspaceFixture([sessionId]);
 	await page.route("**/api/chat**", async (route) => {
 		const request = route.request();
 		const pathname = new URL(request.url()).pathname;
 		if (await fulfillEmptyChatEvents(route, pathname)) return;
 		if (await fulfillEmptyChatSession(route, pathname, request.method(), sessionId)) return;
 		if (pathname === "/api/chat/new" && request.method() === "POST") {
+			fixture.addSession(sessionId);
 			await route.fulfill({
 				status: 200,
 				contentType: "application/json",
@@ -68,6 +71,8 @@ async function mockEmptyWelcomeChat(page: Page, sessionId: string) {
 		}
 		await route.continue();
 	});
+	await mockWorkspaceCollections(page, fixture);
+	return fixture;
 }
 
 /**
@@ -344,6 +349,7 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 	test("first empty-state submit switches to the normal docked composer", async ({ page }) => {
 		let chatPostCount = 0;
 		let submittedOpenUI: boolean | undefined;
+		const fixture = createWorkspaceFixture(["welcome-smoke-session"]);
 		await page.route("**/api/chat**", async (route) => {
 			const request = route.request();
 			const pathname = new URL(request.url()).pathname;
@@ -369,6 +375,7 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 			}
 			await route.continue();
 		});
+		await mockWorkspaceCollections(page, fixture);
 
 		await page.setViewportSize({ width: 1400, height: 900 });
 		await page.goto("/");
@@ -461,6 +468,7 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 		};
 		const terminalPartsWithRichDetails = [ipythonEnd, ...terminalParts, editPart, citationPart];
 
+		const fixture = createWorkspaceFixture(["trace-smoke-session"]);
 		await page.route("**/api/chat**", async (route) => {
 			const request = route.request();
 			const pathname = new URL(request.url()).pathname;
@@ -536,6 +544,7 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 				body: stream,
 			});
 		});
+		await mockWorkspaceCollections(page, fixture);
 
 		await page.setViewportSize({ width: 1400, height: 900 });
 		await page.goto("/");
@@ -645,10 +654,11 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 	});
 
 	test("New chat starts empty after leaving a draft in Artifacts", async ({ page }) => {
-		await mockEmptyWelcomeChat(page, "draft-before-new-chat");
-		await page.route("**/api/chat/new", (route) =>
-			route.fulfill({ json: { session: { sessionId: "new-conversation" }, messages: [] } }),
-		);
+		const fixture = await mockEmptyWelcomeChat(page, "draft-before-new-chat");
+		await page.route("**/api/chat/new", (route) => {
+			fixture.addSession("new-conversation");
+			return route.fulfill({ json: { session: { sessionId: "new-conversation" }, messages: [] } });
+		});
 		const commandsResponse = page.waitForResponse((response) => isGetPath(response, "/api/chat/commands"));
 		await page.goto("/");
 		await commandsResponse;
@@ -734,6 +744,7 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 	});
 
 	test("chat preserves the desktop panel tabs and close behavior", async ({ page }) => {
+		await mockEmptyWelcomeChat(page, "panel-tabs-session");
 		const browserErrors: string[] = [];
 		page.on("console", (message) => {
 			if (message.type() === "error") browserErrors.push(message.text());
@@ -767,35 +778,30 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 		}
 		await expect(page.getByTestId("chat-header").getByTestId("right-panel-inline-launcher")).toBeHidden();
 
-		const session = visiblePanelTabs.getByRole("tab", { name: "Session", exact: true });
 		const workspace = visiblePanelTabs.getByRole("tab", { name: "Workspace", exact: true });
+		const dashboards = visiblePanelTabs.getByRole("tab", { name: "Dashboards", exact: true });
 		const subagents = visiblePanelTabs.getByRole("tab", { name: "Subagents", exact: true });
-		const artifacts = visiblePanelTabs.getByRole("tab", { name: /^Artifacts/ });
-		await expect(session).toBeVisible();
 		await expect(workspace).toBeVisible();
+		await expect(dashboards).toBeVisible();
 		await expect(subagents).toBeVisible();
-		await expect(artifacts).toBeVisible();
 		await expect(visiblePanelTabs).toHaveAttribute("data-panel-launcher-mode", "tabs");
 
-		await clickCenter(page, artifacts);
-		await expect(visiblePanelTabs).toHaveAttribute("data-active-panel", "artifacts");
-		await expect(page.getByTestId("pi-artifacts-canvas")).toBeVisible();
-
-		await clickCenter(page, session);
-		await expect(visiblePanelTabs).toHaveAttribute("data-active-panel", "session-insights");
-		const sessionInsightsCanvas = page.getByTestId("pi-session-insights-canvas");
-		await expect(sessionInsightsCanvas).toBeVisible();
-		await expect(sessionInsightsCanvas).toHaveCSS("transform", "none");
-		await sessionInsightsCanvas.getByRole("button", { name: "Close panel", exact: true }).click();
-		await expect(page.getByTestId("pi-session-insights-canvas")).toHaveCount(0);
-		await expect(panelToggle).toBeVisible();
-		await clickCenter(page, panelToggle);
-		await expect(sessionInsightsCanvas).toBeVisible();
-		await expect(sessionInsightsCanvas).toHaveCSS("transform", "none");
+		await clickCenter(page, dashboards);
+		await expect(visiblePanelTabs).toHaveAttribute("data-active-panel", "dashboards");
+		await expect(page.getByTestId("pi-dashboards-canvas")).toBeVisible();
 
 		await clickCenter(page, subagents);
 		await expect(visiblePanelTabs).toHaveAttribute("data-active-panel", "subagents");
-		await expect(page.getByTestId("pi-subagents-canvas")).toBeVisible();
+		const subagentsCanvas = page.getByTestId("pi-subagents-canvas");
+		await expect(subagentsCanvas).toBeVisible();
+		await expect(subagentsCanvas).toHaveCSS("transform", "none");
+		await subagentsCanvas.getByRole("button", { name: "Close panel", exact: true }).click();
+		await expect(page.getByTestId("pi-subagents-canvas")).toHaveCount(0);
+		await expect(panelToggle).toBeVisible();
+		await clickCenter(page, panelToggle);
+		await expect(subagentsCanvas).toBeVisible();
+		await expect(subagentsCanvas).toHaveCSS("transform", "none");
+
 		await clickCenter(page, workspace);
 		await expect(workspaceCanvas).toBeVisible();
 		await expect(workspaceCanvas).toHaveCSS("transform", "none");
@@ -834,29 +840,29 @@ card = LargeCard([Table([Col("Status", ["Previous result"])])], false)`;
 		const panelSelect = panelTabs.getByRole("combobox", { name: "Select panel", exact: true });
 		await expect(panelSelect).toBeVisible();
 		await panelSelect.click();
-		await expect(page.locator('[role="option"]:visible')).toHaveCount(5);
-		await page.getByRole("option", { name: "Artifacts", exact: true }).click();
-		await expect(visiblePanelTabs).toHaveAttribute("data-active-panel", "artifacts");
-		await expect(page.getByTestId("pi-artifacts-canvas")).toBeVisible();
-		await page.getByTestId("pi-artifacts-canvas").getByRole("button", { name: "Close panel", exact: true }).click();
-		await expect(page.getByTestId("pi-artifacts-canvas")).toHaveCount(0);
+		await expect(page.locator('[role="option"]:visible')).toHaveCount(3);
+		await page.getByRole("option", { name: "Dashboards", exact: true }).click();
+		await expect(visiblePanelTabs).toHaveAttribute("data-active-panel", "dashboards");
+		await expect(page.getByTestId("pi-dashboards-canvas")).toBeVisible();
+		await page.getByTestId("pi-dashboards-canvas").getByRole("button", { name: "Close panel", exact: true }).click();
+		await expect(page.getByTestId("pi-dashboards-canvas")).toHaveCount(0);
 		await expect(panelToggle).toBeVisible();
 
 		expect(browserErrors).toEqual([]);
 	});
 
-	test("Escape closes the desktop Artifacts panel and returns focus to the composer", async ({ page }) => {
+	test("Escape closes the desktop Artifacts column and returns focus to the composer", async ({ page }) => {
 		await page.setViewportSize({ width: 1400, height: 900 });
-		await page.route("**/api/chat/sessions", (route) => route.fulfill({ json: { sessions: [] } }));
+		await mockEmptyWelcomeChat(page, "escape-artifacts-session");
 		const sessionsLoaded = page.waitForResponse((response) => isGetPath(response, "/api/chat/sessions"));
 		await page.goto("/");
 		await sessionsLoaded;
 		await page.getByRole("textbox", { name: "Prompt" }).focus();
 		await page.keyboard.press("Control+Shift+Digit3");
-		const artifactsCanvas = page.getByTestId("pi-artifacts-canvas");
-		await expect(artifactsCanvas).toBeFocused();
-		await artifactsCanvas.press("Escape");
-		await expect(page.getByTestId("pi-artifacts-canvas")).toHaveCount(0);
+		const artifactsColumn = page.getByTestId("chat-column-artifacts");
+		await expect(artifactsColumn).toBeFocused();
+		await artifactsColumn.press("Escape");
+		await expect(page.getByTestId("chat-column-artifacts")).toHaveCount(0);
 		await expect(page.getByRole("textbox", { name: "Prompt" })).toBeFocused();
 	});
 

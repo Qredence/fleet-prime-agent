@@ -1,5 +1,3 @@
-"use client";
-
 import { type HTMLMotionProps, m, useReducedMotion } from "motion/react";
 import {
 	type ButtonHTMLAttributes,
@@ -13,7 +11,6 @@ import {
 	useContext,
 	useEffect,
 	useId,
-	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -126,9 +123,9 @@ export function AnimatedSidebarProvider({
 	const reduce = useReducedMotion() ?? false;
 	const generatedId = useId();
 	const triggerRef = useRef<HTMLButtonElement>(null);
-	const registerTrigger = useCallback((node: HTMLButtonElement | null) => {
+	const registerTrigger = (node: HTMLButtonElement | null) => {
 		triggerRef.current = node;
-	}, []);
+	};
 	const desktopOpen = open ?? internalOpen;
 	const mobileOpen = openMobile ?? internalOpenMobile;
 
@@ -153,22 +150,19 @@ export function AnimatedSidebarProvider({
 		else setOpen(!desktopOpen);
 	}, [desktopOpen, isMobile, mobileOpen, setOpen, setOpenMobile]);
 
-	const sidebarContextValue: AnimatedSidebarContextValue = useMemo(
-		() => ({
-			isMobile,
-			layoutId: `${generatedId}-active`,
-			open: desktopOpen,
-			openMobile: mobileOpen,
-			reduce,
-			setOpen,
-			setOpenMobile,
-			state: desktopOpen ? "expanded" : "collapsed",
-			toggleSidebar,
-			triggerRef,
-			registerTrigger,
-		}),
-		[desktopOpen, generatedId, isMobile, mobileOpen, reduce, registerTrigger, setOpen, setOpenMobile, toggleSidebar],
-	);
+	const sidebarContextValue: AnimatedSidebarContextValue = {
+		isMobile,
+		layoutId: `${generatedId}-active`,
+		open: desktopOpen,
+		openMobile: mobileOpen,
+		reduce,
+		setOpen,
+		setOpenMobile,
+		state: desktopOpen ? "expanded" : "collapsed",
+		toggleSidebar,
+		triggerRef,
+		registerTrigger,
+	};
 
 	useEffect(() => {
 		const handleShortcut = (event: KeyboardEvent) => {
@@ -236,7 +230,7 @@ function MobileSidebar({
 	side: SidebarSide;
 }) {
 	const context = useAnimatedSidebar();
-	const mobilePanelContextValue = useMemo(() => ({ collapsed: false, collapsible: "none" as const, side }), [side]);
+	const mobilePanelContextValue = { collapsed: false, collapsible: "none" as const, side };
 
 	return (
 		<MobileDrawer
@@ -300,7 +294,7 @@ export const AnimatedSidebar = forwardRef<HTMLElement, AnimatedSidebarProps>(fun
 			: carded
 				? "calc(var(--sidebar-width) + 1rem)"
 				: "var(--sidebar-width)";
-	const panelContextValue = useMemo(() => ({ collapsed, collapsible, side }), [collapsed, collapsible, side]);
+	const panelContextValue = { collapsed, collapsible, side };
 
 	if (context.isMobile) {
 		return (

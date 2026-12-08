@@ -12,15 +12,15 @@
 				],
 			},
 			{
-				"files": ["src/hooks/chat/use-pi-chat.ts"],
+				"files": ["src/features/chat/hooks/use-pi-chat.ts"],
 				"rules": ["react-doctor/effect-needs-cleanup"],
 			},
 			{
-				"files": ["src/components/settings/providers/add-models-dialog.tsx"],
+				"files": ["src/features/settings/components/providers/add-models-dialog.tsx"],
 				"rules": ["react-doctor/js-set-map-lookups"],
 			},
 			{
-				"files": ["src/components/workspace/workspace-panel.tsx"],
+				"files": ["src/features/workspace/components/workspace-panel.tsx"],
 				"rules": [
 					"react-doctor/no-adjust-state-on-prop-change",
 					"react-doctor/exhaustive-deps",
@@ -32,11 +32,11 @@
 				"rules": ["react-doctor/prefer-dynamic-import"],
 			},
 			{
-				"files": ["src/lib/chat/plan-state.ts"],
+				"files": ["src/features/chat/lib/plan-state.ts"],
 				"rules": ["deslop/unused-export"],
 			},
 			{
-				"files": ["src/components/sessions/session-sidebar/resource-tree.tsx"],
+				"files": ["src/features/sessions/components/session-sidebar/resource-tree.tsx"],
 				"rules": [
 					"react-doctor/no-render-prop-children",
 					"react-doctor/no-pass-live-state-to-parent",
@@ -45,35 +45,38 @@
 				],
 			},
 			{
-				"files": ["src/components/sessions/session-sidebar/project-list.tsx"],
+				"files": ["src/features/sessions/components/session-sidebar/project-list.tsx"],
 				"rules": ["react-doctor/no-render-prop-children"],
 			},
 			{
 				"files": [
-					"src/hooks/sessions/use-session-sidebar.ts",
-					"src/components/sessions/session-sidebar/navigation.tsx",
+					"src/features/sessions/hooks/use-session-sidebar.ts",
+					"src/features/sessions/components/session-sidebar/navigation.tsx",
 				],
 				"rules": ["react-doctor/no-pass-live-state-to-parent", "react-doctor/no-pass-data-to-parent"],
 			},
 			{
 				"files": [
-					"src/components/tools/file-diff.tsx",
-					"src/components/tools/todo-list.tsx",
-					"src/components/tools/tool-approval.tsx",
-					"src/components/tools/tool-result.tsx",
+					"src/features/tools/components/file-diff.tsx",
+					"src/features/tools/components/todo-list.tsx",
+					"src/features/tools/components/tool-approval.tsx",
+					"src/features/tools/components/tool-result.tsx",
 				],
 				"rules": ["react-doctor/no-adjust-state-on-prop-change", "react-doctor/no-pass-data-to-parent"],
 			},
 			{
-				"files": ["src/components/artifacts/artifacts-panel.tsx"],
+				"files": ["src/features/artifacts/components/artifacts-panel.tsx"],
 				"rules": ["react-doctor/no-adjust-state-on-prop-change"],
 			},
 			{
-				"files": ["src/components/chat/transcript/session-reasoning-panel.tsx"],
+				"files": ["src/features/chat/components/transcript/session-reasoning-panel.tsx"],
 				"rules": ["react-doctor/no-transition-all", "react-doctor/no-array-index-as-key"],
 			},
 			{
-				"files": ["src/components/tools/tool-result.tsx", "src/components/workspace/file-tree.tsx"],
+				"files": [
+					"src/features/tools/components/tool-result.tsx",
+					"src/features/workspace/components/file-tree.tsx",
+				],
 				"rules": [
 					"react-doctor/use-lazy-motion",
 					"react-doctor/prefer-module-scope-static-value",
@@ -81,7 +84,7 @@
 				],
 			},
 			{
-				"files": ["src/components/chat/composer/composer-controls.tsx"],
+				"files": ["src/features/chat/components/composer/composer-controls.tsx"],
 				"rules": ["react-doctor/only-export-components"],
 			},
 			{
@@ -92,9 +95,9 @@
 				"files": [
 					"src/components/ui/chart.tsx",
 					"src/components/ui/toast.tsx",
-					"src/components/chat/markdown/markdown.tsx",
-					"src/components/chat/transcript/message-turns.tsx",
-					"src/components/tools/session-agent-plan.tsx",
+					"src/features/chat/components/markdown/markdown.tsx",
+					"src/features/chat/components/transcript/message-turns.tsx",
+					"src/features/tools/components/session-agent-plan.tsx",
 				],
 				"rules": ["react-doctor/only-export-components"],
 			},
@@ -103,11 +106,11 @@
 				"rules": ["react-doctor/no-multi-component-file", "react-doctor/no-multi-comp"],
 			},
 			{
-				"files": ["src/hooks/chat/use-pi-chat.ts"],
+				"files": ["src/features/chat/hooks/use-pi-chat.ts"],
 				"rules": ["react-doctor/no-set-state-after-await-in-effect"],
 			},
 			{
-				"files": ["src/components/chat/perf/chat-render.bench.tsx"],
+				"files": ["src/features/chat/components/perf/chat-render.bench.tsx"],
 				"rules": ["deslop/unused-file"],
 			},
 		],

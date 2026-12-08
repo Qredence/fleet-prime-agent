@@ -57,10 +57,10 @@ test("restricts server imports to API routes, including types, re-exports and dy
 		'export * from "@prime-agent/web-server/private";',
 		'const server = import /* server */ ("@prime-agent/web-server");',
 		'const server = require("@prime-agent/web-server");',
-		'import { PrimeBridge } from "../../../../server/src/prime-bridge";',
+		'import { PrimeBridge } from "../../../../../server/src/prime-bridge";',
 	]) {
 		assert.notEqual(
-			findWebServerImportViolations("web/app/src/components/chat/example.ts", source).length,
+			findWebServerImportViolations("web/app/src/features/chat/components/example.ts", source).length,
 			0,
 			source,
 		);

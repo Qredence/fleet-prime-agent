@@ -15,6 +15,7 @@ import { Route as ConnectorsRouteImport } from './routes/connectors'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
 import { Route as ApiProjectsRouteImport } from './routes/api/projects'
+import { Route as PProjectIdRouteImport } from './routes/p.$projectId'
 import { Route as ApiChatAbortRouteImport } from './routes/api/chat/abort'
 import { Route as ApiChatArtifactsRouteImport } from './routes/api/chat/artifacts'
 import { Route as ApiChatCommandRouteImport } from './routes/api/chat/command'
@@ -38,6 +39,7 @@ import { Route as ApiProjectsBrowseRouteImport } from './routes/api/projects/bro
 import { Route as ApiProjectsForkRouteImport } from './routes/api/projects/fork'
 import { Route as ApiWorkspaceFileRouteImport } from './routes/api/workspace/file'
 import { Route as ApiWorkspaceTreeRouteImport } from './routes/api/workspace/tree'
+import { Route as PProjectIdIndexRouteImport } from './routes/p.$projectId.index'
 import { Route as ApiChatDashboardsInterpreterRouteImport } from './routes/api/chat/dashboards/interpreter'
 import { Route as ApiChatDashboardsTokenRouteImport } from './routes/api/chat/dashboards/token'
 import { Route as ApiChatMcpOauthRouteImport } from './routes/api/chat/mcp/oauth'
@@ -45,6 +47,7 @@ import { Route as ApiChatMcpTokenRouteImport } from './routes/api/chat/mcp/token
 import { Route as ApiChatModelsDiscoverRouteImport } from './routes/api/chat/models/discover'
 import { Route as ApiChatOpenuiToolRouteImport } from './routes/api/chat/openui/tool'
 import { Route as ApiChatProvidersOauthRouteImport } from './routes/api/chat/providers/oauth'
+import { Route as PProjectIdSSessionIdRouteImport } from './routes/p.$projectId.s.$sessionId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -74,6 +77,11 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
 const ApiProjectsRoute = ApiProjectsRouteImport.update({
   id: '/api/projects',
   path: '/api/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PProjectIdRoute = PProjectIdRouteImport.update({
+  id: '/p/$projectId',
+  path: '/p/$projectId',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiChatAbortRoute = ApiChatAbortRouteImport.update({
@@ -191,6 +199,11 @@ const ApiWorkspaceTreeRoute = ApiWorkspaceTreeRouteImport.update({
   path: '/api/workspace/tree',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PProjectIdIndexRoute = PProjectIdIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => PProjectIdRoute,
+} as any)
 const ApiChatDashboardsInterpreterRoute =
   ApiChatDashboardsInterpreterRouteImport.update({
     id: '/interpreter',
@@ -227,6 +240,11 @@ const ApiChatProvidersOauthRoute = ApiChatProvidersOauthRouteImport.update({
   path: '/oauth',
   getParentRoute: () => ApiChatProvidersRoute,
 } as any)
+const PProjectIdSSessionIdRoute = PProjectIdSSessionIdRouteImport.update({
+  id: '/s/$sessionId',
+  path: '/s/$sessionId',
+  getParentRoute: () => PProjectIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -235,6 +253,7 @@ export interface FileRoutesByFullPath {
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/projects': typeof ApiProjectsRouteWithChildren
+  '/p/$projectId': typeof PProjectIdRouteWithChildren
   '/api/chat/abort': typeof ApiChatAbortRoute
   '/api/chat/artifacts': typeof ApiChatArtifactsRoute
   '/api/chat/command': typeof ApiChatCommandRoute
@@ -258,6 +277,7 @@ export interface FileRoutesByFullPath {
   '/api/projects/fork': typeof ApiProjectsForkRoute
   '/api/workspace/file': typeof ApiWorkspaceFileRoute
   '/api/workspace/tree': typeof ApiWorkspaceTreeRoute
+  '/p/$projectId/': typeof PProjectIdIndexRoute
   '/api/chat/dashboards/interpreter': typeof ApiChatDashboardsInterpreterRoute
   '/api/chat/dashboards/token': typeof ApiChatDashboardsTokenRoute
   '/api/chat/mcp/oauth': typeof ApiChatMcpOauthRoute
@@ -265,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/api/chat/models/discover': typeof ApiChatModelsDiscoverRoute
   '/api/chat/openui/tool': typeof ApiChatOpenuiToolRoute
   '/api/chat/providers/oauth': typeof ApiChatProvidersOauthRoute
+  '/p/$projectId/s/$sessionId': typeof PProjectIdSSessionIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -296,6 +317,7 @@ export interface FileRoutesByTo {
   '/api/projects/fork': typeof ApiProjectsForkRoute
   '/api/workspace/file': typeof ApiWorkspaceFileRoute
   '/api/workspace/tree': typeof ApiWorkspaceTreeRoute
+  '/p/$projectId': typeof PProjectIdIndexRoute
   '/api/chat/dashboards/interpreter': typeof ApiChatDashboardsInterpreterRoute
   '/api/chat/dashboards/token': typeof ApiChatDashboardsTokenRoute
   '/api/chat/mcp/oauth': typeof ApiChatMcpOauthRoute
@@ -303,6 +325,7 @@ export interface FileRoutesByTo {
   '/api/chat/models/discover': typeof ApiChatModelsDiscoverRoute
   '/api/chat/openui/tool': typeof ApiChatOpenuiToolRoute
   '/api/chat/providers/oauth': typeof ApiChatProvidersOauthRoute
+  '/p/$projectId/s/$sessionId': typeof PProjectIdSSessionIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -312,6 +335,7 @@ export interface FileRoutesById {
   '/api/chat': typeof ApiChatRouteWithChildren
   '/api/health': typeof ApiHealthRoute
   '/api/projects': typeof ApiProjectsRouteWithChildren
+  '/p/$projectId': typeof PProjectIdRouteWithChildren
   '/api/chat/abort': typeof ApiChatAbortRoute
   '/api/chat/artifacts': typeof ApiChatArtifactsRoute
   '/api/chat/command': typeof ApiChatCommandRoute
@@ -335,6 +359,7 @@ export interface FileRoutesById {
   '/api/projects/fork': typeof ApiProjectsForkRoute
   '/api/workspace/file': typeof ApiWorkspaceFileRoute
   '/api/workspace/tree': typeof ApiWorkspaceTreeRoute
+  '/p/$projectId/': typeof PProjectIdIndexRoute
   '/api/chat/dashboards/interpreter': typeof ApiChatDashboardsInterpreterRoute
   '/api/chat/dashboards/token': typeof ApiChatDashboardsTokenRoute
   '/api/chat/mcp/oauth': typeof ApiChatMcpOauthRoute
@@ -342,6 +367,7 @@ export interface FileRoutesById {
   '/api/chat/models/discover': typeof ApiChatModelsDiscoverRoute
   '/api/chat/openui/tool': typeof ApiChatOpenuiToolRoute
   '/api/chat/providers/oauth': typeof ApiChatProvidersOauthRoute
+  '/p/$projectId/s/$sessionId': typeof PProjectIdSSessionIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -352,6 +378,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/health'
     | '/api/projects'
+    | '/p/$projectId'
     | '/api/chat/abort'
     | '/api/chat/artifacts'
     | '/api/chat/command'
@@ -375,6 +402,7 @@ export interface FileRouteTypes {
     | '/api/projects/fork'
     | '/api/workspace/file'
     | '/api/workspace/tree'
+    | '/p/$projectId/'
     | '/api/chat/dashboards/interpreter'
     | '/api/chat/dashboards/token'
     | '/api/chat/mcp/oauth'
@@ -382,6 +410,7 @@ export interface FileRouteTypes {
     | '/api/chat/models/discover'
     | '/api/chat/openui/tool'
     | '/api/chat/providers/oauth'
+    | '/p/$projectId/s/$sessionId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -413,6 +442,7 @@ export interface FileRouteTypes {
     | '/api/projects/fork'
     | '/api/workspace/file'
     | '/api/workspace/tree'
+    | '/p/$projectId'
     | '/api/chat/dashboards/interpreter'
     | '/api/chat/dashboards/token'
     | '/api/chat/mcp/oauth'
@@ -420,6 +450,7 @@ export interface FileRouteTypes {
     | '/api/chat/models/discover'
     | '/api/chat/openui/tool'
     | '/api/chat/providers/oauth'
+    | '/p/$projectId/s/$sessionId'
   id:
     | '__root__'
     | '/'
@@ -428,6 +459,7 @@ export interface FileRouteTypes {
     | '/api/chat'
     | '/api/health'
     | '/api/projects'
+    | '/p/$projectId'
     | '/api/chat/abort'
     | '/api/chat/artifacts'
     | '/api/chat/command'
@@ -451,6 +483,7 @@ export interface FileRouteTypes {
     | '/api/projects/fork'
     | '/api/workspace/file'
     | '/api/workspace/tree'
+    | '/p/$projectId/'
     | '/api/chat/dashboards/interpreter'
     | '/api/chat/dashboards/token'
     | '/api/chat/mcp/oauth'
@@ -458,6 +491,7 @@ export interface FileRouteTypes {
     | '/api/chat/models/discover'
     | '/api/chat/openui/tool'
     | '/api/chat/providers/oauth'
+    | '/p/$projectId/s/$sessionId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -467,6 +501,7 @@ export interface RootRouteChildren {
   ApiChatRoute: typeof ApiChatRouteWithChildren
   ApiHealthRoute: typeof ApiHealthRoute
   ApiProjectsRoute: typeof ApiProjectsRouteWithChildren
+  PProjectIdRoute: typeof PProjectIdRouteWithChildren
   ApiWorkspaceFileRoute: typeof ApiWorkspaceFileRoute
   ApiWorkspaceTreeRoute: typeof ApiWorkspaceTreeRoute
 }
@@ -513,6 +548,13 @@ declare module '@tanstack/react-router' {
       path: '/api/projects'
       fullPath: '/api/projects'
       preLoaderRoute: typeof ApiProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$projectId': {
+      id: '/p/$projectId'
+      path: '/p/$projectId'
+      fullPath: '/p/$projectId'
+      preLoaderRoute: typeof PProjectIdRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/chat/abort': {
@@ -676,6 +718,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiWorkspaceTreeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/p/$projectId/': {
+      id: '/p/$projectId/'
+      path: '/'
+      fullPath: '/p/$projectId/'
+      preLoaderRoute: typeof PProjectIdIndexRouteImport
+      parentRoute: typeof PProjectIdRoute
+    }
     '/api/chat/dashboards/interpreter': {
       id: '/api/chat/dashboards/interpreter'
       path: '/interpreter'
@@ -724,6 +773,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/chat/providers/oauth'
       preLoaderRoute: typeof ApiChatProvidersOauthRouteImport
       parentRoute: typeof ApiChatProvidersRoute
+    }
+    '/p/$projectId/s/$sessionId': {
+      id: '/p/$projectId/s/$sessionId'
+      path: '/s/$sessionId'
+      fullPath: '/p/$projectId/s/$sessionId'
+      preLoaderRoute: typeof PProjectIdSSessionIdRouteImport
+      parentRoute: typeof PProjectIdRoute
     }
   }
 }
@@ -841,6 +897,20 @@ const ApiProjectsRouteWithChildren = ApiProjectsRoute._addFileChildren(
   ApiProjectsRouteChildren,
 )
 
+interface PProjectIdRouteChildren {
+  PProjectIdIndexRoute: typeof PProjectIdIndexRoute
+  PProjectIdSSessionIdRoute: typeof PProjectIdSSessionIdRoute
+}
+
+const PProjectIdRouteChildren: PProjectIdRouteChildren = {
+  PProjectIdIndexRoute: PProjectIdIndexRoute,
+  PProjectIdSSessionIdRoute: PProjectIdSSessionIdRoute,
+}
+
+const PProjectIdRouteWithChildren = PProjectIdRoute._addFileChildren(
+  PProjectIdRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgentsRoute: AgentsRoute,
@@ -848,6 +918,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiChatRoute: ApiChatRouteWithChildren,
   ApiHealthRoute: ApiHealthRoute,
   ApiProjectsRoute: ApiProjectsRouteWithChildren,
+  PProjectIdRoute: PProjectIdRouteWithChildren,
   ApiWorkspaceFileRoute: ApiWorkspaceFileRoute,
   ApiWorkspaceTreeRoute: ApiWorkspaceTreeRoute,
 }

@@ -33,14 +33,14 @@ or `npm exec pnpm@11.15.1`.
 | --- | --- |
 | `@qredence/fleet` | Published launcher on npm (`fleet-agent` / `fleet-prime`) |
 | `@qredence/web`, `@prime-agent/web-protocol`, `@prime-agent/web-server` | Private workspace packages |
-| `pi`, `fleet-pi` | Historical names in Fleet chat code (pi-mono); not a current package. Chat code lives under `web/app/src/components/chat/` |
+| `pi`, `fleet-pi` | Historical names in Fleet chat code (pi-mono); not a current package. Chat code lives under `web/app/src/features/chat/` |
 | Prime Agent | External execution engine, pinned by `PRIME_AGENT_RUNTIME.json` |
 
 ## Where to change X
 
 | Change | Package |
 | --- | --- |
-| UI copy, layout, tool cards | `web/app/src/components/<area>/` |
+| UI copy, layout, tool cards | `web/app/src/features/<area>/components/` |
 | HTTP/NDJSON/SSE wire type | `web/protocol` (`ChatStreamEvent`) |
 | Daemon mapping, sessions, sanitization | `web/server` |
 | Thin HTTP route wrapper | `web/app/src/routes/api/` |

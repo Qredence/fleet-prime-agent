@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { AnimatedSidebarTrigger } from "@/components/layout/animated-sidebar";
-import { AgentTabBar, type AgentTabItem } from "@/components/sessions/agent-tab-bar";
+import { AgentTabBar, type AgentTabItem } from "@/features/sessions/components/agent-tab-bar";
 
 type UseChatWorkspaceHeaderOptions = {
 	activeTabId: string;

@@ -1,5 +1,3 @@
-"use client";
-
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
 import { forwardRef, useRef, useState, type HTMLAttributes } from "react";
 import { isImeComposition } from "@/lib/keyboard/ime-enter";

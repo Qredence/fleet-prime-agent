@@ -1,5 +1,3 @@
-"use client";
-
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 import { AnimatePresence, m } from "motion/react";
 import { forwardRef, type SVGProps, useState } from "react";

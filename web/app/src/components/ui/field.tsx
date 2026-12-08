@@ -1,5 +1,3 @@
-"use client";
-
 import { forwardRef, useEffect, useId, useRef, useState, type HTMLAttributes, type LabelHTMLAttributes } from "react";
 import { Label } from "@/components/ui/label";
 import { fontWeights } from "@/lib/fluid/font-weight";

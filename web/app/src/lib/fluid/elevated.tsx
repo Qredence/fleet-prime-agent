@@ -1,5 +1,3 @@
-"use client";
-
 import { forwardRef, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useSurface, SurfaceProvider } from "@/lib/fluid/surface-context";

@@ -1,14 +1,24 @@
 import type { ChatSessionInfo } from "@prime-agent/web-protocol/chat-protocol";
 import { Activity, lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
-import { ChatPanel } from "@/components/chat/agent-chat";
-import { notifyChatError, runWorkspaceAction } from "@/lib/chat/chat-error-notify";
-import { useChatInputBarProps } from "@/hooks/chat/chat-input-bar-props";
-import { PlanDecisionContext } from "@/hooks/chat/use-pi-chat-plan-decisions";
-import { useChatWorkspaceData } from "@/hooks/chat/use-chat-workspace-data";
+import { AgentChat } from "@/features/chat/components/agent-chat";
+import { ChatPanelProviders } from "@/features/chat/components/chat-context";
+import type { ChatActionsSlice, ChatRuntimeSlice, ChatTranscriptSlice } from "@/features/chat/components/chat-context";
+import { notifyChatError, runWorkspaceAction } from "@/features/chat/lib/chat-error-notify";
+import { useChatInputBarProps, useChatWorkspaceComposerState } from "@/features/chat/hooks/chat-input-bar-props";
+import { PlanDecisionContext } from "@/features/chat/hooks/use-pi-chat-plan-decisions";
+import { useWorkspaceSession, type ChatWorkspaceSelection } from "@/features/chat/hooks/use-workspace-session";
+import { useConversation } from "@/features/chat/hooks/use-conversation";
+import { useComposerState } from "@/features/chat/hooks/use-composer-state";
+import { useWorkspacePanels } from "@/features/chat/hooks/use-workspace-panels";
+import { useWorkspaceDialogs } from "@/features/chat/hooks/use-workspace-dialogs";
 import { AnimatedSidebarInset, ChatApp } from "@/components/layout/animated-sidebar";
-import { ChatCommandPaletteOverlay, ChatWorkspaceOverlayDialogs } from "@/components/layout/chat-workspace-dialogs";
+import {
+	ChatCommandPaletteOverlay,
+	ChatWorkspaceOverlayDialogs,
+	useChatWorkspaceDialogs,
+} from "@/components/layout/chat-workspace-dialogs";
 import { focusChatComposer, usePanelKeybindings } from "@/components/layout/panel-keybindings";
-import { DashboardRequestContext } from "@/components/dashboards/dashboard-request-context";
+import { DashboardRequestContext } from "@/features/dashboards/components/dashboard-request-context";
 import { RightPanelHeaderLauncher } from "@/components/layout/right-panel-launcher";
 import { isSessionView, RightPanelContent, SESSION_VIEW_TABS } from "@/components/layout/right-panel-registry";
 import { RightPanelShell } from "@/components/layout/right-panel-shell";
@@ -16,18 +26,18 @@ import { TabStrip } from "@/components/layout/tab-strip";
 import { UiErrorBoundary } from "@/components/layout/ui-error-boundary";
 import type { OpenUIArtifactCandidate } from "@/components/openui/html-artifact";
 import { OpenUISessionContext } from "@/components/openui/openui-session-context";
-import { agentTabPanelId, agentTabTriggerId } from "@/components/sessions/agent-tab-bar";
-import { SessionSidebar } from "@/components/sessions/session-sidebar";
+import { agentTabPanelId, agentTabTriggerId } from "@/features/sessions/components/agent-tab-bar";
+import { SessionSidebar } from "@/features/sessions/components/session-sidebar";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/lib/notify";
 
 const LazySubagentChatPanel = lazy(() =>
-	import("@/components/chat/subagents/subagent-chat-panel").then(({ SubagentChatPanel }) => ({
+	import("@/features/chat/components/subagents/subagent-chat-panel").then(({ SubagentChatPanel }) => ({
 		default: SubagentChatPanel,
 	})),
 );
 const LazySessionActivityPanel = lazy(() =>
-	import("@/components/sessions/session-activity-panel").then(({ SessionActivityPanel }) => ({
+	import("@/features/sessions/components/session-activity-panel").then(({ SessionActivityPanel }) => ({
 		default: SessionActivityPanel,
 	})),
 );
@@ -47,145 +57,251 @@ function ChatColumnPanel({ children, testId }: { children: ReactNode; testId: st
 
 /**
  * Renders the chat workspace with session navigation, the active conversation, panels, dialogs, and workspace actions.
+ *
+ * The route supplies project and session selection; the shell never invents a
+ * selection of its own.
  */
-export function ChatWorkspaceShell() {
-	const { session, conversation, composer, panels, dialogs, chrome, agentTabs } = useChatWorkspaceData();
-	const { activeTabId, selectTab } = agentTabs;
-	const toggleCommandPalette = useCallback(() => {
+export function ChatWorkspaceShell({ projectId, sessionId }: ChatWorkspaceSelection = {}) {
+	const session = useWorkspaceSession({ projectId });
+	const conversation = useConversation({ session, projectId, sessionId });
+	const { agentTabs, sessionMetadata, sessions } = conversation;
+	const activeSessionId = sessionId ?? sessionMetadata.sessionId;
+	const conversationKey = JSON.stringify([sessionMetadata.projectId, sessionMetadata.sessionId]);
+	const composerState = useChatWorkspaceComposerState();
+	const dialogState = useChatWorkspaceDialogs();
+	const panels = useWorkspacePanels({ session, conversation, composerState, projectId, sessionId });
+	const composer = useComposerState({ session, conversation, composerState, panels, dialogState });
+	const dialogs = useWorkspaceDialogs({ session, conversation, composer, dialogState });
+	const { actions: workspaceActions, chrome } = panels;
+	const { activeTabId } = agentTabs;
+	const chatColumnIsOpen = activeTabId === "artifacts" || activeTabId === "session";
+	const toggleCommandPalette = () => {
 		dialogs.setCommandPaletteOpen((open) => !open);
-	}, [dialogs]);
+	};
 	const focusComposerOnMain = useRef(false);
-	const focusMainChat = useCallback(() => {
-		if (activeTabId === "artifacts" || activeTabId === "session") {
+	const returnToMainColumn = () => {
+		// The tab lives in the URL, so the URL-aware setter is the only way back;
+		// selecting the tab directly would be undone by the route mirror.
+		panels.selectColumnTab("main");
+	};
+	const focusMainChat = () => {
+		if (chatColumnIsOpen) {
 			focusComposerOnMain.current = true;
-			selectTab("main");
+			returnToMainColumn();
 			return;
 		}
 		focusChatComposer();
-	}, [activeTabId, selectTab]);
+	};
 	useLayoutEffect(() => {
 		if (activeTabId !== "main" || !focusComposerOnMain.current) return;
 		focusComposerOnMain.current = false;
 		focusChatComposer();
 	}, [activeTabId]);
-	const closeRightPanel = useCallback(() => {
-		panels.setRightPanel(null);
+	const focusColumnOnOpen = useRef(false);
+	useLayoutEffect(() => {
+		// A shortcut that opens a chat-column view unmounts the composer with the
+		// main chat, so keyboard users would otherwise be left without a focus
+		// target; clicking a tab keeps focus on the tab and skips this.
+		if (!focusColumnOnOpen.current) return;
+		focusColumnOnOpen.current = false;
+		if (activeTabId !== "artifacts" && activeTabId !== "session") return;
+		const testId = activeTabId === "artifacts" ? "chat-column-artifacts" : "chat-column-session";
+		document
+			.querySelector<HTMLElement>(`[data-fleet-column-panel-focus="${testId}"]`)
+			?.focus({ preventScroll: true });
+	}, [activeTabId]);
+	const toggleChatTab = (target: "artifacts" | "resources") => {
+		const closing =
+			target === "artifacts"
+				? activeTabId === "artifacts"
+				: activeTabId === "session" && panels.sessionView === "resources";
+		if (closing) focusComposerOnMain.current = true;
+		else focusColumnOnOpen.current = true;
+		panels.toggleChatTab(target);
+	};
+	const closeRightPanel = () => {
+		// A side panel closes alone: Escape must not discard an open artifacts
+		// or session column with it. Only when no side panel is open does the
+		// chat column itself close, returning to the composer.
+		if (panels.rightPanel) {
+			panels.setRightPanel(null);
+			window.requestAnimationFrame(() => focusChatComposer());
+			return;
+		}
+		if (chatColumnIsOpen) {
+			focusComposerOnMain.current = true;
+			returnToMainColumn();
+		}
 		window.requestAnimationFrame(() => focusChatComposer());
-	}, [panels]);
+	};
 	usePanelKeybindings({
 		enabled: !dialogs.settingsDialogOpen,
 		onCommandPaletteToggle: toggleCommandPalette,
 		onClosePanel: closeRightPanel,
 		onFocusChat: focusMainChat,
-		onToggleChatTab: panels.toggleChatTab,
-		rightPanel: panels.rightPanel,
+		onToggleChatTab: toggleChatTab,
+		// An open chat column is closable too: Escape returns to the composer.
+		rightPanel:
+			panels.rightPanel ??
+			(chatColumnIsOpen ? (activeTabId === "artifacts" ? "artifacts" : panels.sessionView) : null),
 		setRightPanel: panels.setRightPanel,
 	});
-	const activeProjectName = session.projects.find((project) => project.projectId === session.activeProjectId)?.name;
-	const handleSend = useCallback(
-		(text: string, altKey?: boolean) => {
-			const uploaded = [...composer.uploadedAttachments];
-			const workspace = [...composer.workspaceAttachments];
+	const {
+		chatMode,
+		clearUploadedAttachments,
+		clearWorkspaceAttachments,
+		restoreAttachments,
+		uploadedAttachments,
+		workspaceAttachments,
+	} = composer;
+	const { deleteQueuedMessage, editQueuedMessage, persistOpenUIArtifact, sendMessage, stop } = conversation;
+	const openArtifact = panels.openArtifactInColumn;
+	// These callbacks close over only stable leaves (state values and
+	// useCallback identities from the workspace hooks), so the memoized action
+	// slice below keeps one identity across streamed tokens.
+	const handleOpenUIAction = useCallback(
+		(message: string) => {
+			void sendMessage({ text: message, altKey: false, mode: chatMode, openUI: true });
+		},
+		[chatMode, sendMessage],
+	);
+
+	const sidebarData = {
+		sessions,
+		projects: session.projects,
+		projectSessions: sessions,
+		activeProjectId: session.activeProjectId,
+		activeSessionId,
+	};
+	const onNewSession = () => runWorkspaceAction(() => workspaceActions.startNewSession());
+	const onResumeSession = (sessionToResume: ChatSessionInfo) => {
+		session.openSession(sessionToResume);
+	};
+	const onRenameSession = (sessionId: string, title: string) => {
+		void conversation.renameSession(sessionId, title);
+	};
+	const onDeleteSession = (sessionId: string) => {
+		void workspaceActions.deleteSession(sessionId);
+	};
+	const onOpenSettings = () => {
+		dialogs.setSettingsDialogOpen(true);
+	};
+	const sessionActions = {
+		onNewSession,
+		onNewSessionInProject: workspaceActions.startNewSessionInProject,
+		onResumeSession,
+		onRenameSession,
+		onDeleteSession,
+	};
+	const projectActions = {
+		onProjectSelect: workspaceActions.selectProject,
+		onCreateProject: workspaceActions.createProject,
+		onRenameProject: workspaceActions.renameProject,
+		onUnregisterProject: workspaceActions.unregisterProject,
+	};
+	const navigationActions = {
+		onOpenPanelAction: panels.openSidebarPanelAction,
+		onBrowseDirectories: workspaceActions.browseProjectDirectories,
+		onOpenSettings,
+	};
+
+	const inputBar = useChatInputBarProps(composer, activeSessionId);
+	// The three chat panel slices: the transcript changes per streamed token,
+	// the runtime between turns, and the actions only on real composer or
+	// session changes — so the composer and queue stay idle while a reply
+	// streams.
+	const chatTranscript = useMemo<ChatTranscriptSlice>(
+		() => ({
+			messages: conversation.messages,
+			highlightedMessageId: panels.highlightedTranscriptMessageId ?? undefined,
+			revealMessage: panels.revealTranscriptMessage,
+			presentation: conversation.presentation,
+			artifactRuns: conversation.artifactRuns,
+		}),
+		[
+			conversation.artifactRuns,
+			panels.highlightedTranscriptMessageId,
+			conversation.messages,
+			conversation.presentation,
+			panels.revealTranscriptMessage,
+		],
+	);
+	const chatRuntime = useMemo<ChatRuntimeSlice>(
+		() => ({
+			status: conversation.status,
+			error: conversation.error ?? undefined,
+			activityLabel: conversation.activityLabel,
+			queue: conversation.queue,
+			suggestions: composer.inputSuggestionItems,
+		}),
+		[
+			composer.inputSuggestionItems,
+			conversation.activityLabel,
+			conversation.error,
+			conversation.queue,
+			conversation.status,
+		],
+	);
+	const chatActions = useMemo<ChatActionsSlice>(() => {
+		// Both chat-only callbacks live inside the memo so the slice keeps one
+		// identity: it changes only when one of its inputs really changes, never
+		// per streamed token.
+		const sendFromComposer = (message: { content: string; altKey?: boolean }) => {
+			const uploaded = [...uploadedAttachments];
+			const workspace = [...workspaceAttachments];
 			const attachments = [...workspace, ...uploaded];
-			composer.clearUploadedAttachments();
-			composer.clearWorkspaceAttachments();
+			clearUploadedAttachments();
+			clearWorkspaceAttachments();
 			void (async () => {
 				try {
-					const sent = await conversation.sendMessage({
-						text,
-						altKey,
-						mode: composer.chatMode,
+					const sent = await sendMessage({
+						text: message.content,
+						altKey: message.altKey,
+						mode: chatMode,
 						openUI: true,
 						attachments,
 					});
-					if (!sent) composer.restoreAttachments(uploaded, workspace);
+					if (!sent) restoreAttachments(uploaded, workspace);
 				} catch (error) {
-					composer.restoreAttachments(uploaded, workspace);
+					restoreAttachments(uploaded, workspace);
 					notifyChatError(error);
 				}
 			})();
-		},
-		[conversation, composer],
-	);
-	const handleOpenUIAction = useCallback(
-		(message: string) => {
-			void conversation.sendMessage({ text: message, altKey: false, mode: composer.chatMode, openUI: true });
-		},
-		[conversation, composer],
-	);
-	const handleOpenUIArtifactReady = useCallback(
-		async (candidate: OpenUIArtifactCandidate) => {
+		};
+		const onOpenUIArtifactReady = async (candidate: OpenUIArtifactCandidate) => {
 			try {
-				return await conversation.persistOpenUIArtifact(candidate);
+				return await persistOpenUIArtifact(candidate);
 			} catch (error) {
 				notify.error(`Artifact persistence failed: ${error instanceof Error ? error.message : String(error)}`);
 				return undefined;
 			}
-		},
-		[conversation],
-	);
-
-	const sidebarData = useMemo(
-		() => ({
-			sessions: session.sessions,
-			projects: session.projects,
-			projectSessions: session.projectSessions,
-			activeProjectId: session.activeProjectId,
-			activeSessionId: session.activeSessionId,
-		}),
-		[session.sessions, session.projects, session.projectSessions, session.activeProjectId, session.activeSessionId],
-	);
-	const onNewSession = useCallback(() => runWorkspaceAction(() => session.startNewSession()), [session]);
-	const onResumeSession = useCallback(
-		(sessionToResume: ChatSessionInfo) => {
-			void session.resumeSession({ sessionId: sessionToResume.sessionId });
-		},
-		[session],
-	);
-	const onRenameSession = useCallback(
-		(sessionId: string, title: string) => {
-			void session.renameSession(sessionId, title);
-		},
-		[session],
-	);
-	const onDeleteSession = useCallback(
-		(sessionId: string) => {
-			void session.deleteSession(sessionId);
-		},
-		[session],
-	);
-	const onOpenSettings = useCallback(() => {
-		dialogs.setSettingsDialogOpen(true);
-	}, [dialogs]);
-	const sessionActions = useMemo(
-		() => ({
-			onNewSession,
-			onNewSessionInProject: session.startNewSessionInProject,
-			onResumeSession,
-			onRenameSession,
-			onDeleteSession,
-		}),
-		[onNewSession, session.startNewSessionInProject, onResumeSession, onRenameSession, onDeleteSession],
-	);
-	const projectActions = useMemo(
-		() => ({
-			onProjectSelect: session.selectProject,
-			onCreateProject: session.createProject,
-			onRenameProject: session.renameProject,
-			onUnregisterProject: session.unregisterProject,
-		}),
-		[session.selectProject, session.createProject, session.renameProject, session.unregisterProject],
-	);
-	const navigationActions = useMemo(
-		() => ({
-			onOpenPanelAction: session.openPanelAction,
-			onBrowseDirectories: session.browseProjectDirectories,
-			onOpenSettings,
-		}),
-		[session.openPanelAction, session.browseProjectDirectories, onOpenSettings],
-	);
-
-	const inputBar = useChatInputBarProps(composer, session.activeSessionId);
+		};
+		return {
+			inputBar,
+			onSend: sendFromComposer,
+			onStop: stop,
+			onOpenUIAction: handleOpenUIAction,
+			onOpenArtifact: openArtifact,
+			onOpenUIArtifactReady,
+			onDeleteQueuedMessage: deleteQueuedMessage,
+			onEditQueuedMessage: editQueuedMessage,
+		};
+	}, [
+		chatMode,
+		clearUploadedAttachments,
+		clearWorkspaceAttachments,
+		deleteQueuedMessage,
+		editQueuedMessage,
+		handleOpenUIAction,
+		inputBar,
+		openArtifact,
+		persistOpenUIArtifact,
+		restoreAttachments,
+		sendMessage,
+		stop,
+		uploadedAttachments,
+		workspaceAttachments,
+	]);
 	const sessionView = panels.sessionView ?? "session-insights";
 	const columnPanelData = panels.chatPanelData;
 	const columnWorkspace = panels.workspacePanelData;
@@ -196,27 +312,13 @@ export function ChatWorkspaceShell() {
 		(agentTabs.activeTabId === "main" || !agentTabs.selectedChild);
 	const keepMainChat = showMainChat || showColumnPanel;
 	const mainChat = (
-		<ChatPanel
-			messages={conversation.messages}
-			highlightedMessageId={conversation.highlightedTranscriptMessageId ?? undefined}
-			revealMessage={conversation.revealTranscriptMessage}
-			status={conversation.status}
-			error={conversation.error ?? undefined}
-			workspaceName={activeProjectName}
-			activityLabel={conversation.activityLabel}
-			presentation={conversation.presentation}
-			artifactRuns={conversation.artifactRuns}
-			queue={conversation.queue}
-			onDeleteQueuedMessage={conversation.deleteQueuedMessage}
-			onEditQueuedMessage={conversation.editQueuedMessage}
-			onOpenArtifact={conversation.openArtifact}
-			onOpenUIArtifactReady={handleOpenUIArtifactReady}
-			inputSuggestionItems={composer.inputSuggestionItems}
-			inputBar={inputBar}
-			onSend={handleSend}
-			onOpenUIAction={handleOpenUIAction}
-			onStop={conversation.stop}
-		/>
+		<div className="contents" data-fleet-chat-focus>
+			<UiErrorBoundary>
+				<ChatPanelProviders transcript={chatTranscript} runtime={chatRuntime} actions={chatActions}>
+					<AgentChat />
+				</ChatPanelProviders>
+			</UiErrorBoundary>
+		</div>
 	);
 	const activeConversationPanel =
 		agentTabs.activeTabId === "artifacts" ? (
@@ -272,7 +374,7 @@ export function ChatWorkspaceShell() {
 					artifactRuns={conversation.artifactRuns}
 					childAgents={conversation.presentation.rlmChildren}
 					messages={conversation.messages}
-					onOpenArtifact={conversation.openArtifact}
+					onOpenArtifact={openArtifact}
 					onSelectChild={agentTabs.openChildTab}
 					streaming={conversation.status === "streaming" || conversation.status === "submitted"}
 				/>
@@ -287,7 +389,7 @@ export function ChatWorkspaceShell() {
 			>
 				<LazySubagentChatPanel
 					child={agentTabs.selectedChild!}
-					parentSessionId={session.activeSessionId}
+					parentSessionId={activeSessionId}
 					state={agentTabs.conversation}
 				/>
 			</Suspense>
@@ -299,22 +401,22 @@ export function ChatWorkspaceShell() {
 				conversation={conversation}
 				dialogs={dialogs}
 				panels={panels}
-				session={session}
+				actions={workspaceActions}
 			/>
 			<DashboardRequestContext
 				value={{
 					artifactRuns: panels.chatPanelData.artifactRuns,
 					presentation: conversation.presentation,
-					openArtifact: conversation.openArtifact,
+					openArtifact,
 					setRightPanel: panels.setRightPanel,
 				}}
 			>
 				<PlanDecisionContext value={conversation.answerQuestion}>
 					<OpenUISessionContext
 						value={{
-							sessionId: session.activeSessionId,
+							sessionId: activeSessionId,
 							projectId: session.activeProjectId,
-							onOpenPanelAction: conversation.openPanelAction,
+							onOpenPanelAction: panels.openProjectPanelAction,
 						}}
 					>
 						<ChatApp className="relative h-svh min-h-0 rounded-none border-0">
@@ -365,10 +467,7 @@ export function ChatWorkspaceShell() {
 												role="tabpanel"
 											>
 												{keepMainChat ? (
-													<Activity
-														key={session.conversationKey}
-														mode={showMainChat ? "visible" : "hidden"}
-													>
+													<Activity key={conversationKey} mode={showMainChat ? "visible" : "hidden"}>
 														{mainChat}
 													</Activity>
 												) : null}
@@ -382,10 +481,10 @@ export function ChatWorkspaceShell() {
 											workspace={panels.workspacePanelData}
 											onOpenUIAction={handleOpenUIAction}
 											suspendMobile={dialogs.settingsDialogOpen}
-											handleResourceCanvasResizeStart={panels.handleResourceCanvasResizeStart}
+											handleResourceCanvasResizeStart={session.shell.handleResourceCanvasResizeStart}
 											onClose={closeRightPanel}
-											onResourceCanvasWidthChange={panels.handleResourceCanvasWidthChange}
-											resourceCanvasWidth={panels.resourceCanvasWidth}
+											onResourceCanvasWidthChange={session.shell.handleResourceCanvasWidthChange}
+											resourceCanvasWidth={session.shell.resourceCanvasWidth}
 										/>
 									</UiErrorBoundary>
 								</div>

@@ -1,6 +1,4 @@
-"use client";
-
-import { useCallback, useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { POPUP_NAV_KEYS } from "@/lib/fluid/popup";
 
 /**
@@ -28,9 +26,9 @@ export function useKeyboardNavGate(open: boolean) {
 		keyboardNavRef.current = active instanceof HTMLElement && active.matches(":focus-visible");
 	}, [open]);
 
-	const trackKeyboardNav = useCallback((e: KeyboardEvent) => {
+	const trackKeyboardNav = (e: KeyboardEvent) => {
 		if (POPUP_NAV_KEYS.includes(e.key)) keyboardNavRef.current = true;
-	}, []);
+	};
 
 	return { keyboardNavRef, trackKeyboardNav };
 }

@@ -32,7 +32,7 @@ The web UI must stay on Fleet's adapter boundary. Runtime session objects, `Sess
 
 | Capability | Location | Notes |
 |------------|----------|-------|
-| Visual tree & rewind panel | `components/sessions/session-tree-panel.tsx`, `use-session-tree.ts` | Branch history drawer with active-branch markers, transcript highlighting, and confirmation-guarded rewind |
+| Visual tree & rewind panel | `features/sessions/components/session-tree-panel.tsx`, `features/sessions/hooks/use-session-tree.ts` | Branch history drawer with active-branch markers, transcript highlighting, and confirmation-guarded rewind |
 | Text `/tree` | `use-local-slash-actions.ts` | Prints a text tree via the command API |
 | Fork picker | `fork-picker-dialog` + slash actions | `/fork` has a picker wired to `fork` command |
 | Future slice | — | Inline per-turn rewind/fork actions directly on transcript turns |

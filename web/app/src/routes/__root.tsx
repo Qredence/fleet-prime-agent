@@ -1,6 +1,6 @@
 import interWoff2 from "@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2?url";
-import { QueryClientProvider } from "@tanstack/react-query";
-import { createRootRoute, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
+import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
+import { createRootRouteWithContext, HeadContent, Outlet, Scripts } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useLayoutEffect } from "react";
 
 const Agentation = lazy(() => import("agentation").then((module) => ({ default: module.Agentation })));
@@ -9,11 +9,12 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Toaster } from "@/components/ui/toast";
 import { initAnalytics } from "@/lib/analytics-stub";
 import { applyThemePreference, readStoredThemePreference, themeBootstrapScript } from "@/lib/layout/canvas-utils";
-import { getQueryClient } from "@/lib/query-client";
 import { applyUiPreferencesToDocument, DEFAULT_UI_PREFERENCES, readUiPreferences } from "@/lib/ui-preferences";
+import { workspaceSearchSchema } from "@/lib/layout/workspace-search";
 import appCss from "@/styles/globals.css?url";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+	validateSearch: workspaceSearchSchema,
 	head: () => ({
 		meta: [
 			{
@@ -87,6 +88,7 @@ export const Route = createRootRoute({
  * Renders the application shell and initializes user interface preferences and analytics.
  */
 function RootComponent() {
+	const { queryClient } = Route.useRouteContext();
 	useLayoutEffect(() => {
 		applyUiPreferencesToDocument(readUiPreferences());
 		applyThemePreference(readStoredThemePreference());
@@ -107,7 +109,7 @@ function RootComponent() {
 
 	return (
 		<FluidRoot>
-			<QueryClientProvider client={getQueryClient()}>
+			<QueryClientProvider client={queryClient}>
 				<Outlet />
 				{import.meta.env.DEV && import.meta.env.VITE_FLEET_DISABLE_AGENTATION !== "1" ? (
 					<Suspense fallback={null}>

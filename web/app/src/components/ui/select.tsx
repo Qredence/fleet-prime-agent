@@ -1,5 +1,3 @@
-"use client";
-
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cva, type VariantProps } from "class-variance-authority";
 import { AnimatePresence, m } from "motion/react";
@@ -12,7 +10,6 @@ import {
 	useCallback,
 	useContext,
 	useEffect,
-	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -91,15 +88,12 @@ function Select({
 	const actionsRef = useRef<{ unmount: () => void; close: () => void } | null>(null);
 	const currentValue = value !== undefined ? value : internalValue;
 
-	const items = useMemo(() => options.map((opt) => ({ value: opt.value, label: opt.label })), [options]);
+	const items = options.map((opt) => ({ value: opt.value, label: opt.label }));
 
-	const handleValueChange = useCallback(
-		(next: string | null) => {
-			if (value === undefined) setInternalValue(next);
-			if (next !== null) onValueChange?.(next);
-		},
-		[value, onValueChange],
-	);
+	const handleValueChange = (next: string | null) => {
+		if (value === undefined) setInternalValue(next);
+		if (next !== null) onValueChange?.(next);
+	};
 
 	const ackTimeoutRef = useRef<number | null>(null);
 	const cancelAckClose = useCallback(() => {
@@ -110,23 +104,20 @@ function Select({
 	}, []);
 	useEffect(() => cancelAckClose, [cancelAckClose]);
 
-	const handleOpenChange = useCallback(
-		(nextOpen: boolean, eventDetails: SelectPrimitive.Root.ChangeEventDetails) => {
-			if (!nextOpen && eventDetails.reason === "item-press") {
-				cancelAckClose();
-				ackTimeoutRef.current = window.setTimeout(() => {
-					ackTimeoutRef.current = null;
-					setOpen(false);
-				}, selectionAckMs);
-				return;
-			}
+	const handleOpenChange = (nextOpen: boolean, eventDetails: SelectPrimitive.Root.ChangeEventDetails) => {
+		if (!nextOpen && eventDetails.reason === "item-press") {
 			cancelAckClose();
-			setOpen(nextOpen);
-		},
-		[cancelAckClose],
-	);
+			ackTimeoutRef.current = window.setTimeout(() => {
+				ackTimeoutRef.current = null;
+				setOpen(false);
+			}, selectionAckMs);
+			return;
+		}
+		cancelAckClose();
+		setOpen(nextOpen);
+	};
 
-	const ctx = useMemo(() => ({ value: currentValue, open, actionsRef }), [currentValue, open]);
+	const ctx = { value: currentValue, open, actionsRef };
 	const selectedOption = options.find((option) => option.value === currentValue);
 
 	const root = (
@@ -317,7 +308,7 @@ const SelectContent = forwardRef<HTMLDivElement, SelectContentProps>(({ classNam
 		}
 	}
 
-	const contentCtx = useMemo(() => ({ checkedIndex }), [checkedIndex]);
+	const contentCtx = { checkedIndex };
 
 	return (
 		<SelectPrimitive.Portal>

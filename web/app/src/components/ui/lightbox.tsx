@@ -1,7 +1,5 @@
-"use client";
-
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { type MouseEvent, useCallback, useEffect, useEffectEvent, useState } from "react";
+import { type MouseEvent, useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
@@ -32,21 +30,15 @@ function ImageLightboxOpen({ onClose, images, initialIndex = 0 }: ImageLightboxO
 	const [currentIndex, setCurrentIndex] = useState(initialIndex);
 	const hasMultipleImages = images.length > 1;
 
-	const goToPrevious = useCallback(
-		(event?: MouseEvent) => {
-			event?.stopPropagation();
-			setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
-		},
-		[images.length],
-	);
+	const goToPrevious = (event?: MouseEvent) => {
+		event?.stopPropagation();
+		setCurrentIndex((prev) => (prev > 0 ? prev - 1 : images.length - 1));
+	};
 
-	const goToNext = useCallback(
-		(event?: MouseEvent) => {
-			event?.stopPropagation();
-			setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
-		},
-		[images.length],
-	);
+	const goToNext = (event?: MouseEvent) => {
+		event?.stopPropagation();
+		setCurrentIndex((prev) => (prev < images.length - 1 ? prev + 1 : 0));
+	};
 
 	const onLightboxKeyDown = useEffectEvent((event: KeyboardEvent) => {
 		if (!hasMultipleImages) return;

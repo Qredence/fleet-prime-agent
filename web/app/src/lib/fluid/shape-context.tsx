@@ -1,6 +1,4 @@
-"use client";
-
-import { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useState, useEffect, useRef, type ReactNode } from "react";
 
 type ShapeVariant = "rounded" | "sharp";
 
@@ -101,21 +99,18 @@ function ShapeProvider({ children, defaultShape = "rounded" }: { children: React
 	// Run a state change under the `.transitioning` guard (added + reflow-flushed
 	// first so the 180ms border-radius cross-fade applies). Clearing the previous
 	// timeout first keeps a double-press from removing the class mid-fade.
-	const transitionShape = useCallback((callback: () => void) => {
+	const transitionShape = (callback: () => void) => {
 		const root = document.documentElement;
 		root.classList.add("transitioning");
 		void root.offsetHeight;
 		callback();
 		if (transitionTimeoutRef.current) clearTimeout(transitionTimeoutRef.current);
 		transitionTimeoutRef.current = setTimeout(() => root.classList.remove("transitioning"), 200);
-	}, []);
+	};
 
-	const setShape = useCallback(
-		(next: ShapeVariant) => {
-			transitionShape(() => setShapeState(next));
-		},
-		[transitionShape],
-	);
+	const setShape = (next: ShapeVariant) => {
+		transitionShape(() => setShapeState(next));
+	};
 
 	// Publish the current element radius as a CSS custom property so plain-CSS
 	// consumers that can't read React context stay in sync with the shape
@@ -125,7 +120,7 @@ function ShapeProvider({ children, defaultShape = "rounded" }: { children: React
 		document.documentElement.style.setProperty("--shape-input-radius", `${shapeMap[shape].bgRadius}px`);
 	}, [shape]);
 
-	const value = useMemo(() => ({ shape, setShape, classes: shapeMap[shape] }), [shape, setShape]);
+	const value = { shape, setShape, classes: shapeMap[shape] };
 
 	return <ShapeContext.Provider value={value}>{children}</ShapeContext.Provider>;
 }

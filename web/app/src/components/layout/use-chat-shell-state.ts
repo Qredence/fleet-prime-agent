@@ -1,57 +1,77 @@
-import type {
-	ChatModelsResponse,
-	ChatSessionMetadata,
-	ChatThinkingLevel,
-} from "@prime-agent/web-protocol/chat-protocol";
+import type { ChatModelsResponse, ChatThinkingLevel } from "@prime-agent/web-protocol/chat-protocol";
 import type { OpenPanelAction } from "@prime-agent/web-protocol/fleet-contract";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { availableThinkingLevels, clampThinkingLevel, toModelOption, toModelSelection } from "@/lib/chat/chat-helpers";
+import {
+	availableThinkingLevels,
+	clampThinkingLevel,
+	toModelOption,
+	toModelSelection,
+} from "@/features/chat/lib/chat-helpers";
 import { startHorizontalResize } from "@/lib/horizontal-resize";
 import type { RightPanel, ThemePreference } from "@/lib/layout/canvas-utils";
 import {
 	applyThemePreference,
 	clampResourceCanvasWidth,
-	getResourceCanvasInitialWidth,
 	readStoredResourceCanvasWidth,
 	readStoredThemePreference,
 	storeResourceCanvasWidth,
 	storeThemePreference,
 } from "@/lib/layout/canvas-utils";
 import { readStoredValue, writeStoredValue } from "@/lib/safe-storage";
-import { resolveWorkspacePanelTarget } from "@/lib/workspace/workspace-path-nav";
 
 const MODEL_SELECTION_KEY = "fleet:chat:model-selection";
 
-export type ChatShellStorage = {
-	sessionMetadata: ChatSessionMetadata;
-	setSessionMetadata: (metadata: ChatSessionMetadata) => void;
-};
-
 export type ArtifactOpenTarget = "artifacts" | "repl" | "dashboards";
 
+type ChatShellOptions = {
+	/** Panel from the URL; the shell mirrors it rather than owning it. */
+	rightPanel: RightPanel;
+	onRightPanelChange: (panel: RightPanel) => void;
+};
+
 /**
- * Manages chat-shell state, including model selection, panels, navigation, themes, sessions, and resource-canvas sizing.
+ * Manages chat-shell state, including model selection, navigation, themes, and resource-canvas sizing.
  *
  * @param modelsData - Available models and their server-provided selection and default thinking level
- * @param storage - Storage interface for session metadata
+ * @param options - URL-owned panel state and its setter
  * @returns Chat-shell state, resolved model information, navigation actions, panel controls, and event handlers
  */
-export function useChatShellState(modelsData: ChatModelsResponse | undefined, storage: ChatShellStorage) {
-	const { sessionMetadata: storedSessionMetadata, setSessionMetadata: setStoredSessionMetadata } = storage;
+export function useChatShellState(modelsData: ChatModelsResponse | undefined, options: ChatShellOptions) {
+	const { rightPanel, onRightPanelChange } = options;
+
+	// The URL setter arrives as a prop rebuilt on every render. Events read it
+	// through a ref so panel controls keep a stable identity for the callbacks
+	// and effects that observe them.
+	const onRightPanelChangeRef = useRef(onRightPanelChange);
+	useEffect(() => {
+		onRightPanelChangeRef.current = onRightPanelChange;
+	}, [onRightPanelChange]);
 
 	const models = useMemo(() => modelsData?.models.map(toModelOption) ?? [], [modelsData]);
 	const [storedModelKey, setStoredModelKey] = useState<string | undefined>(
 		() => readStoredValue(MODEL_SELECTION_KEY, "session") ?? undefined,
 	);
 	const [thinkingLevelOverride, setThinkingLevelOverride] = useState<ChatThinkingLevel | undefined>();
-	const [rightPanel, setRightPanelState] = useState<RightPanel>(null);
 	const lastRightPanelRef = useRef<Exclude<RightPanel, null>>("workspace");
-	const [selectedArtifacts, setSelectedArtifacts] = useState<Partial<Record<ArtifactOpenTarget, string>>>({});
-	const [selectedWorkspacePath, setSelectedWorkspacePath] = useState<string | null>(null);
+	const [storedArtifacts, setStoredArtifacts] = useState<Partial<Record<ArtifactOpenTarget, string>>>({});
+	const [storedWorkspacePath, setStoredWorkspacePath] = useState<string | null>(null);
 	const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 	const [themePreference, setThemePreference] = useState<ThemePreference>(() => readStoredThemePreference());
-	const [resourceCanvasWidth, setResourceCanvasWidth] = useState(() => readStoredResourceCanvasWidth());
+	const [storedCanvasWidth, setStoredCanvasWidth] = useState(() => readStoredResourceCanvasWidth());
+
+	// The URL owns the panel, so panel-scoped selections and the canvas width are
+	// derived from it instead of being reset by an effect: a closed panel or one
+	// the user navigated away from simply stops exposing them.
+	const selectedArtifacts: Partial<Record<ArtifactOpenTarget, string>> = {};
+	if (storedArtifacts.artifacts) selectedArtifacts.artifacts = storedArtifacts.artifacts;
+	if (rightPanel === "repl" && storedArtifacts.repl) selectedArtifacts.repl = storedArtifacts.repl;
+	if (rightPanel === "dashboards" && storedArtifacts.dashboards)
+		selectedArtifacts.dashboards = storedArtifacts.dashboards;
+	// The workspace panel owns the selected file. It stays remembered while the
+	// panel is closed so reopening restores the same preview.
+	const selectedWorkspacePath = rightPanel === "workspace" ? storedWorkspacePath : null;
+	const resourceCanvasWidth = rightPanel ? clampResourceCanvasWidth(storedCanvasWidth) : storedCanvasWidth;
 
 	const modelKey = useMemo(() => {
 		if (!modelsData || models.length === 0) return undefined;
@@ -85,7 +105,7 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 		if (!rightPanel) return;
 
 		const handleViewportResize = () => {
-			setResourceCanvasWidth((currentWidth) => {
+			setStoredCanvasWidth((currentWidth) => {
 				const nextWidth = clampResourceCanvasWidth(currentWidth);
 				storeResourceCanvasWidth(nextWidth);
 				return nextWidth;
@@ -106,7 +126,7 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 
 	const handleResourceCanvasWidthChange = useCallback((nextWidth: number) => {
 		const clamped = clampResourceCanvasWidth(nextWidth);
-		setResourceCanvasWidth(clamped);
+		setStoredCanvasWidth(clamped);
 		storeResourceCanvasWidth(clamped);
 	}, []);
 
@@ -119,7 +139,7 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 				startWidth,
 				getNextWidth: (clientX, startX, width) => clampResourceCanvasWidth(width - (clientX - startX)),
 				onWidthChange: (nextWidth) => {
-					setResourceCanvasWidth(nextWidth);
+					setStoredCanvasWidth(nextWidth);
 					storeResourceCanvasWidth(nextWidth);
 				},
 			});
@@ -127,31 +147,15 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 		[resourceCanvasWidth],
 	);
 
-	const rightPanelRef = useRef<RightPanel>(null);
-
 	const setRightPanel = useCallback((panel: RightPanel) => {
-		const openingFromClosed = panel !== null && rightPanelRef.current === null;
-		rightPanelRef.current = panel;
-		setRightPanelState(panel);
-		if (openingFromClosed) {
-			const initialWidth = getResourceCanvasInitialWidth();
-			setResourceCanvasWidth(initialWidth);
-			storeResourceCanvasWidth(initialWidth);
-		}
-		if (panel !== null) lastRightPanelRef.current = panel;
-		if (panel === null) {
-			setSelectedArtifacts(({ artifacts }) => ({ artifacts }));
-			setSelectedWorkspacePath(null);
-			return;
-		}
-
-		setSelectedWorkspacePath((current) => {
-			if (!current) return current;
-			const target = resolveWorkspacePanelTarget(current);
-			if (!target || target.panel === panel) return current;
-			return null;
-		});
+		onRightPanelChangeRef.current(panel);
 	}, []);
+
+	// Remember the last open panel so the launcher can reopen it after the URL
+	// drops `panel` (including through Back/Forward).
+	useEffect(() => {
+		if (rightPanel) lastRightPanelRef.current = rightPanel;
+	}, [rightPanel]);
 
 	const reopenRightPanel = useCallback(() => {
 		setRightPanel(lastRightPanelRef.current);
@@ -159,21 +163,10 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 
 	const openArtifact = useCallback(
 		(artifactId: string, target: ArtifactOpenTarget = "artifacts") => {
-			setSelectedArtifacts((current) => ({ ...current, [target]: artifactId }));
+			setStoredArtifacts((current) => ({ ...current, [target]: artifactId }));
 			// Artifacts opens in the chat column. The workspace hook selects that tab.
 			if (target === "artifacts") return;
 			setRightPanel(target);
-		},
-		[setRightPanel],
-	);
-
-	const openWorkspacePath = useCallback(
-		(rawPath: string) => {
-			const target = resolveWorkspacePanelTarget(rawPath);
-			if (!target) return;
-
-			setRightPanel(target.panel);
-			setSelectedWorkspacePath(target.path);
 		},
 		[setRightPanel],
 	);
@@ -183,7 +176,7 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 			const panel = action.panel === "artifacts" && action.relativePath ? "workspace" : action.panel;
 			const isLocationPanel = panel === "workspace" || panel === "artifacts";
 			setRightPanel(panel);
-			setSelectedWorkspacePath(isLocationPanel ? (action.relativePath ?? null) : null);
+			setStoredWorkspacePath(isLocationPanel ? (action.relativePath ?? null) : null);
 			if (action.focus) {
 				window.requestAnimationFrame(() => {
 					document.querySelector<HTMLElement>("[data-fleet-panel-focus]")?.focus({ preventScroll: true });
@@ -192,13 +185,9 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 		},
 		[setRightPanel],
 	);
-
-	const persistSession = useCallback(
-		(metadata: ChatSessionMetadata) => {
-			setStoredSessionMetadata(metadata);
-		},
-		[setStoredSessionMetadata],
-	);
+	const setSelectedWorkspacePath = (path: string | null) => {
+		setStoredWorkspacePath(path);
+	};
 
 	const selectedModel = models.find((model) => model.id === modelKey);
 	const resolvedThinkingLevel = clampThinkingLevel(
@@ -222,13 +211,10 @@ export function useChatShellState(modelsData: ChatModelsResponse | undefined, st
 		handleResourceCanvasResizeStart,
 		handleResourceCanvasWidthChange,
 		handleThemePreferenceChange,
-		initialSessionMetadata: storedSessionMetadata,
 		modelKey,
 		modelSelection,
 		models,
-		openWorkspacePath,
 		openPanelAction,
-		persistSession,
 		reopenRightPanel,
 		resourceCanvasWidth,
 		rightPanel,

@@ -105,6 +105,12 @@ test.describe("workspace file tree", () => {
 	test("supports desktop folder, file, and keyboard interactions", async ({ page }) => {
 		const browserErrors = collectBrowserErrors(page);
 		await page.setViewportSize({ width: 1400, height: 900 });
+		// Rows below an expanded folder shift with a layout spring, so a click
+		// landing while a previous expansion is still animating can mis-target.
+		// This desktop case runs with reduced motion to keep pointer sequences
+		// deterministic; default-motion tree interaction stays covered by the
+		// stacked mobile-panel case below.
+		await page.emulateMedia({ reducedMotion: "reduce" });
 		await mockWorkspaceApis(page);
 		await page.goto("/");
 		await expect(page.getByRole("textbox", { name: "Prompt" })).toBeVisible({ timeout: 15_000 });

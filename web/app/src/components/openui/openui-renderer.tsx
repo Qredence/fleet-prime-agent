@@ -3,9 +3,9 @@ import { BuiltinActionType, Renderer } from "@openuidev/react-lang";
 import { dashboardFences, stripDashboardFences } from "@prime-agent/web-protocol/dashboards";
 import { type OpenPanelAction, OpenPanelActionSchema } from "@prime-agent/web-protocol/fleet-contract";
 import { ChevronDown } from "lucide-react";
-import { useCallback, useMemo, useState } from "react";
-import { Markdown } from "@/components/chat/markdown/markdown";
-import { DashboardRequestCard } from "@/components/dashboards/dashboard-view";
+import { useMemo, useState } from "react";
+import { Markdown } from "@/features/chat/components/markdown/markdown";
+import { DashboardRequestCard } from "@/features/dashboards/components/dashboard-view";
 import { UiErrorBoundary } from "@/components/layout/ui-error-boundary";
 import { type OpenUIArtifactCandidate, OpenUIArtifactProvider } from "@/components/openui/html-artifact";
 import { openUILibrary } from "@/components/openui/openui-library";
@@ -133,14 +133,11 @@ function OpenUIBlock({
 	onStateUpdate: (blockId: string, state: Record<string, unknown>) => void;
 }) {
 	const { onOpenPanelAction, projectId, sessionId } = useOpenUISession();
-	const openUIToolProvider = useMemo(
-		() => createOpenUIToolProvider(projectId ?? undefined, sessionId),
-		[projectId, sessionId],
-	);
+	const openUIToolProvider = createOpenUIToolProvider(projectId ?? undefined, sessionId);
 	const [runtimeErrors, setRuntimeErrors] = useState<Array<OpenUIError>>([]);
 	const [parseResult, setParseResult] = useState<ParseResult | null>(null);
 
-	const handleError = useCallback((nextErrors: Array<OpenUIError>) => {
+	const handleError = (nextErrors: Array<OpenUIError>) => {
 		if (nextErrors.length > 0) {
 			console.warn("OpenUI parsing/validation errors:", nextErrors);
 		}
@@ -150,34 +147,28 @@ function OpenUIBlock({
 				JSON.stringify(previousErrors) === JSON.stringify(nextErrors) ? previousErrors : nextErrors,
 			);
 		}, 0);
-	}, []);
+	};
 
-	const handleAction = useCallback(
-		(event: ActionEvent) => {
-			if (event.type === "fleet.open_panel" || event.type === OPEN_PANEL_ACTION_NAME) {
-				const panelAction = extractOpenPanelAction(event);
-				if (panelAction) onOpenPanelAction?.(panelAction);
-				return;
-			}
-			const message = getActionMessage(event);
-			if (message) onAction?.(message);
-		},
-		[onAction, onOpenPanelAction],
-	);
+	const handleAction = (event: ActionEvent) => {
+		if (event.type === "fleet.open_panel" || event.type === OPEN_PANEL_ACTION_NAME) {
+			const panelAction = extractOpenPanelAction(event);
+			if (panelAction) onOpenPanelAction?.(panelAction);
+			return;
+		}
+		const message = getActionMessage(event);
+		if (message) onAction?.(message);
+	};
 
-	const artifactProviderValue = useMemo(
-		() => ({
-			messageId,
-			artifactIndex: 0,
-			onArtifactReady,
-			onOpenArtifact,
-		}),
-		[messageId, onArtifactReady, onOpenArtifact],
-	);
+	const artifactProviderValue = {
+		messageId,
+		artifactIndex: 0,
+		onArtifactReady,
+		onOpenArtifact,
+	};
 
 	const finalErrors = getFinalErrors(parseResult, isStreaming);
-	const allErrors = useMemo(() => [...runtimeErrors, ...finalErrors], [runtimeErrors, finalErrors]);
-	const repairRequest = useMemo(() => buildOpenUIRepairRequest(toRepairableErrors(allErrors)), [allErrors]);
+	const allErrors = [...runtimeErrors, ...finalErrors];
+	const repairRequest = buildOpenUIRepairRequest(toRepairableErrors(allErrors));
 
 	return (
 		<div className="flex w-full flex-col gap-2">
@@ -223,9 +214,9 @@ export function GenerativeTextRenderer({
 	onOpenArtifact?: (artifactId: string) => void;
 }) {
 	const [userStateByBlock, setUserStateByBlock] = useState<OpenUIStateByBlock>({});
-	const fences = useMemo(() => dashboardFences(content), [content]);
-	const visibleContent = useMemo(() => stripDashboardFences(content), [content]);
-	const segments = useMemo(() => segmentOpenUIContent(visibleContent), [visibleContent]);
+	const fences = dashboardFences(content);
+	const visibleContent = stripDashboardFences(content);
+	const segments = segmentOpenUIContent(visibleContent);
 	const { sessionId } = useOpenUISession();
 	const sessionKey = messageId ?? "message";
 
@@ -240,20 +231,14 @@ export function GenerativeTextRenderer({
 		return next;
 	}, [segments, sessionKey, sessionId]);
 
-	const stateByBlock = useMemo(
-		() => ({ ...storedStateByBlock, ...userStateByBlock }),
-		[storedStateByBlock, userStateByBlock],
-	);
+	const stateByBlock = { ...storedStateByBlock, ...userStateByBlock };
 
-	const updateBlockState = useCallback(
-		(blockId: string, state: Record<string, unknown>) => {
-			setUserStateByBlock((previous) => ({ ...previous, [blockId]: state }));
-			const segment = segments.find((candidate) => `${sessionKey}:${candidate.id}` === blockId);
-			// Persist per block so a reload restores what the user selected.
-			if (segment && sessionId) writeStoredState(sessionId, blockId, segment.content, state);
-		},
-		[segments, sessionKey, sessionId],
-	);
+	const updateBlockState = (blockId: string, state: Record<string, unknown>) => {
+		setUserStateByBlock((previous) => ({ ...previous, [blockId]: state }));
+		const segment = segments.find((candidate) => `${sessionKey}:${candidate.id}` === blockId);
+		// Persist per block so a reload restores what the user selected.
+		if (segment && sessionId) writeStoredState(sessionId, blockId, segment.content, state);
+	};
 
 	const dashboardCard = fences.length > 0 ? <DashboardRequestCard content={content} messageId={messageId} /> : null;
 

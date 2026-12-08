@@ -34,43 +34,43 @@ export type RightPanelGroup = {
 };
 
 const LazyDashboardsPanel = lazy(() =>
-	import("@/components/dashboards/dashboards-panel").then(({ DashboardsPanel }) => ({
+	import("@/features/dashboards/components/dashboards-panel").then(({ DashboardsPanel }) => ({
 		default: DashboardsPanel,
 	})),
 );
 
 const LazyArtifactsPanel = lazy(() =>
-	import("@/components/artifacts/artifacts-panel").then(({ ArtifactsPanelContent }) => ({
+	import("@/features/artifacts/components/artifacts-panel").then(({ ArtifactsPanelContent }) => ({
 		default: ArtifactsPanelContent,
 	})),
 );
 const LazyResourcesPanel = lazy(() =>
-	import("@/components/workspace/resources-panel").then(({ ResourcesPanelContent }) => ({
+	import("@/features/workspace/components/resources-panel").then(({ ResourcesPanelContent }) => ({
 		default: ResourcesPanelContent,
 	})),
 );
 const LazySessionInsightsPanel = lazy(() =>
-	import("@/components/sessions/session-insights-panel").then(({ SessionInsightsPanel }) => ({
+	import("@/features/sessions/components/session-insights-panel").then(({ SessionInsightsPanel }) => ({
 		default: SessionInsightsPanel,
 	})),
 );
 const LazyReplPanel = lazy(() =>
-	import("@/components/workspace/repl-panel").then(({ ReplPanelContent }) => ({
+	import("@/features/workspace/components/repl-panel").then(({ ReplPanelContent }) => ({
 		default: ReplPanelContent,
 	})),
 );
 const LazySubagentsPanel = lazy(() =>
-	import("@/components/chat/subagents/subagents-panel").then(({ SubagentsPanelContent }) => ({
+	import("@/features/chat/components/subagents/subagents-panel").then(({ SubagentsPanelContent }) => ({
 		default: SubagentsPanelContent,
 	})),
 );
 const LazyWorkspacePanel = lazy(() =>
-	import("@/components/workspace/workspace-panel").then(({ WorkspacePanelContent }) => ({
+	import("@/features/workspace/components/workspace-panel").then(({ WorkspacePanelContent }) => ({
 		default: WorkspacePanelContent,
 	})),
 );
 const LazySessionTreePanel = lazy(() =>
-	import("@/components/sessions/session-tree-panel").then(({ SessionTreePanel }) => ({
+	import("@/features/sessions/components/session-tree-panel").then(({ SessionTreePanel }) => ({
 		default: SessionTreePanel,
 	})),
 );
@@ -375,7 +375,7 @@ export const SESSION_VIEW_TABS: Array<{ id: SessionView; label: string }> = [
 	{ id: "session-tree", label: "Tree" },
 ];
 
-export function isSessionView(panel: string | null): panel is SessionView {
+export function isSessionView(panel: string | null | undefined): panel is SessionView {
 	switch (panel) {
 		case "resources":
 		case "session-insights":

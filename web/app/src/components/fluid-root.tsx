@@ -1,5 +1,3 @@
-"use client";
-
 import { domMax, LazyMotion, MotionConfig } from "motion/react";
 import { type ReactNode, useEffect, useLayoutEffect, useState } from "react";
 import { IconProvider } from "@/lib/fluid/icon-context";

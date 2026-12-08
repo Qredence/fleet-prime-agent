@@ -1,11 +1,13 @@
 import type { PrimeAgentSessionPresentation } from "@prime-agent/web-protocol/chat-protocol";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { runWorkspaceAction } from "@/lib/chat/chat-error-notify";
-import type { useChatWorkspaceData } from "@/hooks/chat/use-chat-workspace-data";
+import { runWorkspaceAction } from "@/features/chat/lib/chat-error-notify";
+import type { RightPanelData } from "@/components/layout/right-panel-data";
+import type { RightPanel } from "@/lib/layout/canvas-utils";
+import type { SessionView } from "@/components/layout/right-panel-registry";
 import { ChatWorkspaceShell } from "@/components/layout/chat-workspace-shell";
-import { AgentTabBar } from "@/components/sessions/agent-tab-bar";
-import { EMPTY_CHAT_TRANSCRIPT_SUMMARY } from "@/lib/sessions/transcript-summary";
+import { AgentTabBar } from "@/features/sessions/components/agent-tab-bar";
+import { EMPTY_CHAT_TRANSCRIPT_SUMMARY } from "@/features/sessions/lib/transcript-summary";
 import { notify } from "@/lib/notify";
 
 vi.mock("@/lib/notify", () => ({
@@ -16,26 +18,49 @@ vi.mock("@/lib/notify", () => ({
 	},
 }));
 
-vi.mock("@/components/chat/agent-chat", () => ({
-	ChatPanel: () => <div data-testid="chat-panel" />,
+vi.mock("@/features/chat/components/agent-chat", () => ({
+	AgentChat: () => <div data-testid="chat-panel" />,
 }));
 
 vi.mock("@/components/layout/chat-workspace-dialogs", () => ({
 	ChatCommandPaletteOverlay: () => null,
 	ChatWorkspaceOverlayDialogs: () => null,
+	useChatWorkspaceDialogs: () => ({}),
 }));
 
 vi.mock("@/components/layout/right-panel-shell", () => ({
-	RightPanelShell: ({ data }: { data: WorkspaceData["panels"]["chatPanelData"] }) =>
+	RightPanelShell: ({ data }: { data: RightPanelData }) =>
 		data.rightPanel ? <div data-fleet-panel-focus data-testid="side-panel" tabIndex={-1} /> : null,
 }));
 
-const { useChatWorkspaceDataMock } = vi.hoisted(() => ({
-	useChatWorkspaceDataMock: vi.fn(),
+const { workspaceFixture } = vi.hoisted(() => ({
+	workspaceFixture: vi.fn(),
 }));
 
-vi.mock("@/hooks/chat/use-chat-workspace-data", () => ({
-	useChatWorkspaceData: () => useChatWorkspaceDataMock(),
+vi.mock("@/features/chat/hooks/use-workspace-session", () => ({
+	useWorkspaceSession: () => ({ ...workspaceFixture().session, shell: workspaceFixture().panels }),
+}));
+vi.mock("@/features/chat/hooks/use-conversation", () => ({
+	useConversation: () => ({
+		...workspaceFixture().conversation,
+		agentTabs: workspaceFixture().agentTabs,
+		sessions: workspaceFixture().session.sessions,
+		sessionMetadata: { sessionId: workspaceFixture().session.activeSessionId },
+	}),
+}));
+vi.mock("@/features/chat/hooks/use-workspace-panels", () => ({
+	useWorkspacePanels: () => ({
+		...workspaceFixture().panels,
+		actions: workspaceFixture().session,
+		chrome: workspaceFixture().chrome,
+		openArtifactInColumn: workspaceFixture().conversation.openArtifact,
+	}),
+}));
+vi.mock("@/features/chat/hooks/use-composer-state", () => ({
+	useComposerState: () => workspaceFixture().composer,
+}));
+vi.mock("@/features/chat/hooks/use-workspace-dialogs", () => ({
+	useWorkspaceDialogs: () => workspaceFixture().dialogs,
 }));
 
 const emptyPresentation: PrimeAgentSessionPresentation = {
@@ -46,9 +71,7 @@ const emptyPresentation: PrimeAgentSessionPresentation = {
 	artifactRuns: [],
 };
 
-type WorkspaceData = ReturnType<typeof useChatWorkspaceData>;
-
-function createWorkspaceData(startNewSession: () => Promise<unknown>): WorkspaceData {
+function createWorkspaceData(startNewSession: () => Promise<unknown>) {
 	const composer = {
 		chatMode: "agent" as const,
 		clearUploadedAttachments: vi.fn(),
@@ -78,7 +101,7 @@ function createWorkspaceData(startNewSession: () => Promise<unknown>): Workspace
 		workspaceAttachments: [],
 		inlineCompletion: undefined,
 		onComposerDraftChange: vi.fn(),
-	} satisfies WorkspaceData["composer"];
+	};
 
 	return {
 		session: {
@@ -146,18 +169,21 @@ function createWorkspaceData(startNewSession: () => Promise<unknown>): Workspace
 				queue: { steering: [], followUp: [] },
 				refreshResources: vi.fn(),
 				resources: null,
-				resourcesError: null,
+				resourcesError: null as Error | null,
+				resourcesRefreshing: false,
 				resourcesLoading: false,
 				reopenRightPanel: vi.fn(),
-				rightPanel: null,
+				rightPanel: null as RightPanel,
 				selectedArtifacts: {},
 				sessionId: "session-1",
 				setRightPanel: vi.fn(),
 				status: "ready",
 			},
 			handleResourceCanvasResizeStart: vi.fn(),
+			handleResourceCanvasWidthChange: vi.fn(),
+			sessionView: undefined as SessionView | undefined,
 			resourceCanvasWidth: 360,
-			rightPanel: null,
+			rightPanel: null as RightPanel,
 			setRightPanel: vi.fn(),
 			settingsActions: {
 				onThemePreferenceChange: vi.fn(),
@@ -205,7 +231,7 @@ function createWorkspaceData(startNewSession: () => Promise<unknown>): Workspace
 			},
 			themePreference: "system",
 		},
-	} as unknown as WorkspaceData;
+	};
 }
 
 describe("ChatWorkspaceShell new session chrome", () => {
@@ -216,7 +242,7 @@ describe("ChatWorkspaceShell new session chrome", () => {
 
 	it("starts a session from the header control and the sidebar New chat action", async () => {
 		const startNewSession = vi.fn().mockResolvedValue({ sessionId: "session-2" });
-		useChatWorkspaceDataMock.mockReturnValue(createWorkspaceData(startNewSession));
+		workspaceFixture.mockReturnValue(createWorkspaceData(startNewSession));
 
 		render(<ChatWorkspaceShell />);
 
@@ -239,7 +265,7 @@ describe("ChatWorkspaceShell new session chrome", () => {
 
 	it("surfaces create failures from the header New chat control", async () => {
 		const startNewSession = vi.fn().mockRejectedValue(new Error("Unable to create session"));
-		useChatWorkspaceDataMock.mockReturnValue(createWorkspaceData(startNewSession));
+		workspaceFixture.mockReturnValue(createWorkspaceData(startNewSession));
 
 		render(<ChatWorkspaceShell />);
 		fireEvent.click(screen.getByTestId("new-chat-tab"));
@@ -252,7 +278,7 @@ describe("ChatWorkspaceShell new session chrome", () => {
 		data.agentTabs.activeTabId = "session";
 		data.panels.rightPanel = "workspace";
 		data.panels.chatPanelData.rightPanel = "workspace";
-		useChatWorkspaceDataMock.mockReturnValue(data);
+		workspaceFixture.mockReturnValue(data);
 		const { rerender } = render(<ChatWorkspaceShell />);
 
 		fireEvent.keyDown(document, { code: "KeyP", ctrlKey: true, shiftKey: true });
@@ -268,7 +294,7 @@ describe("ChatWorkspaceShell new session chrome", () => {
 	it("shows Insights by default in the Session tab", async () => {
 		const data = createWorkspaceData(vi.fn());
 		data.agentTabs.activeTabId = "session";
-		useChatWorkspaceDataMock.mockReturnValue(data);
+		workspaceFixture.mockReturnValue(data);
 		render(<ChatWorkspaceShell />);
 
 		expect(screen.getByRole("tab", { name: "Insights" }).getAttribute("aria-selected")).toBe("true");
@@ -280,7 +306,7 @@ describe("ChatWorkspaceShell new session chrome", () => {
 		data.agentTabs.activeTabId = "session";
 		data.panels.sessionView = "resources";
 		data.panels.chatPanelData.resourcesError = new Error("Could not load skills");
-		useChatWorkspaceDataMock.mockReturnValue(data);
+		workspaceFixture.mockReturnValue(data);
 		const { rerender } = render(<ChatWorkspaceShell />);
 
 		expect(await screen.findByText("Unable to load resources")).toBeTruthy();
