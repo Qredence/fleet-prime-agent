@@ -25,9 +25,12 @@ import type { WorkspaceConversation } from "@/features/chat/hooks/use-conversati
 import type { WorkspacePanels } from "@/features/chat/hooks/use-workspace-panels";
 import type { useChatWorkspaceComposerState } from "@/features/chat/hooks/chat-input-bar-props";
 import type { WorkspaceSession } from "@/features/chat/hooks/use-workspace-session";
-import { useChatSuggestions } from "@/features/chat/hooks/use-chat-view";
+import { buildContextSuggestions } from "@/features/chat/hooks/use-chat-view";
 import type { WorkspaceDialogState } from "@/components/layout/chat-workspace-dialogs";
 import type { SessionTreeNode } from "@prime-agent/web-protocol/chat-protocol";
+import type { SuggestionItem } from "@/features/chat/lib/types";
+
+const EMPTY_INPUT_SUGGESTIONS: Array<SuggestionItem> = [];
 
 export type WorkspaceComposer = ReturnType<typeof useComposerState>;
 
@@ -69,18 +72,29 @@ export function useComposerState({
 	const { appendLocalMessage, getMessages, getSessionMetadata, resumeSession, sendMessage, startNewSession } =
 		conversation;
 
-	const suggestions = useChatSuggestions({
-		messages: conversation.messages,
-		resources: conversation.resources,
-		workspaceTree: panels.workspacePanelData.workspaceTree,
-	});
 	const shouldShowInputSuggestions =
 		conversation.messages.at(-1)?.role === "assistant" &&
 		conversation.status !== "streaming" &&
 		conversation.status !== "submitted";
+	// Built inside the memo so a streaming token (which changes `messages`
+	// every frame) cannot hand the runtime slice a fresh suggestions identity
+	// per token: the composer would re-render on every frame instead of
+	// staying idle while the reply streams.
 	const inputSuggestionItems = useMemo(
-		() => (shouldShowInputSuggestions ? suggestions : []),
-		[shouldShowInputSuggestions, suggestions],
+		() =>
+			shouldShowInputSuggestions
+				? buildContextSuggestions({
+						messages: conversation.messages,
+						resources: conversation.resources,
+						workspaceTree: panels.workspacePanelData.workspaceTree,
+					})
+				: EMPTY_INPUT_SUGGESTIONS,
+		[
+			shouldShowInputSuggestions,
+			conversation.messages,
+			conversation.resources,
+			panels.workspacePanelData.workspaceTree,
+		],
 	);
 	const slashCommands = useMemo(() => commandSuggestions(commandsData), [commandsData]);
 	const workspaceReferenceSuggestions = useMemo(

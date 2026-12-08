@@ -4,12 +4,7 @@ import { describe, expect, it } from "vitest";
 import { toChatMessage } from "@/features/chat/lib/chat-helpers";
 import type { ChatStreamEventDeps } from "@/features/chat/lib/chat-stream-deps";
 import { EMPTY_QUEUE_STATE, EMPTY_SESSION_PRESENTATION } from "@/features/chat/lib/chat-stream-state";
-import {
-	chatSessionReducer,
-	createChatSessionReducer,
-	initialChatState,
-	type ChatState,
-} from "@/features/chat/model/chat-session-reducer";
+import { chatSessionReducer, initialChatState, type ChatState } from "@/features/chat/model/chat-session-reducer";
 
 /** Deterministic id/time double so reducer tests need no fake timers. */
 function testDeps(): ChatStreamEventDeps & { ids: string[]; times: number[] } {
@@ -350,24 +345,5 @@ describe("purity", () => {
 		const first = streamThrough(initialChatState({ sessionId: "session-1" }), events, testDeps());
 		const second = streamThrough(initialChatState({ sessionId: "session-1" }), events, testDeps());
 		expect(first).toEqual(second);
-	});
-});
-
-describe("createChatSessionReducer", () => {
-	it("binds the deps into a two-argument reducer", () => {
-		const deps = testDeps();
-		const reducer = createChatSessionReducer(deps);
-		const state = reducer(initialChatState({ sessionId: "session-1" }), {
-			type: "stream/event",
-			event: questionTool("q-1"),
-		});
-		expect(deps.ids).toEqual(["generated-1"]);
-
-		const direct = chatSessionReducer(
-			initialChatState({ sessionId: "session-1" }),
-			{ type: "stream/event", event: questionTool("q-1") },
-			testDeps(),
-		);
-		expect(state).toEqual(direct);
 	});
 });

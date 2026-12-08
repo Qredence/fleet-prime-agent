@@ -3,22 +3,6 @@ import type { ChatMessage, ChatToolPart } from "@prime-agent/web-protocol/chat-t
 import type { SuggestionItem } from "@/features/chat/lib/types";
 import { isAbortedToolPart } from "@/features/tools/lib/tool-output-normalizer";
 
-export function useChatSuggestions({
-	messages,
-	resources,
-	workspaceTree,
-}: {
-	messages: Array<ChatMessage>;
-	resources: ChatResourcesResponse | null;
-	workspaceTree: WorkspaceTreeResponse | null;
-}) {
-	return buildContextSuggestions({
-		messages,
-		resources,
-		workspaceTree,
-	});
-}
-
 export function buildContextSuggestions({
 	messages,
 	resources,

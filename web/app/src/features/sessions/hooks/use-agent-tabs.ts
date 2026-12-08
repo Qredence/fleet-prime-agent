@@ -3,6 +3,7 @@ import type { ProjectId } from "@prime-agent/web-protocol/fleet-contract";
 import { useEffect, useReducer } from "react";
 import { type ChatClient, chatClient } from "@/features/chat/lib/chat-client";
 import { normalizeSessionLabel } from "@/features/chat/lib/chat-helpers";
+import { isWorkspaceTab } from "@/lib/layout/right-panel-ids";
 import { orderedRlmChildren } from "@/features/chat/lib/subagent-utils";
 import { useSubagentChat } from "@/features/chat/hooks/use-subagent-chat";
 import type { AgentTabItem } from "@/features/sessions/components/agent-tab-bar";
@@ -72,7 +73,9 @@ export function useAgentTabs({
 	const selectedChild = orderedChildren.find((child) => child.id === activeTabId);
 
 	const selectTab = (tabId: string) => {
-		const fixed = tabId === "activity" || tabId === "artifacts" || tabId === "main" || tabId === "session";
+		// Fixed agent-column tabs are exactly the URL-addressable workspace tabs;
+		// one list so adding a tab cannot desynchronize the two checks.
+		const fixed = isWorkspaceTab(tabId);
 		if (!fixed && !orderedChildren.some((child) => child.id === tabId)) return;
 		if (!fixed) {
 			dispatchTabScope({ type: "restore", scopeKey, tabId });

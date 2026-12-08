@@ -174,15 +174,3 @@ export function chatSessionReducer(
 		}
 	}
 }
-
-/**
- * Binds the injected id/time sources so `useReducer` receives a plain
- * `(state, action)` reducer while stream application stays deterministic
- * under StrictMode double-invocation and in tests.
- *
- * @param deps - The id/time sources stream application should read
- * @returns A reducer bound to those deps
- */
-export function createChatSessionReducer(deps: ChatStreamEventDeps) {
-	return (state: ChatState, action: ChatAction): ChatState => chatSessionReducer(state, action, deps);
-}

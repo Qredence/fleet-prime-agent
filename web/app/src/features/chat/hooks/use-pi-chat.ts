@@ -1,11 +1,9 @@
 import type {
 	ChatMode,
 	ChatModelSelection,
-	ChatOpenUIArtifactUpsertRequest,
 	ChatPlanAction,
 	ChatSessionInfo,
 	ChatSessionMetadata,
-	OpenUIHtmlArtifactPayload,
 } from "@prime-agent/web-protocol/chat-protocol";
 import type { ChatAttachment, ProjectId } from "@prime-agent/web-protocol/fleet-contract";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -30,6 +28,7 @@ import {
 	tryRecoverUnknownSession,
 } from "@/features/chat/lib/forbidden-session-recovery";
 import { EMPTY_QUEUE_STATE, EMPTY_SESSION_PRESENTATION } from "@/features/chat/lib/chat-stream-state";
+import type { OpenUIArtifactCandidate } from "@/components/openui/html-artifact";
 import { hydratePlanPresentationMessages } from "@/features/chat/lib/plan-presentation";
 import type { ChatDispatch, ChatState } from "@/features/chat/model/chat-session-reducer";
 import { notify } from "@/lib/notify";
@@ -44,10 +43,6 @@ export type SendMessageInput = {
 	mode?: ChatMode;
 	/** Mirror of the Alt/Option modifier at Enter-press time. */
 	altKey?: boolean;
-};
-
-export type OpenUIArtifactCandidate = Pick<ChatOpenUIArtifactUpsertRequest, "assistantMessageId" | "artifactIndex"> & {
-	artifact: OpenUIHtmlArtifactPayload;
 };
 
 export type UsePiChatOptions = {

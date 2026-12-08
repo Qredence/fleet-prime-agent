@@ -12,7 +12,7 @@
 				],
 			},
 			{
-				"files": ["src/hooks/chat/use-pi-chat.ts"],
+				"files": ["src/features/chat/hooks/use-pi-chat.ts"],
 				"rules": ["react-doctor/effect-needs-cleanup"],
 			},
 			{
@@ -32,7 +32,7 @@
 				"rules": ["react-doctor/prefer-dynamic-import"],
 			},
 			{
-				"files": ["src/lib/chat/plan-state.ts"],
+				"files": ["src/features/chat/lib/plan-state.ts"],
 				"rules": ["deslop/unused-export"],
 			},
 			{
@@ -50,7 +50,7 @@
 			},
 			{
 				"files": [
-					"src/hooks/sessions/use-session-sidebar.ts",
+					"src/features/sessions/hooks/use-session-sidebar.ts",
 					"src/features/sessions/components/session-sidebar/navigation.tsx",
 				],
 				"rules": ["react-doctor/no-pass-live-state-to-parent", "react-doctor/no-pass-data-to-parent"],
@@ -73,7 +73,10 @@
 				"rules": ["react-doctor/no-transition-all", "react-doctor/no-array-index-as-key"],
 			},
 			{
-				"files": ["src/features/tools/components/tool-result.tsx", "src/features/workspace/components/file-tree.tsx"],
+				"files": [
+					"src/features/tools/components/tool-result.tsx",
+					"src/features/workspace/components/file-tree.tsx",
+				],
 				"rules": [
 					"react-doctor/use-lazy-motion",
 					"react-doctor/prefer-module-scope-static-value",
@@ -103,7 +106,7 @@
 				"rules": ["react-doctor/no-multi-component-file", "react-doctor/no-multi-comp"],
 			},
 			{
-				"files": ["src/hooks/chat/use-pi-chat.ts"],
+				"files": ["src/features/chat/hooks/use-pi-chat.ts"],
 				"rules": ["react-doctor/no-set-state-after-await-in-effect"],
 			},
 			{

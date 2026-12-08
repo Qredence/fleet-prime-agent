@@ -184,7 +184,7 @@ vi.mock("@/features/chat/hooks/use-chat-workspace-actions", () => ({
 }));
 
 vi.mock("@/features/chat/hooks/use-chat-view", () => ({
-	useChatSuggestions: () => harness.suggestions,
+	buildContextSuggestions: () => harness.suggestions,
 }));
 
 vi.mock("@/features/chat/hooks/use-skip-pending-question", () => ({

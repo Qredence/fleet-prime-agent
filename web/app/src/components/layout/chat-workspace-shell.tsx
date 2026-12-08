@@ -120,7 +120,14 @@ export function ChatWorkspaceShell({ projectId, sessionId }: ChatWorkspaceSelect
 		panels.toggleChatTab(target);
 	};
 	const closeRightPanel = () => {
-		panels.setRightPanel(null);
+		// A side panel closes alone: Escape must not discard an open artifacts
+		// or session column with it. Only when no side panel is open does the
+		// chat column itself close, returning to the composer.
+		if (panels.rightPanel) {
+			panels.setRightPanel(null);
+			window.requestAnimationFrame(() => focusChatComposer());
+			return;
+		}
 		if (chatColumnIsOpen) {
 			focusComposerOnMain.current = true;
 			returnToMainColumn();
