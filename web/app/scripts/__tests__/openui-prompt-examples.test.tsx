@@ -68,6 +68,11 @@ describe("OpenUI agent prompt examples", () => {
 		expect(prompt).toContain("OpenPanel(");
 		expect(prompt).toContain("Tabs(");
 		expect(prompt).toContain('Query("list_sessions"');
+		expect(prompt).toContain("A Query may read another query");
+		expect(prompt).toContain("patch target");
+		expect(prompt).toContain("@Ceil apply to each number");
+		expect(prompt).toContain("Arguments are POSITIONAL");
+		expect(prompt).not.toContain("`@Count(array)`, `@Sum(numbers[])`");
 	});
 	it("ships at least one fenced openui example", () => {
 		expect(programs.length).toBeGreaterThan(0);

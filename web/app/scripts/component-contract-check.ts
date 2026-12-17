@@ -2,7 +2,6 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
-import ts from "typescript";
 import { RIGHT_PANEL_DEFINITIONS, RIGHT_PANEL_REGISTRY } from "@/components/layout/right-panel-registry";
 import { sessionAgentPlanPresentation } from "@/features/tools/components/session-agent-plan";
 import {
@@ -13,6 +12,7 @@ import {
 import {
 	findStaticInlineStyleViolations,
 	nativeControlPattern,
+	parseComponentSource,
 	relativeUiImportPattern,
 } from "./component-contract-patterns";
 
@@ -70,10 +70,9 @@ for (const file of componentSources) {
 	if (isProductComponent && !isTestFile && nativeControlPattern.test(source) && !exceptions.has(relativePath)) {
 		nativeControlViolations.push(file);
 	}
-	const syntaxKind = file.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
-	const sourceFile = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true, syntaxKind);
+	const sourceFile = parseComponentSource(file, source);
 	if (isProductComponent && !isTestFile) {
-		for (const violation of findStaticInlineStyleViolations(sourceFile)) {
+		for (const violation of findStaticInlineStyleViolations(sourceFile, source)) {
 			staticInlineStyleViolations.push({ file, ...violation });
 		}
 	}
@@ -113,8 +112,7 @@ if (failures > 0) {
 
 	const fixtureRoot = resolve(import.meta.dirname, "fixtures", "component-contract");
 	const readFixture = (name: string) => readFileSync(join(fixtureRoot, name), "utf8");
-	const parseTsx = (source: string) =>
-		ts.createSourceFile("fixture.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+	const parseTsx = (source: string) => parseComponentSource("fixture.tsx", source);
 
 	assert.match(readFixture("direct-base-ui.tsx.fixture"), /from ["']@base-ui\/react/);
 	assert.match(readFixture("native-product-button.tsx.fixture"), nativeControlPattern);
@@ -130,9 +128,8 @@ if (failures > 0) {
 	}
 	assert.doesNotMatch('import { utility } from "../utility"', relativeUiImportPattern);
 	assert.doesNotMatch('const uiKit = import("../../ui-kit")', relativeUiImportPattern);
-	const staticStyleViolations = findStaticInlineStyleViolations(
-		parseTsx(readFixture("static-inline-style.tsx.fixture")),
-	);
+	const staticStyleFixture = readFixture("static-inline-style.tsx.fixture");
+	const staticStyleViolations = findStaticInlineStyleViolations(parseTsx(staticStyleFixture), staticStyleFixture);
 	assert.equal(staticStyleViolations.length, 3);
 	assert.deepEqual(
 		staticStyleViolations.map((entry) => entry.properties),
@@ -157,27 +154,23 @@ export function DynamicStyles() {
   );
 }
 `;
-	assert.deepEqual(findStaticInlineStyleViolations(parseTsx(dynamicStyleSample)), []);
-	const aliasedStyles = parseTsx(`
+	assert.deepEqual(findStaticInlineStyleViolations(parseTsx(dynamicStyleSample), dynamicStyleSample), []);
+	const aliasedSource = `
 const chromeStyle = { position: "fixed", top: 0 } as const;
 function Shell() {
   const gridStyle = { gridTemplateAreas: '"preview handle tree"', width: measuredWidth };
   return <><div style={chromeStyle} /><div style={gridStyle} /></>;
 }
-`);
+`;
 	assert.deepEqual(
-		findStaticInlineStyleViolations(aliasedStyles).map((entry) => entry.properties),
+		findStaticInlineStyleViolations(parseTsx(aliasedSource), aliasedSource).map((entry) => entry.properties),
 		[["position", "top"], ["gridTemplateAreas"]],
 	);
-	assert.deepEqual(
-		findStaticInlineStyleViolations(
-			parseTsx(`
+	const shadowedSource = `
 const style = { position: "fixed" };
 function Dynamic({ style }) { return <div style={style} />; }
-`),
-		),
-		[],
-	);
+`;
+	assert.deepEqual(findStaticInlineStyleViolations(parseTsx(shadowedSource), shadowedSource), []);
 	console.log("Negative component contract fixtures passed.");
 
 	assert.deepEqual(

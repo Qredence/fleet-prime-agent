@@ -62,18 +62,18 @@ type ManagedPresentationSession = {
 	sessionPath: string;
 };
 
-function presentationDirForPath(sessionPath: string): string | undefined {
+export function managedSessionArtifactDirectory(sessionPath: string): string | undefined {
 	if (!sessionPath) return undefined;
 	return join(dirname(dirname(sessionPath)), "session-artifacts", basename(sessionPath, ".jsonl"));
 }
 
 function presentationPath(session: ManagedPresentationSession): string | undefined {
-	const directory = presentationDirForPath(session.sessionPath);
+	const directory = managedSessionArtifactDirectory(session.sessionPath);
 	return directory ? join(directory, "presentation.json") : undefined;
 }
 
 export async function deleteManagedPrimePresentationForSession(sessionPath: string): Promise<void> {
-	const directory = presentationDirForPath(sessionPath);
+	const directory = managedSessionArtifactDirectory(sessionPath);
 	if (!directory) return;
 	await rm(directory, { recursive: true, force: true });
 }

@@ -1,4 +1,4 @@
-import ts from "typescript";
+import { parse } from "@babel/parser";
 
 export const relativeUiImportPattern = /(?:\bfrom\s+|\bimport\s+(?=["'])|\bimport\s*\(\s*)["'](?:\.\.\/)+ui(?:\/|["'])/;
 
@@ -44,77 +44,212 @@ const STATIC_CSS_PROPERTIES = new Set([
 
 const STATIC_CSS_PREFIX_PATTERN = /^(?:margin|padding|border)/;
 
-function unwrapExpression(node: ts.Expression): ts.Expression {
+/** A syntax node. TypeScript 7 no longer exports `createSourceFile`, so this walk uses Babel. */
+type SyntaxNode = {
+	type: string;
+	start?: number | null;
+	end?: number | null;
+	loc?: { start: { line: number } } | null;
+	[key: string]: unknown;
+};
+
+type ExpressionNode = SyntaxNode & {
+	expression?: SyntaxNode;
+	argument?: SyntaxNode;
+	operator?: string;
+	value?: string | number | boolean;
+	expressions?: readonly SyntaxNode[];
+	name?: string;
+	extra?: { raw?: string };
+};
+
+type ObjectPropertyNode = SyntaxNode & {
+	shorthand?: boolean;
+	computed?: boolean;
+	key?: SyntaxNode;
+	value?: SyntaxNode;
+};
+
+type ObjectExpressionNode = SyntaxNode & {
+	properties: readonly SyntaxNode[];
+};
+
+type VariableDeclaratorNode = SyntaxNode & {
+	id: SyntaxNode & { name?: string };
+	init: SyntaxNode | null;
+};
+
+type VariableDeclarationNode = SyntaxNode & {
+	kind: string;
+	declarations: readonly VariableDeclaratorNode[];
+};
+
+type FunctionNode = SyntaxNode & {
+	params?: readonly SyntaxNode[];
+};
+
+type StatementContainer = SyntaxNode & {
+	body?: readonly SyntaxNode[];
+};
+
+const parents = new WeakMap<SyntaxNode, SyntaxNode>();
+
+function isSyntaxNode(value: unknown): value is SyntaxNode {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		"type" in value &&
+		typeof value.type === "string" &&
+		"start" in value
+	);
+}
+
+function linkParents(node: SyntaxNode): void {
+	for (const key of Object.keys(node)) {
+		if (
+			key === "loc" ||
+			key === "start" ||
+			key === "end" ||
+			key === "range" ||
+			key === "extra" ||
+			key === "leadingComments" ||
+			key === "trailingComments" ||
+			key === "innerComments"
+		) {
+			continue;
+		}
+		const value = node[key as keyof SyntaxNode];
+		if (Array.isArray(value)) {
+			for (const item of value) {
+				if (!isSyntaxNode(item)) continue;
+				parents.set(item, node);
+				linkParents(item);
+			}
+			continue;
+		}
+		if (!isSyntaxNode(value)) continue;
+		parents.set(value, node);
+		linkParents(value);
+	}
+}
+
+export function parseComponentSource(filename: string, source: string): SyntaxNode {
+	const file = parse(source, {
+		sourceType: "module",
+		plugins: ["typescript", "jsx"],
+		errorRecovery: true,
+		sourceFilename: filename,
+	}) as unknown as SyntaxNode;
+	linkParents(file);
+	return file;
+}
+
+function unwrapExpression(node: SyntaxNode): SyntaxNode {
 	let current = node;
 	while (
-		ts.isParenthesizedExpression(current) ||
-		ts.isAsExpression(current) ||
-		ts.isTypeAssertionExpression(current) ||
-		ts.isSatisfiesExpression(current) ||
-		ts.isNonNullExpression(current)
+		current.type === "ParenthesizedExpression" ||
+		current.type === "TSAsExpression" ||
+		current.type === "TSTypeAssertion" ||
+		current.type === "TSSatisfiesExpression" ||
+		current.type === "TSNonNullExpression"
 	) {
-		current = current.expression;
+		const expression = (current as ExpressionNode).expression;
+		if (!expression) break;
+		current = expression;
 	}
 	return current;
 }
 
-function isStaticLiteral(node: ts.Expression): boolean {
-	const expr = unwrapExpression(node);
+function isStaticLiteral(node: SyntaxNode): boolean {
+	const expr = unwrapExpression(node) as ExpressionNode;
 	if (
-		ts.isStringLiteral(expr) ||
-		ts.isNoSubstitutionTemplateLiteral(expr) ||
-		ts.isNumericLiteral(expr) ||
-		expr.kind === ts.SyntaxKind.TrueKeyword ||
-		expr.kind === ts.SyntaxKind.FalseKeyword
+		expr.type === "StringLiteral" ||
+		expr.type === "NumericLiteral" ||
+		expr.type === "BooleanLiteral" ||
+		(expr.type === "TemplateLiteral" && expr.expressions?.length === 0)
 	) {
 		return true;
 	}
 	return (
-		ts.isPrefixUnaryExpression(expr) &&
-		(expr.operator === ts.SyntaxKind.MinusToken || expr.operator === ts.SyntaxKind.PlusToken) &&
-		ts.isNumericLiteral(expr.operand)
+		expr.type === "UnaryExpression" &&
+		(expr.operator === "-" || expr.operator === "+") &&
+		expr.argument?.type === "NumericLiteral"
 	);
 }
 
-function collectStyleObjectLiterals(expr: ts.Expression, out: ts.ObjectLiteralExpression[]) {
+function bindingName(param: SyntaxNode): string | undefined {
+	if (param.type === "Identifier") return (param as ExpressionNode).name;
+	if (param.type === "RestElement" || param.type === "AssignmentPattern" || param.type === "TSParameterProperty") {
+		const inner = (param as ExpressionNode).argument ?? (param as { left?: SyntaxNode; parameter?: SyntaxNode }).left;
+		const parameter = (param as { parameter?: SyntaxNode }).parameter;
+		const nameNode = param.type === "TSParameterProperty" ? parameter : inner;
+		if (nameNode?.type === "Identifier") return (nameNode as ExpressionNode).name;
+		if (nameNode?.type === "AssignmentPattern") return bindingName(nameNode);
+	}
+	return undefined;
+}
+
+function isFunctionNode(node: SyntaxNode): node is FunctionNode {
+	return (
+		node.type === "FunctionDeclaration" ||
+		node.type === "FunctionExpression" ||
+		node.type === "ArrowFunctionExpression" ||
+		node.type === "ObjectMethod" ||
+		node.type === "ClassMethod" ||
+		node.type === "ClassPrivateMethod" ||
+		node.type === "TSDeclareFunction" ||
+		node.type === "TSDeclareMethod"
+	);
+}
+
+function styleVariableDeclaration(statement: SyntaxNode): VariableDeclarationNode | undefined {
+	if (statement.type === "VariableDeclaration") return statement as VariableDeclarationNode;
+	if (statement.type !== "ExportNamedDeclaration") return undefined;
+	const declaration = (statement as { declaration?: SyntaxNode }).declaration;
+	return declaration?.type === "VariableDeclaration" ? (declaration as VariableDeclarationNode) : undefined;
+}
+
+function collectStyleObjectLiterals(expr: SyntaxNode, out: ObjectExpressionNode[]) {
 	const unwrapped = unwrapExpression(expr);
-	if (ts.isObjectLiteralExpression(unwrapped)) {
-		out.push(unwrapped);
+	if (unwrapped.type === "ObjectExpression") {
+		out.push(unwrapped as ObjectExpressionNode);
 		return;
 	}
 	// Resolve local const aliases without following imports, calls or mutable state.
-	if (ts.isIdentifier(unwrapped)) {
-		let scope: ts.Node | undefined = unwrapped.parent;
+	if (unwrapped.type === "Identifier") {
+		const name = (unwrapped as ExpressionNode).name;
+		const useStart = unwrapped.start ?? 0;
+		let scope: SyntaxNode | undefined = parents.get(unwrapped);
 		while (scope) {
-			if (ts.isBlock(scope) || ts.isSourceFile(scope)) {
-				for (const statement of scope.statements) {
-					if (!ts.isVariableStatement(statement)) continue;
-					for (const declaration of statement.declarationList.declarations) {
-						if (!ts.isIdentifier(declaration.name) || declaration.name.text !== unwrapped.text) continue;
-						if (
-							statement.declarationList.getFirstToken()?.kind === ts.SyntaxKind.ConstKeyword &&
-							declaration.initializer &&
-							declaration.getStart() < unwrapped.getStart()
-						) {
-							collectStyleObjectLiterals(declaration.initializer, out);
+			if (scope.type === "BlockStatement" || scope.type === "Program") {
+				for (const statement of (scope as StatementContainer).body ?? []) {
+					const declaration = styleVariableDeclaration(statement);
+					if (!declaration) continue;
+					for (const declarator of declaration.declarations) {
+						if (declarator.id.type !== "Identifier" || declarator.id.name !== name) continue;
+						if (declaration.kind === "const" && declarator.init && (declarator.start ?? 0) < useStart) {
+							collectStyleObjectLiterals(declarator.init, out);
 						}
 						return;
 					}
 				}
 			}
 			if (
-				ts.isFunctionLike(scope) &&
-				scope.parameters.some(
-					(parameter) => !ts.isIdentifier(parameter.name) || parameter.name.text === unwrapped.text,
-				)
-			)
+				isFunctionNode(scope) &&
+				scope.params?.some((param) => {
+					const paramName = bindingName(param);
+					return paramName === undefined || paramName === name;
+				})
+			) {
 				return;
-			scope = scope.parent;
+			}
+			scope = parents.get(scope);
 		}
 	}
-	if (ts.isConditionalExpression(unwrapped)) {
-		collectStyleObjectLiterals(unwrapped.whenTrue, out);
-		collectStyleObjectLiterals(unwrapped.whenFalse, out);
+	if (unwrapped.type === "ConditionalExpression") {
+		const conditional = unwrapped as SyntaxNode & { consequent: SyntaxNode; alternate: SyntaxNode };
+		collectStyleObjectLiterals(conditional.consequent, out);
+		collectStyleObjectLiterals(conditional.alternate, out);
 	}
 }
 
@@ -123,72 +258,109 @@ export interface StaticInlineStyleViolation {
 	properties: string[];
 }
 
+function propertyName(prop: ObjectPropertyNode, source: string): string {
+	const key = prop.key;
+	if (!key) return "style";
+	if (key.type === "Identifier") return (key as ExpressionNode).name ?? "style";
+	if (key.type === "StringLiteral") return String((key as ExpressionNode).value ?? "");
+	if (key.type === "NumericLiteral") {
+		return (key as ExpressionNode).extra?.raw ?? String((key as ExpressionNode).value ?? "");
+	}
+	if (key.start === null || key.end === null) return "style";
+	return source.slice(key.start, key.end);
+}
+
 /**
  * Flags static/themeable `style={{ ... }}` inline object literals while
  * permitting runtime-computed expressions and dynamic CSS custom properties.
  */
-export function findStaticInlineStyleViolations(sourceFile: ts.SourceFile): StaticInlineStyleViolation[] {
+export function findStaticInlineStyleViolations(sourceFile: SyntaxNode, source: string): StaticInlineStyleViolation[] {
 	const violations: StaticInlineStyleViolation[] = [];
 
-	function visit(node: ts.Node) {
-		if (
-			ts.isJsxAttribute(node) &&
-			node.name.getText(sourceFile) === "style" &&
-			node.initializer &&
-			ts.isJsxExpression(node.initializer) &&
-			node.initializer.expression
-		) {
-			const objects: ts.ObjectLiteralExpression[] = [];
-			collectStyleObjectLiterals(node.initializer.expression, objects);
+	function visit(node: SyntaxNode) {
+		if (node.type === "JSXAttribute") {
+			const attribute = node as SyntaxNode & {
+				name?: SyntaxNode & { name?: string };
+				value?: SyntaxNode & { expression?: SyntaxNode };
+			};
+			const attributeName = attribute.name?.type === "JSXIdentifier" ? attribute.name.name : undefined;
+			const expression = attribute.value?.type === "JSXExpressionContainer" ? attribute.value.expression : undefined;
+			if (attributeName === "style" && expression && expression.type !== "JSXEmptyExpression") {
+				const objects: ObjectExpressionNode[] = [];
+				collectStyleObjectLiterals(expression, objects);
 
-			for (const obj of objects) {
-				if (obj.properties.length === 0) continue;
-				const bannedProps: string[] = [];
-				let hasDynamic = false;
+				for (const obj of objects) {
+					if (obj.properties.length === 0) continue;
+					const bannedProps: string[] = [];
+					let hasDynamic = false;
 
-				for (const prop of obj.properties) {
-					if (ts.isSpreadAssignment(prop) || ts.isShorthandPropertyAssignment(prop)) {
-						hasDynamic = true;
-						continue;
-					}
-					if (!ts.isPropertyAssignment(prop)) continue;
-					if (ts.isComputedPropertyName(prop.name)) {
-						hasDynamic = true;
-						continue;
-					}
-					const propName =
-						ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) || ts.isNumericLiteral(prop.name)
-							? prop.name.text
-							: prop.name.getText(sourceFile);
-					if (!isStaticLiteral(prop.initializer)) {
-						hasDynamic = true;
-						continue;
+					for (const prop of obj.properties) {
+						if (
+							prop.type === "SpreadElement" ||
+							(prop.type === "ObjectProperty" && (prop as ObjectPropertyNode).shorthand)
+						) {
+							hasDynamic = true;
+							continue;
+						}
+						if (prop.type !== "ObjectProperty") continue;
+						const property = prop as ObjectPropertyNode;
+						if (property.computed) {
+							hasDynamic = true;
+							continue;
+						}
+						const name = propertyName(property, source);
+						if (!property.value || !isStaticLiteral(property.value)) {
+							hasDynamic = true;
+							continue;
+						}
+						if (
+							name.startsWith("--") ||
+							STATIC_CSS_PROPERTIES.has(name) ||
+							STATIC_CSS_PREFIX_PATTERN.test(name)
+						) {
+							bannedProps.push(name);
+						}
 					}
 
-					if (
-						propName.startsWith("--") ||
-						STATIC_CSS_PROPERTIES.has(propName) ||
-						STATIC_CSS_PREFIX_PATTERN.test(propName)
-					) {
-						bannedProps.push(propName);
+					if (bannedProps.length > 0 || !hasDynamic) {
+						violations.push({
+							line: obj.loc?.start.line ?? 1,
+							properties:
+								bannedProps.length > 0
+									? bannedProps
+									: obj.properties.map((prop) =>
+											prop.type === "ObjectProperty"
+												? propertyName(prop as ObjectPropertyNode, source)
+												: "style",
+										),
+						});
 					}
-				}
-
-				if (bannedProps.length > 0 || !hasDynamic) {
-					const { line } = sourceFile.getLineAndCharacterOfPosition(obj.getStart(sourceFile));
-					violations.push({
-						line: line + 1,
-						properties:
-							bannedProps.length > 0
-								? bannedProps
-								: obj.properties.map((p) =>
-										ts.isPropertyAssignment(p) ? p.name.getText(sourceFile) : "style",
-									),
-					});
 				}
 			}
 		}
-		ts.forEachChild(node, visit);
+
+		for (const key of Object.keys(node)) {
+			if (
+				key === "loc" ||
+				key === "start" ||
+				key === "end" ||
+				key === "range" ||
+				key === "extra" ||
+				key === "leadingComments" ||
+				key === "trailingComments" ||
+				key === "innerComments"
+			) {
+				continue;
+			}
+			const value = node[key as keyof SyntaxNode];
+			if (Array.isArray(value)) {
+				for (const item of value) {
+					if (isSyntaxNode(item)) visit(item);
+				}
+				continue;
+			}
+			if (isSyntaxNode(value)) visit(value);
+		}
 	}
 
 	visit(sourceFile);

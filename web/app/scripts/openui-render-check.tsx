@@ -109,10 +109,20 @@ for (const key of GLOBAL_KEYS) {
 // Let React act() flush recharts' mount effects in stage 3.
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
-// happy-dom has no layout engine; every element measures 0x0, and recharts'
-// ResponsiveContainer would then report a 0-size container and skip painting.
+// happy-dom has no layout engine, so every element measures 0×0. Recharts 3.11
+// reads the content box from clientWidth/clientHeight, and the border box from
+// offsetWidth/offsetHeight when computed style is not a used pixel size.
+// getBoundingClientRect alone leaves ResponsiveContainer at 0×0 and the series
+// never paint.
 const STUB_RECT = { x: 0, y: 0, top: 0, left: 0, width: 640, height: 320, right: 640, bottom: 320 };
 (win.Element.prototype as any).getBoundingClientRect = () => STUB_RECT;
+for (const property of ["clientWidth", "clientHeight", "offsetWidth", "offsetHeight"] as const) {
+	const size = property.endsWith("Width") ? STUB_RECT.width : STUB_RECT.height;
+	Object.defineProperty(win.HTMLElement.prototype, property, {
+		configurable: true,
+		get: () => size,
+	});
+}
 
 // --- Canned program (covered defs: wave-1 LineChart/DonutChart + base defs) ---
 const payload = [

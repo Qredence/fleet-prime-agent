@@ -6,11 +6,12 @@ packages:
 
 # 7 days in minutes (was the root .npmrc min-release-age=7).
 minimumReleaseAge: 10080
-# OpenUI pins clear this window: lang-core and react-lang 1.1.1 on 2026-11-12,
-# dashboard-library 1.0.1 and server 0.4.3 on 2026-11-13, react-ui and
-# react-headless 0.18.9 on 2026-11-16. Do not lower the global age, and do not
-# exclude a package name outright. Add an exact-version exclusion only when a
-# required transitive is still inside the window.
+# OpenUI pins clear this window: lang-core and react-lang 1.3.0 on 2026-12-07,
+# dashboard-library 1.1.1 on 2026-11-26, server 0.8.0 on 2026-12-09, react-ui and
+# react-headless 0.20.3 on 2026-12-03. Later 1.3.1, 0.20.4+, 0.9.x, and
+# dashboard-library 1.2.0 are still inside minimumReleaseAge. Do not lower the
+# global age, and do not exclude a package name outright. Add an exact-version
+# exclusion only when a required transitive is still inside the window.
 managePackageManagerVersions: false
 trustPolicy: no-downgrade
 # Upstream's signed runtime tarball declares its own pinned R2 package tarballs.
@@ -47,21 +48,21 @@ publicHoistPattern:
   - "*tailwindcss*"
 
 overrides:
-  # One OpenUI Lang runtime. dashboard-library 1.0.1 and server 0.4.3
-  # require react-lang / lang-core 1.1.1. Later 1.2.x is still inside
+  # One OpenUI Lang runtime. dashboard-library 1.1.1 and server 0.8.0
+  # resolve with react-lang / lang-core 1.3.0. 1.3.1 is still inside
   # minimumReleaseAge.
-  "@openuidev/lang-core": 1.1.1
-  "@openuidev/react-lang": 1.1.1
+  "@openuidev/lang-core": 1.3.0
+  "@openuidev/react-lang": 1.3.0
   # Security pins previously enforced as npm overrides at the repo root.
   rimraf: 6.1.2
   gaxios>rimraf: 6.1.2
   # Dependabot critical (#265): shell-quote < 1.11.0 (via launch-editor / @changesets/cli).
   shell-quote: 1.11.0
   # Unify highlighter types across streamdown and @streamdown/code.
-  shiki: 4.6.0
-  # One Recharts. dashboard-library 1.0.1 accepts ^3.8.0, which otherwise
-  # stays on the previously locked 3.10.1 next to the app's 3.11.0.
-  recharts: 3.11.0
+  shiki: 4.6.1
+  # One Recharts. dashboard-library 1.1.1 accepts ^3.8.0, which otherwise
+  # stays on a previously locked 3.x next to the app's 3.11.3.
+  recharts: 3.11.3
   # GHSA-2v37-7h3g-55p8: nanoid < 3.3.18 can loop indefinitely (via postcss).
   nanoid: ^3.3.18
   # Dependabot high (#213): brace-expansion < 5.0.11 (GHSA via alerts 32/33).

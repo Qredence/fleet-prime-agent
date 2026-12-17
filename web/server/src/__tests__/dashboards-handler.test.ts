@@ -77,11 +77,25 @@ function cloudService(
 	overrides: {
 		create?: () => Promise<string>;
 		edit?: (params: { id: string; prompt: string }) => Promise<string>;
+		createStream?: () => AsyncIterable<string>;
+		editStream?: (params: { id: string; prompt: string }) => AsyncIterable<string>;
 	} = {},
 ) {
+	const create = overrides.create ?? (async () => cloudCreated("art_test"));
+	const edit = overrides.edit ?? (async ({ id, prompt }) => `edited ${id}: ${prompt}`);
 	setDashboardServiceForTests({
-		create: overrides.create ?? (async () => cloudCreated("art_test")),
-		edit: overrides.edit ?? (async ({ id, prompt }) => `edited ${id}: ${prompt}`),
+		create,
+		edit,
+		createStream:
+			overrides.createStream ??
+			async function* () {
+				yield await create();
+			},
+		editStream:
+			overrides.editStream ??
+			async function* (params) {
+				yield await edit(params);
+			},
 		interpreter: { execute: async () => ({ rows: [] }) },
 		createFrontendToken: async () => ({ token: "fct_test", expires_at: 1 }),
 	});
@@ -388,6 +402,52 @@ describe("dashboard settings and creation", () => {
 		expect(JSON.stringify(token)).not.toContain("env-key");
 	});
 
+	it("stores the first streamed create before the saved result", async () => {
+		process.env.THESYS_API_KEY = "env-key";
+		let release = (): void => {};
+		const gate = new Promise<void>((resolve) => {
+			release = resolve;
+		});
+		const started = "Started… ]]>openui:content?artifact_id=art_live&type=dashboard";
+		const saved = "Created… ]]>openui:content?artifact_id=art_live&type=dashboard";
+		cloudService({
+			createStream: async function* () {
+				yield started;
+				await gate;
+				yield saved;
+			},
+		});
+		const pending = settleDashboardMessage("session-1", "message-1", message({ prompt: "orders" }));
+		await vi.waitFor(() => {
+			expect(storedArtifacts()[0]?.output).toMatchObject({ response: started });
+		});
+		expect(storedArtifacts()[0]?.output).not.toHaveProperty("settledMessageIds");
+		release();
+		const stored = await pending;
+		expect(stored?.output).toMatchObject({
+			response: saved,
+			dashboardId: "art_live",
+			settledMessageIds: ["message-1"],
+		});
+	});
+
+	it("stores a couldn't result as the dashboard error", async () => {
+		process.env.THESYS_API_KEY = "env-key";
+		cloudService({
+			createStream: async function* () {
+				yield "Started… ]]>openui:content?artifact_id=art_fail&type=dashboard";
+				yield "Couldn't save the dashboard ?artifact_id=art_fail";
+			},
+		});
+		const stored = await settleDashboardMessage("session-1", "message-1", message({ prompt: "orders" }));
+		expect(stored?.output).toMatchObject({
+			error: expect.stringContaining("Couldn't"),
+			dashboardId: "art_fail",
+			settledMessageIds: ["message-1"],
+		});
+		expect(stored?.output).not.toHaveProperty("response");
+	});
+
 	it("patches a cloud edit onto the original artifact", async () => {
 		process.env.THESYS_API_KEY = "env-key";
 		cloudService();
@@ -406,6 +466,27 @@ describe("dashboard settings and creation", () => {
 		expect(edited?.title).toBe("Orders");
 		expect(edited?.sourceMessageId).toBe("message-1");
 		expect(storedArtifacts()).toHaveLength(1);
+		expect(edited?.output).toMatchObject({ settledMessageIds: ["message-1", "message-2"] });
+	});
+
+	it("does not replay an older edit after a newer edit settles", async () => {
+		process.env.THESYS_API_KEY = "env-key";
+		let edits = 0;
+		cloudService({
+			edit: async ({ id, prompt }) => {
+				edits += 1;
+				return `edited ${id}: ${prompt}`;
+			},
+		});
+		await settleDashboardMessage("session-1", "message-1", message({ title: "Orders", prompt: "orders by day" }));
+		await settleDashboardMessage("session-1", "message-2", message({ id: "art_test", prompt: "add a filter" }));
+		await settleDashboardMessage("session-1", "message-3", message({ id: "art_test", prompt: "add a chart" }));
+		expect(edits).toBe(2);
+		await settleDashboardMessage("session-1", "message-2", message({ id: "art_test", prompt: "add a filter" }));
+		expect(edits).toBe(2);
+		expect(storedArtifacts()[0]?.output).toMatchObject({
+			settledMessageIds: ["message-1", "message-2", "message-3"],
+		});
 	});
 
 	it("keeps the previous board when an edit fails", async () => {
@@ -444,11 +525,16 @@ describe("dashboard settings and creation", () => {
 		process.env.THESYS_API_KEY = "env-key";
 		cloudService({
 			create: async () => {
-				throw new Error("bad key sk-live-abcdef123456 rejected");
+				throw new Error(
+					"Couldn't create the dashboard: bad key sk-live-abcdef123456 rejected. This is your provider, not Thesys Gateway.",
+				);
 			},
 		});
 		const stored = await settleDashboardMessage("session-1", "message-1", message({ prompt: "orders" }));
-		expect(JSON.stringify(stored)).not.toContain("sk-live-abcdef123456");
+		const error = (stored?.output as { error?: string }).error ?? "";
+		expect(error).not.toContain("sk-live-abcdef123456");
+		expect(error).toContain("Couldn't create the dashboard");
+		expect(error).toContain("Thesys Gateway");
 	});
 
 	it("keeps a built board when the same create fence is repeated without a key", async () => {

@@ -17,21 +17,19 @@ const OPENUI_FENCE_RULE =
 const BASE_RULES = [
 	OPENUI_FENCE_RULE,
 	"Every OpenUI block must start with `root = Root(...)` as its first line.",
-	"Use only the components listed in the generated component signatures; never invent component names or named arguments.",
-	'Arguments are positional. For example, write `Card("Title", child)` rather than `Card(title: "Title", content: child)`.',
 	"Use Markdown for prose, explanations, and code unless a visual card, table, metric, chart, or action row would be clearer.",
 	"Prefer compact UI blocks that fit inside a chat message.",
 	"Use Todo for read-only Prime checklists and plan items, Steps for ordered pipeline progress, Disclosure for optional detail, and Citation for ordinary external sources.",
 	"Use `PanelAction` only to open Resources, Workspace, Artifacts, Session insights, or Dashboards. Use a workspace-relative path only when selecting a Workspace or Artifact location; it cannot change the workspace root or access external paths.",
 	"Citation links are external references only; never use them to access local files or trigger host actions.",
 	"Do not use `Button` for application navigation, settings, tabs, tool execution, or approvals.",
-	'Reactive State ($variables): Declare reactive variables with `$name = defaultValue`. Bind them to inputs such as `Input("search", $search)` or `Select("timeframe", $timeframe, [{ value: "7", label: "7 Days" }])`. Updating the input automatically recalculates all dependent expressions.',
-	"Built-in Functions: Use @-prefixed functions for data transformation: `@Count(array)`, `@Sum(numbers[])`, `@Avg(numbers[])`, `@Filter(array, field, op, value)`. Bare names without @ are not supported.",
-	'Action Compositions: Chained actions can be defined inside `Action([...])`. For example: `Button("Refresh", Action([@Run(myQuery), @Set($success, true), @Reset($inp)]))`. Steps execute sequentially; failure in any step aborts the rest.',
+	"@Round, @Abs, @Floor, and @Ceil apply to each number in a list. Pass the list instead of looping.",
+	"Keep each statement's name when you change a program. That name is the patch target: the same name replaces the statement, and a new name adds one. The fence still contains the whole program.",
 ];
 
 const TOOL_RULES = [
 	'When live Fleet data would make the answer better, use `Query("tool_name", {args}, {rows: []})` with one of the listed tools. Queries must be top-level statements, never inline arguments.',
+	"A Query may read another query in its tool name or arguments. It runs only after that query has a result.",
 	"Fleet's tools are read-only. `Mutation`, write tools, and `@Run(<mutation>)` do not exist here: to change something, tell the user what to do or send a conversational message instead.",
 	"Aggregate query results in the program with `@Count`, `@Filter`, `@Sum`, and `@Sort` rather than re-fetching. Bind a `$variable` in the query args when a control should refetch.",
 	"DataTable and Table column keys must be field names the tool actually returns. Do not rename or invent keys to make nicer headers; put the nicer wording in the column `label`.",

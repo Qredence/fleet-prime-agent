@@ -29,9 +29,32 @@ type DashboardContext = ExecutionContext & {
 	dataset?: DashboardDataset;
 };
 
+type DashboardCreate = Dashboard<DashboardContext>["create"];
+type DashboardEdit = Dashboard<DashboardContext>["edit"];
+
+/**
+ * The promise form of create/edit. `Parameters` selects the last overload, which
+ * resolves once generation starts. Tests use this form. Settlement uses the
+ * streaming methods, which yield the id response first and the saved or failed
+ * response last.
+ */
+type SettledDashboardCall<T extends (...args: never[]) => Promise<string>> = (
+	params: Parameters<T>[0],
+	context: Parameters<T>[1],
+	options?: Parameters<T>[2],
+) => Promise<string>;
+
+type DashboardStreamCall<T extends (...args: never[]) => Promise<string>> = (
+	params: Parameters<T>[0],
+	context: Parameters<T>[1],
+	options?: { signal?: AbortSignal },
+) => AsyncIterable<string>;
+
 export type DashboardService = {
-	create: Dashboard<DashboardContext>["create"];
-	edit: Dashboard<DashboardContext>["edit"];
+	create: SettledDashboardCall<DashboardCreate>;
+	edit: SettledDashboardCall<DashboardEdit>;
+	createStream: DashboardStreamCall<DashboardCreate>;
+	editStream: DashboardStreamCall<DashboardEdit>;
 	interpreter: Dashboard<DashboardContext>["interpreter"];
 	createFrontendToken: OpenUIClient["createFrontendToken"];
 };
@@ -138,6 +161,10 @@ export function createDashboardService(apiKey: string, model: string = DEFAULT_D
 	return {
 		create: (params, context, options) => dashboards.create(params, context, options),
 		edit: (params, context, options) => dashboards.edit(params, context, options),
+		createStream: (params, context, options) =>
+			dashboards.create(params, context, { signal: options?.signal, stream: true }),
+		editStream: (params, context, options) =>
+			dashboards.edit(params, context, { signal: options?.signal, stream: true }),
 		interpreter: dashboards.interpreter,
 		createFrontendToken: (params, options) => client.createFrontendToken(params, options),
 	};

@@ -17,6 +17,7 @@ import { loadManagedPrimePresentation, writeManagedPrimePresentation } from "../
 import { PrimeBridge, type PrimeBridgeOptions } from "../prime-bridge";
 import { getPrimeConfig, resetPrimeConfigForTests } from "../prime-config";
 import { resetBridgeForTests, setBridgeForTests } from "../singleton";
+import { setOpenUIAutofixForTests } from "../openui-autofix";
 import { createDeterministicTestAgentConnection } from "./helpers/deterministic-test-connection";
 
 const AGENT_DIR_ENV = "PRIME_AGENT_CODING_AGENT_DIR";
@@ -566,6 +567,74 @@ describe("PrimeBridge.forkSession", () => {
 
 		expect(attempts).toBe(2);
 		expect(bridge.getSystemPrompt(created.sessionId)).toContain("Every OpenUI block");
+	});
+
+	it("gives a repaired OpenUI completion only to the turn that produced it", async () => {
+		let controls: { emit(event: AgentConnectionEvent): void } | undefined;
+		const bridge = createTrackedBridge({
+			sessionLister: async () => [],
+			connectionFactory: async (options) => {
+				const created = createDeterministicTestAgentConnection(options);
+				controls = created.testControls;
+				return created;
+			},
+		});
+		const created = await createTestSession(bridge);
+		let releaseRepair: () => void = () => {};
+		const repairGate = new Promise<void>((resolve) => {
+			releaseRepair = resolve;
+		});
+		setOpenUIAutofixForTests(async () => {
+			await repairGate;
+			return { status: "fixed", content: 'root = Text("ok")' };
+		});
+		const originalDone: string[] = [];
+		const laterDone: string[] = [];
+		bridge.addEventListener((_sessionId, frame) => {
+			if (frame.type === "done" && frame.sessionReset !== true) originalDone.push(JSON.stringify(frame.message));
+		}, created.sessionId);
+		vi.spyOn(created.connection, "promptAndWait").mockImplementation(async () => {
+			controls?.emit({ type: "session_event", event: { type: "agent_start" } });
+			controls?.emit({
+				type: "session_event",
+				event: {
+					type: "agent_end",
+					messages: [
+						{
+							role: "assistant",
+							content: [{ type: "text", text: "```openui\nroot = NoSuch([])\n```" }],
+							api: "openai",
+							provider: "openai",
+							model: "test",
+							usage: {
+								input: 0,
+								output: 0,
+								cacheRead: 0,
+								cacheWrite: 0,
+								totalTokens: 0,
+								cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+							},
+							stopReason: "stop",
+							timestamp: 0,
+						},
+					],
+				},
+			});
+			bridge.addEventListener((_sessionId, frame) => {
+				if (frame.type === "done" && frame.sessionReset !== true) laterDone.push("done");
+			}, created.sessionId);
+			releaseRepair();
+		});
+
+		try {
+			await bridge.prompt(created.sessionId, "render a card");
+		} finally {
+			setOpenUIAutofixForTests(undefined);
+		}
+
+		expect(originalDone.join("\n")).toContain('root = Text(\\"ok\\")');
+		expect(originalDone.join("\n")).not.toContain("NoSuch");
+		expect(laterDone).toEqual([]);
 	});
 
 	it("upserts the same OpenUI artifact idempotently and persists the presentation", async () => {
