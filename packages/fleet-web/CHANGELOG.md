@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.13.14
+
+### Patch Changes
+
+- a561a67: Dashboard generation follows the newer OpenUI library guidance. Headline numbers are not repeated, an in-progress period is labeled and drawn dashed, titles and dates stay plain, and a filter appears only when a tool can apply it. Compare toggles, untitled sections, reference-line labels, and table delta columns follow the updated component descriptions. Chat and dashboard motion uses Motion 15: sidebar and preview-rail layout transitions load on demand, and a control that is leaving the screen no longer accepts clicks.
+- a561a67: Chat OpenUI blocks that do not parse are repaired when the message settles. The repair button remains when that repair cannot run. A dashboard appears on the board while it is still being built, and a cloud dashboard includes a Sources control for the figures it charts.
+
 ## 0.13.13
 
 ### Patch Changes
