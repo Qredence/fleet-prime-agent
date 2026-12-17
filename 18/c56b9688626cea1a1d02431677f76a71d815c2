@@ -1,0 +1,21 @@
+.changeset/dependency-upgrades.md
+  s_f5c02c813c34e0::t_ff7ed0e0d6a537 2
+.changeset/openui-usage.md
+  s_f5c02c813c34e0::t_b04dd51f4e3c73 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "18c56b9688626cea1a1d02431677f76a71d815c2",
+  "prompts": {},
+  "sessions": {
+    "s_f5c02c813c34e0": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "9a2d8607-e60f-4062-ba28-bbaaa549df3a",
+        "model": "composer-2.5-fast"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
