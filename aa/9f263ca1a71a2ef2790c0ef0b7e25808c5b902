@@ -1,0 +1,52 @@
+web/app/scripts/component-contract-patterns.ts
+  s_f5c02c813c34e0::t_1a47368e38bfd6 139
+web/server/src/openui-repairs.ts
+  s_f5c02c813c34e0::t_24b2dd74fa3e56 57-63,69-71
+web/server/src/openui-autofix.ts
+  s_f5c02c813c34e0::t_ea1b1001c411fc 97-99
+web/server/src/prime-bridge.ts
+  s_f5c02c813c34e0::t_04017eda8cd2db 263
+  s_f5c02c813c34e0::t_0f20c09459cdfd 882
+  s_f5c02c813c34e0::t_4fae7dff4c245a 386,388-392
+  s_f5c02c813c34e0::t_2da16bfe36bea3 459-461
+  s_f5c02c813c34e0::t_aa1e935d262225 266,269
+  s_f5c02c813c34e0::t_aab5a74d64408f 374-378
+  s_f5c02c813c34e0::t_b8ed4e961b0c8e 339,347-351
+  s_f5c02c813c34e0::t_9eb1776d111177 219-220
+web/server/src/handlers/chat-events.ts
+  s_f5c02c813c34e0::t_d378a6c501b0ea 134-140
+web/server/src/__tests__/dashboards-handler.test.ts
+  s_f5c02c813c34e0::t_ef0ebf9782d5a5 434-451
+web/server/src/__tests__/openui-autofix.test.ts
+  s_f5c02c813c34e0::t_e09fc192297e48 53-58
+web/server/src/dashboards/settle.ts
+  s_f5c02c813c34e0::t_30122aed7023ce 523-527
+  s_f5c02c813c34e0::t_cb48fe85f02057 420,422-430
+  s_f5c02c813c34e0::t_210091660d6f71 389
+  s_f5c02c813c34e0::t_bb1af0afb44f79 491
+web/server/src/__tests__/openui-repairs.test.ts
+  s_f5c02c813c34e0::t_d8d652d3e71b4c 1
+  s_f5c02c813c34e0::t_47400f4c7e84c0 2-10,12-22
+  s_f5c02c813c34e0::t_04017eda8cd2db 11
+web/server/src/__tests__/prime-bridge.test.ts
+  s_f5c02c813c34e0::t_280c8e55f10f10 669
+  s_f5c02c813c34e0::t_f8ca7b2969c94c 640-662,668,670-687,695-727,730-733
+  s_f5c02c813c34e0::t_78d330e181d6d5 663-667,688-694
+  s_f5c02c813c34e0::t_07f451cffccde0 728-729
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa9f263ca1a71a2ef2790c0ef0b7e25808c5b902",
+  "prompts": {},
+  "sessions": {
+    "s_f5c02c813c34e0": {
+      "agent_id": {
+        "tool": "cursor",
+        "id": "9a2d8607-e60f-4062-ba28-bbaaa549df3a",
+        "model": "grok-4.7"
+      },
+      "human_author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
