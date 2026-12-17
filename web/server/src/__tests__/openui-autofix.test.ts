@@ -50,6 +50,12 @@ describe("settled OpenUI autofix", () => {
 		expect(repaired).not.toContain("NoSuch");
 	});
 
+	it("keeps the fence when the repair still does not parse", async () => {
+		setOpenUIAutofixForTests(async () => ({ status: "fixed", content: "root = NoSuch([])" }));
+		const content = "```openui\nroot = Missing([])\n```";
+		expect(await repairSettledOpenUIMessage(content)).toBe(content);
+	});
+
 	it("keeps the fence when Autofix cannot fix it", async () => {
 		setOpenUIAutofixForTests(async () => ({ status: "fix_failed", content: null }));
 		const content = `\`\`\`openui\n${invalid}\n\`\`\``;

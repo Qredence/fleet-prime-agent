@@ -94,7 +94,9 @@ export async function repairSettledOpenUIMessage(content: string, options?: { ap
 			const result = await fixer({ generation: fence.body, signal: AbortSignal.timeout(AUTOFIX_TIMEOUT_MS) });
 			if (result.status !== "fixed") continue;
 			const program = result.content.trim();
-			if (!program || program === fence.body) continue;
+			if (!program || program === fence.body || !isChatOpenUIProgram(program) || fenceHasHardErrors(program)) {
+				continue;
+			}
 			next = `${next.slice(0, fence.bodyStart)}${program}\n${next.slice(fence.bodyEnd)}`;
 		} catch {
 			// Leave this fence. The chat repair button remains.

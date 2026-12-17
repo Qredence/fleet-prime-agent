@@ -136,7 +136,7 @@ function linkParents(node: SyntaxNode): void {
 export function parseComponentSource(filename: string, source: string): SyntaxNode {
 	const file = parse(source, {
 		sourceType: "module",
-		plugins: ["typescript", "jsx"],
+		plugins: filename.endsWith(".tsx") ? ["typescript", "jsx"] : ["typescript"],
 		errorRecovery: true,
 		sourceFilename: filename,
 	}) as unknown as SyntaxNode;

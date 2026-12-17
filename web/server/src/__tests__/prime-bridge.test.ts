@@ -637,6 +637,100 @@ describe("PrimeBridge.forkSession", () => {
 		expect(laterDone).toEqual([]);
 	});
 
+	it("delivers a later completion after the repaired one", async () => {
+		let controls: { emit(event: AgentConnectionEvent): void } | undefined;
+		const bridge = createTrackedBridge({
+			sessionLister: async () => [],
+			connectionFactory: async (options) => {
+				const created = createDeterministicTestAgentConnection(options);
+				controls = created.testControls;
+				return created;
+			},
+		});
+		const created = await createTestSession(bridge);
+		let releaseRepair: () => void = () => {};
+		const repairGate = new Promise<void>((resolve) => {
+			releaseRepair = resolve;
+		});
+		const usage = {
+			input: 0,
+			output: 0,
+			cacheRead: 0,
+			cacheWrite: 0,
+			totalTokens: 0,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		};
+		const seen: string[] = [];
+		let replayFlushes = 0;
+		bridge.addEventListener((_sessionId, frame) => {
+			if (frame.type === "done" && frame.sessionReset !== true) seen.push(JSON.stringify(frame.message));
+		}, created.sessionId);
+		setOpenUIAutofixForTests(async () => {
+			controls?.emit({ type: "session_event", event: { type: "agent_start" } });
+			controls?.emit({
+				type: "session_event",
+				event: {
+					type: "agent_end",
+					messages: [
+						{
+							role: "assistant",
+							content: [{ type: "text", text: "second turn" }],
+							api: "openai",
+							provider: "openai",
+							model: "test",
+							usage,
+							stopReason: "stop",
+							timestamp: 1,
+						},
+					],
+				},
+			});
+			bridge.addEventListener(
+				() => {
+					replayFlushes += 1;
+				},
+				created.sessionId,
+				{ replay: true },
+			);
+			await repairGate;
+			return { status: "fixed", content: 'root = Text("ok")' };
+		});
+		vi.spyOn(created.connection, "promptAndWait").mockImplementation(async () => {
+			controls?.emit({ type: "session_event", event: { type: "agent_start" } });
+			controls?.emit({
+				type: "session_event",
+				event: {
+					type: "agent_end",
+					messages: [
+						{
+							role: "assistant",
+							content: [{ type: "text", text: "```openui\nroot = NoSuch([])\n```" }],
+							api: "openai",
+							provider: "openai",
+							model: "test",
+							usage,
+							stopReason: "stop",
+							timestamp: 0,
+						},
+					],
+				},
+			});
+			expect(seen).toEqual([]);
+			releaseRepair();
+		});
+
+		try {
+			await bridge.prompt(created.sessionId, "render a card");
+		} finally {
+			setOpenUIAutofixForTests(undefined);
+		}
+
+		expect(seen[0]).toContain("ok");
+		expect(seen[0]).not.toContain("second turn");
+		expect(seen.at(-1)).toContain("second turn");
+		expect(replayFlushes).toBeGreaterThan(0);
+	});
+
 	it("upserts the same OpenUI artifact idempotently and persists the presentation", async () => {
 		const bridge = createTestBridge();
 		const created = await createTestSession(bridge);

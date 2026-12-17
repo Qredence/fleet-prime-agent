@@ -386,8 +386,8 @@ async function settleCreate(
 	const context = { userId: await dashboardUserId(), sessionId, dataset: fence.dataset };
 	const artifactId = existing?.id ?? dashboardArtifactId(sessionId, fenceKey);
 	const signal = AbortSignal.timeout(DASHBOARD_STREAM_TIMEOUT_MS);
+	let stored: PrimeAgentArtifact | undefined;
 	try {
-		let stored: PrimeAgentArtifact | undefined;
 		await streamDashboard(
 			() => service.createStream({ title, prompt }, context, { signal }),
 			signal,
@@ -417,8 +417,17 @@ async function settleCreate(
 		);
 		return stored;
 	} catch (error) {
+		const published = stored ? storedRecord(stored) : undefined;
 		const record: DashboardRecord = withSettledMessage(
-			{ mode: "cloud", fenceKey, dataset: fence.dataset, error: publicDashboardError(error) },
+			{
+				mode: "cloud",
+				fenceKey,
+				dataset: published?.dataset ?? fence.dataset,
+				...(published?.dashboardId ? { dashboardId: published.dashboardId } : {}),
+				...(published?.response ? { response: published.response } : {}),
+				...(published?.settledMessageIds ? { settledMessageIds: published.settledMessageIds } : {}),
+				error: publicDashboardError(error),
+			},
 			messageId,
 		);
 		return storeDashboard(
@@ -479,8 +488,8 @@ async function settleEdit(
 	const dataset = fence.dataset ?? record.dataset;
 	const context = { userId: await dashboardUserId(), sessionId, dashboardId: target.id, dataset };
 	const signal = AbortSignal.timeout(DASHBOARD_STREAM_TIMEOUT_MS);
+	let stored: PrimeAgentArtifact | undefined;
 	try {
-		let stored: PrimeAgentArtifact | undefined;
 		await streamDashboard(
 			() => service.editStream({ id: cloudId, prompt }, context, { signal }),
 			signal,
@@ -511,7 +520,11 @@ async function settleEdit(
 		);
 		return stored;
 	} catch (error) {
-		const next: DashboardRecord = withSettledMessage({ ...record, error: publicDashboardError(error) }, messageId);
+		const published = stored ? storedRecord(stored) : undefined;
+		const next: DashboardRecord = withSettledMessage(
+			{ ...(published ?? record), error: publicDashboardError(error) },
+			messageId,
+		);
 		return storeDashboard(
 			sessionId,
 			artifactFor(sessionId, target.id, next, target.title || title, target.sourceMessageId),

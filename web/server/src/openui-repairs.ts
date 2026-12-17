@@ -10,7 +10,6 @@ import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type { ChatMessage } from "@prime-agent/web-protocol";
 import { managedSessionArtifactDirectory } from "./prime-agent-presentation";
-import { textFromChatParts } from "./transcript-hydrator";
 
 const REPAIR_LIMIT = 40;
 
@@ -55,12 +54,21 @@ export function replaceAssistantText(message: ChatMessage, text: string): ChatMe
 	return { ...message, parts };
 }
 
+function assistantTextKeys(parts: ChatMessage["parts"]): string[] {
+	const blocks = parts.filter((part) => part.type === "text").map((part) => part.text);
+	// The live mapper concatenates text blocks. Hydration keeps them separate and
+	// joins with a newline, so both keys have to find the stored original.
+	return [...new Set([blocks.join("\n"), blocks.join("")])];
+}
+
 export function applyOpenUIRepairs(messages: readonly ChatMessage[], repairs: readonly OpenUIRepair[]): ChatMessage[] {
 	if (repairs.length === 0) return [...messages];
 	const byOriginal = new Map(repairs.map((repair) => [repair.original, repair.text]));
 	return messages.map((message) => {
 		if (message.role !== "assistant") return message;
-		const text = byOriginal.get(textFromChatParts(message.parts));
+		const text = assistantTextKeys(message.parts)
+			.map((key) => byOriginal.get(key))
+			.find((value) => value !== undefined);
 		return text ? replaceAssistantText(message, text) : message;
 	});
 }

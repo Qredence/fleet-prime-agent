@@ -431,6 +431,24 @@ describe("dashboard settings and creation", () => {
 		});
 	});
 
+	it("keeps the cloud id when a later stream read fails", async () => {
+		process.env.THESYS_API_KEY = "env-key";
+		const started = "Started… ]]>openui:content?artifact_id=art_live&type=dashboard";
+		cloudService({
+			createStream: async function* () {
+				yield started;
+				throw new Error("stream closed");
+			},
+		});
+		const stored = await settleDashboardMessage("session-1", "message-1", message({ prompt: "orders" }));
+		expect(stored?.output).toMatchObject({
+			dashboardId: "art_live",
+			response: started,
+			error: expect.stringContaining("stream closed"),
+			settledMessageIds: ["message-1"],
+		});
+	});
+
 	it("stores a couldn't result as the dashboard error", async () => {
 		process.env.THESYS_API_KEY = "env-key";
 		cloudService({
