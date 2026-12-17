@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.13
+
+### Patch Changes
+
+- Refresh the dependency pins used by Fleet's workspace build. The legacy Prime Agent SDK pin is unchanged, so this release does not resolve the separate transitive dependency issue in fresh npm installs.
+
 ## 0.13.12
 
 ### Patch Changes
