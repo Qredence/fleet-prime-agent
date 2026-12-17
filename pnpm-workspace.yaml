@@ -18,14 +18,13 @@ trustPolicy: no-downgrade
 blockExoticSubdeps: false
 # Excluded: lockfile entries with a trust downgrade — published without
 # provenance where earlier versions had it (@pierre/theme@2.0.0 via
-# @pierre/diffs@1.3.4, the npm re-published semver 5.7.2/6.3.1 releases,
+# @pierre/diffs@1.3.4, the npm re-published semver 5.7.2 release,
 # undici-types@6.21.0 via any remaining @types/node 22.x). Revisit after
 # upstream restores provenance or entries are bumped. The @types/node 24
 # bump pulls attested undici-types 7.24.x for the workspace pin; remove
 # undici-types@6.21.0 from this list once the lockfile no longer resolves it.
 trustPolicyExclude:
   - '@pierre/theme@2.0.0'
-  - semver@6.3.1
   - semver@5.7.2
   - undici-types@6.21.0
 confirmModulesPurge: false
@@ -132,3 +131,4 @@ overrides:
   "terser@>=5.0.0 <5.51.3": 5.51.3
   "ws@>=8.0.0 <8.23.0": 8.23.0
   "protobufjs@7 <=7.6.5": 7.6.6
+  "semver@>=6.0.0 <6.3.2": 6.3.2
