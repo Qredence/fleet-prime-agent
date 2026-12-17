@@ -1,0 +1,16 @@
+packages/fleet-web/CHANGELOG.md
+  h_f276322eb5eb9f 3-8
+packages/fleet-web/package.json
+  h_f276322eb5eb9f 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fae71448f28713f4160c770aacd406b2a77e582c",
+  "prompts": {},
+  "humans": {
+    "h_f276322eb5eb9f": {
+      "author": "Zachary BENSALEM <zachary@qredence.ai>"
+    }
+  }
+}
