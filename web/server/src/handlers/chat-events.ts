@@ -131,9 +131,13 @@ function createSseResponse(request: Request, bridge: PrimeBridge, source: SseSou
 
 			// Attach before writing the bootstrap so a frame emitted while the
 			// response is being assembled is replayed after the snapshot.
-			removeListener = bridge.addEventListener((sessionId) => {
-				if (sessionId === channelId) flush();
-			}, channelId);
+			removeListener = bridge.addEventListener(
+				(sessionId) => {
+					if (sessionId === channelId) flush();
+				},
+				channelId,
+				{ replay: true },
+			);
 			write({
 				data: {
 					type: "connected",

@@ -36,6 +36,13 @@ const NOT_A_CLOUD_BOARD = "That dashboard was not built by OpenUI Cloud.";
 const EDIT_SETTLE_ATTEMPTS = 8;
 const EDIT_SETTLE_INTERVAL_MS = 1500;
 
+/**
+ * The stream stays open until the dashboard is saved or has failed. The old
+ * 120s limit matched a call that returned when generation started, and it can
+ * cut off the save.
+ */
+const DASHBOARD_STREAM_TIMEOUT_MS = 300_000;
+
 const settling = new Map<string, Promise<PrimeAgentArtifact | undefined>>();
 
 function statusOf(error: unknown): number | undefined {
@@ -48,21 +55,85 @@ function isStillGenerating(error: unknown): boolean {
 	return statusOf(error) === 409;
 }
 
-async function editWhenSettled(edit: () => Promise<string>, signal: AbortSignal): Promise<string> {
+function isDashboardFailure(response: string): boolean {
+	return response.trimStart().startsWith("Couldn't");
+}
+
+type CloudRecordBase = {
+	mode: "cloud";
+	fenceKey: string;
+	dataset?: DashboardRecord["dataset"];
+	dashboardId?: string;
+	settledMessageIds?: DashboardRecord["settledMessageIds"];
+};
+
+function recordFromDashboardMessage(
+	response: string,
+	base: CloudRecordBase,
+	messageId: string,
+	settled: boolean,
+): DashboardRecord {
+	const failed = isDashboardFailure(response);
+	const dashboardId = dashboardIdFromResponse(response) ?? base.dashboardId;
+	const next: DashboardRecord = {
+		mode: "cloud",
+		fenceKey: base.fenceKey,
+		...(base.dataset ? { dataset: base.dataset } : {}),
+		...(dashboardId ? { dashboardId } : {}),
+		...(failed ? { error: publicDashboardError(new Error(response.trim())) } : { response }),
+		...(base.settledMessageIds ? { settledMessageIds: base.settledMessageIds } : {}),
+	};
+	return settled ? withSettledMessage(next, messageId) : next;
+}
+
+/**
+ * Publish each streamed response as it arrives, then publish the last one as
+ * the settled record. A 409 before the first response is the edit-in-progress
+ * refusal and is retried. Later failures are stored by the caller.
+ */
+async function streamDashboard(
+	open: () => AsyncIterable<string>,
+	signal: AbortSignal,
+	publish: (response: string, settled: boolean) => Promise<void>,
+	retryWhileGenerating: boolean,
+): Promise<void> {
 	for (let attempt = 1; ; attempt += 1) {
+		let published = false;
 		try {
-			return await edit();
+			let latest: string | undefined;
+			for await (const response of open()) {
+				latest = response;
+				await publish(response, false);
+				published = true;
+			}
+			if (latest === undefined) throw new Error("Dashboard generation returned no result.");
+			await publish(latest, true);
+			return;
 		} catch (error) {
-			if (!isStillGenerating(error) || attempt >= EDIT_SETTLE_ATTEMPTS || signal.aborted) throw error;
-			await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_INTERVAL_MS));
+			if (
+				retryWhileGenerating &&
+				!published &&
+				isStillGenerating(error) &&
+				attempt < EDIT_SETTLE_ATTEMPTS &&
+				!signal.aborted
+			) {
+				await new Promise((resolve) => setTimeout(resolve, EDIT_SETTLE_INTERVAL_MS));
+				continue;
+			}
+			throw error;
 		}
 	}
 }
 
 function publicDashboardError(error: unknown): string {
 	const raw = error instanceof Error ? error.message : "Dashboard request failed.";
-	const scrubbed = raw.replace(/Bearer\s+\S+/gi, "Bearer [redacted]");
-	return /sk-|api[_-]?key|THESYS|fct_/i.test(scrubbed) ? "Dashboard request failed." : scrubbed.slice(0, 300);
+	const scrubbed = raw
+		.replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+		.replace(/\bsk-[A-Za-z0-9_-]{8,}\b/g, "[redacted]")
+		.replace(/\bfct_[A-Za-z0-9_-]+\b/g, "[redacted]")
+		.replace(/\bTHESYS_API_KEY\b/g, "[redacted]")
+		.trim();
+	return (scrubbed || "Dashboard request failed.").slice(0, 300);
 }
 
 function dashboardArtifactId(sessionId: string, identity: string): string {
@@ -313,25 +384,50 @@ async function settleCreate(
 	}
 
 	const context = { userId: await dashboardUserId(), sessionId, dataset: fence.dataset };
+	const artifactId = existing?.id ?? dashboardArtifactId(sessionId, fenceKey);
+	const signal = AbortSignal.timeout(DASHBOARD_STREAM_TIMEOUT_MS);
+	let stored: PrimeAgentArtifact | undefined;
 	try {
-		const response = await service.create({ title, prompt }, context, { signal: AbortSignal.timeout(120_000) });
+		await streamDashboard(
+			() => service.createStream({ title, prompt }, context, { signal }),
+			signal,
+			async (response, settled) => {
+				stored = await storeDashboard(
+					sessionId,
+					artifactFor(
+						sessionId,
+						artifactId,
+						recordFromDashboardMessage(
+							response,
+							{
+								mode: "cloud",
+								fenceKey,
+								dataset: fence.dataset,
+								settledMessageIds: existing ? storedRecord(existing)?.settledMessageIds : undefined,
+							},
+							messageId,
+							settled,
+						),
+						title,
+						messageId,
+					),
+				);
+			},
+			false,
+		);
+		return stored;
+	} catch (error) {
+		const published = stored ? storedRecord(stored) : undefined;
 		const record: DashboardRecord = withSettledMessage(
 			{
 				mode: "cloud",
-				response,
-				dashboardId: dashboardIdFromResponse(response),
-				dataset: fence.dataset,
 				fenceKey,
+				dataset: published?.dataset ?? fence.dataset,
+				...(published?.dashboardId ? { dashboardId: published.dashboardId } : {}),
+				...(published?.response ? { response: published.response } : {}),
+				...(published?.settledMessageIds ? { settledMessageIds: published.settledMessageIds } : {}),
+				error: publicDashboardError(error),
 			},
-			messageId,
-		);
-		return storeDashboard(
-			sessionId,
-			artifactFor(sessionId, existing?.id ?? dashboardArtifactId(sessionId, fenceKey), record, title, messageId),
-		);
-	} catch (error) {
-		const record: DashboardRecord = withSettledMessage(
-			{ mode: "cloud", fenceKey, dataset: fence.dataset, error: publicDashboardError(error) },
 			messageId,
 		);
 		return storeDashboard(
@@ -391,25 +487,44 @@ async function settleEdit(
 
 	const dataset = fence.dataset ?? record.dataset;
 	const context = { userId: await dashboardUserId(), sessionId, dashboardId: target.id, dataset };
-	const signal = AbortSignal.timeout(120_000);
+	const signal = AbortSignal.timeout(DASHBOARD_STREAM_TIMEOUT_MS);
+	let stored: PrimeAgentArtifact | undefined;
 	try {
-		const response = await editWhenSettled(() => service.edit({ id: cloudId, prompt }, context, { signal }), signal);
-		const next: DashboardRecord = withSettledMessage(
-			{
-				mode: "cloud",
-				response,
-				dashboardId: cloudId,
-				dataset,
-				fenceKey: record.fenceKey,
+		await streamDashboard(
+			() => service.editStream({ id: cloudId, prompt }, context, { signal }),
+			signal,
+			async (response, settled) => {
+				stored = await storeDashboard(
+					sessionId,
+					artifactFor(
+						sessionId,
+						target.id,
+						recordFromDashboardMessage(
+							response,
+							{
+								mode: "cloud",
+								fenceKey: record.fenceKey,
+								dataset,
+								dashboardId: cloudId,
+								settledMessageIds: record.settledMessageIds,
+							},
+							messageId,
+							settled,
+						),
+						target.title || title,
+						target.sourceMessageId,
+					),
+				);
 			},
+			true,
+		);
+		return stored;
+	} catch (error) {
+		const published = stored ? storedRecord(stored) : undefined;
+		const next: DashboardRecord = withSettledMessage(
+			{ ...(published ?? record), error: publicDashboardError(error) },
 			messageId,
 		);
-		return storeDashboard(
-			sessionId,
-			artifactFor(sessionId, target.id, next, target.title || title, target.sourceMessageId),
-		);
-	} catch (error) {
-		const next: DashboardRecord = withSettledMessage({ ...record, error: publicDashboardError(error) }, messageId);
 		return storeDashboard(
 			sessionId,
 			artifactFor(sessionId, target.id, next, target.title || title, target.sourceMessageId),

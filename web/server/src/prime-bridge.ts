@@ -61,6 +61,7 @@ import {
 	type WebAgentConnection,
 	type WebAgentConnectionFactory,
 } from "./daemon-runtime";
+import { resolveThesysApiKey } from "./dashboards/credentials";
 import { dashboardPromptContext } from "./dashboards/prompt-context";
 import { isIdleConnectionState } from "./daemon-protocol";
 import {
@@ -86,7 +87,9 @@ import {
 	writeManagedPrimePresentation,
 } from "./prime-agent-presentation";
 import { getPrimeConfig } from "./prime-config";
+import { openUIMessageNeedsRepair, repairSettledOpenUIMessage } from "./openui-autofix";
 import { buildOpenUIPrompt, type OpenUIDashboardPrompt, type OpenUIPromptMode } from "./openui-prompt";
+import { applyOpenUIRepairs, loadOpenUIRepairs, rememberOpenUIRepair, replaceAssistantText } from "./openui-repairs";
 import { RingBuffer } from "./ring-buffer";
 import { SessionRetention, type SessionRetentionOptions } from "./session-retention";
 import { retainSessionInScope } from "./session-lease-scope";
@@ -212,6 +215,9 @@ export class PrimeBridge {
 	readonly #caches = new Map<string, BridgeSessionCache>();
 	readonly #sessionTreeNavigationQueues = new Map<string, Promise<void>>();
 	readonly #openUIPromptTransitions = new Map<string, Promise<void>>();
+	readonly #openUIRepairs = new Map<string, Promise<void>>();
+	readonly #repairHold = new Map<string, ChatStreamEvent[]>();
+	readonly #replayListeners = new Set<BridgeEventListener>();
 
 	constructor(options: PrimeBridgeOptions = {}) {
 		this.#ringBufferCapacity = options.ringBufferCapacity ?? 500;
@@ -254,11 +260,13 @@ export class PrimeBridge {
 	}
 
 	/** Scoped user subscriptions retain their session; unscoped listeners are internal observers. */
-	addEventListener(listener: BridgeEventListener, sessionId?: string): () => void {
+	addEventListener(listener: BridgeEventListener, sessionId?: string, options?: { replay?: boolean }): () => void {
 		const release = sessionId ? this.retainSession(sessionId) : () => {};
 		this.#listeners.add(listener);
+		if (options?.replay) this.#replayListeners.add(listener);
 		return () => {
 			this.#listeners.delete(listener);
+			this.#replayListeners.delete(listener);
 			release();
 		};
 	}
@@ -289,6 +297,7 @@ export class PrimeBridge {
 			this.#presentationQueue.hasPending(session.sessionId) ||
 			this.#rlmChildManager.hasWorkForParent(session.sessionId) ||
 			this.#openUIPromptTransitions.has(session.sessionId) ||
+			this.#openUIRepairs.has(session.sessionId) ||
 			this.#sessionTreeNavigationQueues.has(session.sessionId) ||
 			session.mapperState.presentation.rlmChildren.some(
 				(child) => child.status === "running" || child.status === "recovering",
@@ -322,8 +331,65 @@ export class PrimeBridge {
 		this.#assistantDoneListener = listener;
 	}
 
+	/**
+	 * Autofix runs after the message is finished and before the client applies
+	 * the settled text. A missing key or a failed repair leaves the original.
+	 */
+	#trackOpenUIRepair(sessionId: string, repair: Promise<void>): void {
+		if (!this.#repairHold.has(sessionId)) this.#repairHold.set(sessionId, []);
+		const previous = this.#openUIRepairs.get(sessionId) ?? Promise.resolve();
+		const wait = previous.then(
+			() => repair,
+			() => repair,
+		);
+		this.#openUIRepairs.set(sessionId, wait);
+		void wait.finally(() => {
+			if (this.#openUIRepairs.get(sessionId) !== wait) return;
+			this.#openUIRepairs.delete(sessionId);
+			const held = this.#repairHold.get(sessionId) ?? [];
+			this.#repairHold.delete(sessionId);
+			for (const frame of held) this.#dispatch(sessionId, frame);
+		});
+	}
+
+	async #emitRepairedDone(
+		sessionId: string,
+		sessionPath: string,
+		done: Extract<ChatStreamEvent, { type: "done" }>,
+		content: string,
+		listeners: ReadonlySet<BridgeEventListener>,
+	): Promise<void> {
+		let text = content;
+		try {
+			const apiKey = await resolveThesysApiKey();
+			text = await repairSettledOpenUIMessage(content, { apiKey });
+		} catch {
+			text = content;
+		}
+		if (text !== content) {
+			await rememberOpenUIRepair(sessionPath, content, text).catch(() => undefined);
+		}
+		if (!this.#sessions.has(sessionId)) return;
+		const message = text === content ? done.message : replaceAssistantText(done.message, text);
+		this.#dispatch(sessionId, { ...done, message }, listeners, true);
+		for (const listener of this.#replayListeners) {
+			if (listeners.has(listener) || !this.#listeners.has(listener)) continue;
+			listener(sessionId, { ...done, message });
+		}
+	}
+
 	/** Emit a frame to ring buffer (SSE replay) and all live listeners. */
-	#dispatch(sessionId: string, frame: ChatStreamEvent): void {
+	#dispatch(
+		sessionId: string,
+		frame: ChatStreamEvent,
+		listeners: ReadonlySet<BridgeEventListener> = this.#listeners,
+		bypassHold = false,
+	): void {
+		const held = this.#repairHold.get(sessionId);
+		if (held && !bypassHold) {
+			held.push(frame);
+			return;
+		}
 		this.#retention.touch(sessionId);
 		const next = frame.type === "done" && !(frame.sessionId ?? "").trim() ? { ...frame, sessionId } : frame;
 		const buffer = this.#ringBufferFor(sessionId);
@@ -332,7 +398,8 @@ export class PrimeBridge {
 			eventCursor: { generation, sequence },
 		}));
 		const sequenced = entry.event as ChatStreamEvent;
-		for (const listener of this.#listeners) {
+		for (const listener of listeners) {
+			if (!this.#listeners.has(listener)) continue;
 			listener(sessionId, sequenced);
 		}
 	}
@@ -389,6 +456,9 @@ export class PrimeBridge {
 		}
 		this.#sessions.clear();
 		this.#listeners.clear();
+		this.#replayListeners.clear();
+		this.#repairHold.clear();
+		this.#openUIRepairs.clear();
 		this.#assistantDoneListener = undefined;
 		this.#ringBuffers.clear();
 		this.#presentationQueue.clear();
@@ -530,11 +600,24 @@ export class PrimeBridge {
 				}
 			}
 			const frames = mapAgentConnectionEvent(mapperState, event);
-			emitFrames(frames);
-			const done = frames.find((frame) => frame.type === "done" && frame.sessionReset !== true);
-			if (done?.type === "done") {
-				const content = textFromChatParts(done.message.parts);
+			const done = frames.find(
+				(frame): frame is Extract<ChatStreamEvent, { type: "done" }> =>
+					frame.type === "done" && frame.sessionReset !== true,
+			);
+			const content = done ? textFromChatParts(done.message.parts) : "";
+			if (done && openUIMessageNeedsRepair(content)) {
 				if (content.includes("openui-dashboard")) {
+					this.#assistantDoneListener?.(sessionId, done.message.id, content);
+				}
+				emitFrames(frames.filter((frame) => frame !== done));
+				const listeners = new Set(this.#listeners);
+				this.#trackOpenUIRepair(
+					sessionId,
+					this.#emitRepairedDone(sessionId, sessionPath, done, content, listeners),
+				);
+			} else {
+				emitFrames(frames);
+				if (done && content.includes("openui-dashboard")) {
 					this.#assistantDoneListener?.(sessionId, done.message.id, content);
 				}
 			}
@@ -796,6 +879,7 @@ export class PrimeBridge {
 			existing.unsubscribe();
 			await existing.connection.abort().catch(() => undefined);
 			await this.#openUIPromptTransitions.get(existing.sessionId)?.catch(() => undefined);
+			await this.#openUIRepairs.get(existing.sessionId)?.catch(() => undefined);
 			try {
 				await existing.terminate?.();
 				const result = await (existing.deleteSessionFile?.(sessionPath) ??
@@ -890,6 +974,10 @@ export class PrimeBridge {
 			} catch (error) {
 				promptFailed = true;
 				promptError = error;
+			} finally {
+				// The repaired done is what closes this turn. Wait for it before the
+				// handler treats a missing terminal frame as the unrepaired transcript.
+				await this.#openUIRepairs.get(sessionId);
 			}
 			if (wasStreaming && (openUIStateChanged || hasPendingOpenUITransition)) {
 				await this.#scheduleOpenUIPromptState(session, openUIEnabled, openUIMode, openUIArtifact, dashboards);
@@ -1388,10 +1476,15 @@ export class PrimeBridge {
 	async getMessages(sessionId: string): Promise<readonly ChatMessage[]> {
 		return this.#withSessionLease(sessionId, async () => {
 			const live = this.#sessions.get(sessionId);
+			const sessionFile = live?.sessionPath ?? (await this.#coldSessionFile(sessionId));
 			const messages: readonly AgentMessage[] = live
 				? await live.connection.getMessages()
-				: await this.#loadColdMessages(sessionId);
-			return toChatMessagesFromAgentMessages(messages, sessionId);
+				: sessionFile
+					? ((await readLegacySession(sessionFile))?.messages() ?? [])
+					: [];
+			const chat = toChatMessagesFromAgentMessages(messages, sessionId);
+			if (!sessionFile) return chat;
+			return applyOpenUIRepairs(chat, await loadOpenUIRepairs(sessionFile));
 		});
 	}
 
@@ -1426,11 +1519,10 @@ export class PrimeBridge {
 		});
 	}
 
-	async #loadColdMessages(sessionId: string): Promise<readonly AgentMessage[]> {
+	async #coldSessionFile(sessionId: string): Promise<string | undefined> {
 		const all = await this.#sessionLister();
 		const match = all.find((info) => info.sessionId === sessionId || info.id === sessionId);
-		if (!match?.sessionFile) return [];
-		return (await readLegacySession(match.sessionFile))?.messages() ?? [];
+		return match?.sessionFile;
 	}
 
 	#requireSession(sessionId: string): BridgeSession {

@@ -61,7 +61,7 @@ export function envVarNameForManagedProvider(providerId: string): string {
 	return isOccProviderId(providerId) ? `OPENAI_CHAT_COMPLETIONS_${slug}_API_KEY` : `CUSTOM_${slug}_API_KEY`;
 }
 
-export function readModelsJson(filePath: string): ModelsJson {
+function readModelsJson(filePath: string): ModelsJson {
 	try {
 		if (!existsSync(filePath)) return {};
 		return parseModelsJson(readFileSync(filePath, "utf-8"));

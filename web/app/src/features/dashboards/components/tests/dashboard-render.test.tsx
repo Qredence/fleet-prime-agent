@@ -97,6 +97,7 @@ describe("cloud dashboard rendering", () => {
 		});
 
 		await screen.findByText("assistant");
+		expect(screen.getByRole("button", { name: "Sources" })).toBeTruthy();
 		expect(tableRows(container)).toEqual([
 			["Turn", "Role"],
 			["1", "assistant"],

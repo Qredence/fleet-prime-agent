@@ -93,10 +93,13 @@ function DashboardContent({
 					library={library}
 					interpreter={{ url }}
 					preview={false}
+					enableProvenance
 					onAction={onAction}
 					onParseResult={onParseResult}
 					className="w-full"
-				/>
+				>
+					<LiveArtifactRenderer.Chrome />
+				</LiveArtifactRenderer>
 			) : (
 				<Renderer
 					response={program ?? null}
