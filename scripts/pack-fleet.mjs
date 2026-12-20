@@ -18,7 +18,9 @@ const workspaceInputs = [
 	"web/server/package.json",
 	"pnpm-lock.yaml",
 ];
-export const bundledSdk = runtimeFamilyDependencies.map(({ dependency }) => dependency).sort();
+export const bundledSdk = runtimeFamilyDependencies
+	.map(({ dependency }) => dependency)
+	.sort((left, right) => left.localeCompare(right, "en"));
 
 export function releaseManifest(manifest, sdkVersion) {
 	const dependencies = { ...manifest.dependencies };
