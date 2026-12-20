@@ -155,6 +155,16 @@ jobs:
       - run:
           name: Test release automation
           command: pnpm run test:release
+      - run:
+          name: Pack the release and verify a clean npm 12 registry install
+          command: |
+            set -euo pipefail
+            npm12="$(mktemp -d)"
+            trap 'rm -rf "$npm12"' EXIT
+            npm install --prefix "$npm12" --no-save --no-package-lock --ignore-scripts --no-audit --no-fund npm@12.2.3
+            pnpm run release:pack dist-release
+            VERSION="$(node -p 'require("./packages/fleet-web/package.json").version')"
+            pnpm run check:npm12-install "dist-release/qredence-fleet-${VERSION}.tgz" "$npm12/node_modules/npm/bin/npm-cli.js"
       - save_cache:
           key: v2-linux-node22-pnpm-{{ checksum "pnpm-lock.yaml" }}
           paths:
@@ -162,7 +172,7 @@ jobs:
       - persist_to_workspace:
           root: .
           paths:
-            - packages/fleet-web/dist
+            - dist-release
 
   test-web:
     executor: node-lts
@@ -206,12 +216,6 @@ jobs:
     steps:
       - checkout
       - install-system-dependencies
-      - install-pnpm:
-          # Smoke the packed artifact on Node 22.12.0 with pnpm 10 so the
-          # advertised minimum Node lane does not require the workspace pnpm 11 toolchain.
-          pnpm_version: "10.24.0"
-      - install-dependencies
-      - set-deterministic-release-timestamp
       - attach_workspace:
           at: .
       - check-node-22-12
@@ -223,16 +227,11 @@ jobs:
           environment:
             NODE_OPTIONS: --max-old-space-size=4096
           command: |
-            mkdir -p dist-release
-            # Verify the build-check workspace output instead of rebuilding it.
-            node scripts/check-package.mjs --skip-build --out-dir dist-release
+            VERSION="$(node -p 'require("./packages/fleet-web/package.json").version')"
+            node scripts/check-package.mjs --package "dist-release/qredence-fleet-${VERSION}.tgz"
       - store_artifacts:
           path: dist-release
           destination: dist-release/linux
-      - persist_to_workspace:
-          root: .
-          paths:
-            - dist-release
 
   package-verify-macos:
     executor: macos-release-smoke

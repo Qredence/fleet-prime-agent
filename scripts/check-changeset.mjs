@@ -29,6 +29,7 @@ const USER_FACING_FILES = new Set([
 	"packages/fleet-web/package.json",
 	"packages/fleet-web/README.md",
 	"scripts/build-web-release.mjs",
+	"scripts/pack-fleet.mjs",
 	"scripts/prime-agent-web-launcher.mjs",
 ]);
 

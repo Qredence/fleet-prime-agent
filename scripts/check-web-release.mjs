@@ -9,7 +9,7 @@ import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { pnpmInvocation } from "./pnpm-command.mjs";
+import { packFleet } from "./pack-fleet.mjs";
 import { execFileTrusted } from "./trusted-exec-env.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -54,18 +54,6 @@ function parseArgs(argv) {
 }
 
 /**
- * Finds the latest matching Fleet package tarball in the project root.
- * @returns {string|undefined} The path to the latest matching tarball, or `undefined` when none exists.
- */
-function findExistingTarball() {
-	const candidates = readdirSync(root)
-		.filter((entry) => entry.startsWith("qredence-fleet-") && entry.endsWith(".tgz"))
-		.sort();
-	if (candidates.length === 0) return undefined;
-	return join(root, candidates[candidates.length - 1]);
-}
-
-/**
  * Packs the fleet package into a temporary directory.
  * @param {string} tempDir - Directory where the package tarball is created.
  * @returns {string} The path to the created package tarball.
@@ -76,18 +64,7 @@ function packToTemp(tempDir) {
 	if (!existsSync(launcher)) {
 		throw new Error(`Missing ${launcher}. Run pnpm run build:web:release before packing.`);
 	}
-	const pnpm = pnpmInvocation(["--dir", "packages/fleet-web", "pack", "--pack-destination", tempDir]);
-	execFileTrusted(pnpm.command, pnpm.args, {
-		cwd: root,
-		stdio: "inherit",
-	});
-	const packed = readdirSync(tempDir)
-		.filter((entry) => entry.startsWith("qredence-fleet-") && entry.endsWith(".tgz"))
-		.sort();
-	if (packed.length === 0) {
-		throw new Error("pnpm pack did not produce a qredence-fleet tarball");
-	}
-	return join(tempDir, packed[packed.length - 1]);
+	return packFleet(tempDir);
 }
 
 function findClientJsAsset(clientDir) {
@@ -240,10 +217,7 @@ async function main() {
 	const workspace = mkdtempSync(join(tmpdir(), "fleet-prime-workspace-"));
 	let server;
 	try {
-		let tarball = requestedPackage;
-		if (!tarball) {
-			tarball = findExistingTarball() ?? packToTemp(packDir);
-		}
+		const tarball = requestedPackage ?? packToTemp(packDir);
 		if (!existsSync(tarball)) {
 			throw new Error(`Tarball not found: ${tarball}`);
 		}

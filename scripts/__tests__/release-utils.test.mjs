@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { assertAllowedPath } from "../check-package.mjs";
+import { bundledSdk, releaseManifest } from "../pack-fleet.mjs";
 import { pnpmInvocation } from "../pnpm-command.mjs";
 import {
 	createVersionPullRequest,
@@ -33,6 +34,21 @@ import { promoteRelease, rollbackRelease, validateRollback } from "../rollback-r
 const packageManifest = JSON.parse(
 	readFileSync(new URL("../../packages/fleet-web/package.json", import.meta.url), "utf8"),
 );
+test("the release pins bundled SDK packages without changing workspace specs", () => {
+	const source = structuredClone(packageManifest);
+	const staged = releaseManifest(source, "0.9.8");
+	assert.deepEqual(source, packageManifest);
+	assert.deepEqual(staged.bundleDependencies, bundledSdk);
+	for (const name of bundledSdk) {
+		assert.match(source.dependencies[name], /^https:/);
+		assert.equal(staged.dependencies[name], "0.9.8");
+	}
+	assert.equal(staged.dependencies.react, source.dependencies.react);
+	assert.equal(staged.dependencies["react-dom"], source.dependencies["react-dom"]);
+	const missing = { ...source, dependencies: {} };
+	assert.throws(() => releaseManifest(missing, "0.9.8"), /Missing legacy SDK dependency/);
+});
+
 const packageVersion = packageManifest.version;
 const [packageMajor, packageMinor, packagePatch] = parseStableVersion(packageVersion);
 const nextPatchVersion = `${packageMajor}.${packageMinor}.${packagePatch + 1}`;
