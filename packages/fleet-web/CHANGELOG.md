@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.15
+
+### Patch Changes
+
+- b4b3e80: Fix fresh npm 12 installs by packaging Fleet's pinned legacy SDK dependencies with the release. No npm configuration changes are required.
+
 ## 0.13.14
 
 ### Patch Changes
