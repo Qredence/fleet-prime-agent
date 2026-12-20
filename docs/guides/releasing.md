@@ -22,6 +22,8 @@ pnpm run check:package
 pnpm run check:web:release
 ~~~
 
+Use `pnpm run release:pack <output-directory>` to create the release tarball, not a direct `npm pack` of the workspace package. The staging step bundles the stock legacy SDK and its locked runtime dependencies from a frozen pnpm install while retaining the source workspace's checksum-pinned dependency specs. CI installs the resulting archive by name with npm 12 against a local test registry, then runs the existing Node 22.12 launcher smoke on Linux and macOS against that same archive. The native daemon pin and release-publisher credentials are unchanged.
+
 Do not publish or create a release as a local validation step.
 
 ## Automated release flow

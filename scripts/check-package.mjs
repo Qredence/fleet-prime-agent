@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 
+import { deepStrictEqual } from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { bundledSdk, packFleet, releaseManifest } from "./pack-fleet.mjs";
 import { pnpmInvocation } from "./pnpm-command.mjs";
-import { NPM_REGISTRY, parseStableVersion } from "./release-utils.mjs";
+import { compareVersions, NPM_REGISTRY, parseStableVersion } from "./release-utils.mjs";
 import { execFileTrusted } from "./trusted-exec-env.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -17,8 +19,8 @@ const REQUIRED_BINS = {
 	"fleet-prime": "bin/fleet-prime.mjs",
 };
 const ALLOWED_PACKAGE_ROOTS = ["bin/", "dist/"];
-const ALLOWED_PACKAGE_FILES = new Set(["package.json", "README.md", "CHANGELOG.md", "LICENSE"]);
-const EXPECTED_FILES = ["bin", "dist", "CHANGELOG.md", "LICENSE", "README.md"];
+const ALLOWED_PACKAGE_FILES = new Set(["package.json", "README.md", "CHANGELOG.md", "LICENSE", "THIRD_PARTY_NOTICES"]);
+const EXPECTED_FILES = ["bin", "dist", "CHANGELOG.md", "LICENSE", "README.md", "THIRD_PARTY_NOTICES"];
 
 /**
  * Parses package verification command-line options.
@@ -104,26 +106,6 @@ function readManifest({ requireGeneratedBuild = true } = {}) {
 }
 
 /**
- * Creates an npm package tarball in the specified directory.
- * @param {string} destination - Directory where the tarball is written.
- * @return {string} The path to the created tarball.
- */
-function packPackage(destination) {
-	const output = execFileTrusted("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", destination], {
-		cwd: packageRoot,
-		encoding: "utf8",
-		stdio: ["ignore", "pipe", "inherit"],
-	});
-	const packed = JSON.parse(output)[0];
-	const expectedName = packed.filename;
-	const tarball = join(destination, expectedName);
-	if (!existsSync(tarball)) {
-		throw new Error(`npm pack did not produce ${expectedName}. Output:\n${output}`);
-	}
-	return tarball;
-}
-
-/**
  * Validates that a package path is permitted for publication and contains no development artifacts.
  * @param {string} path - The package-relative path to validate.
  * @throws {Error} If the path is not allowed or identifies a development file.
@@ -138,42 +120,30 @@ export function assertAllowedPath(path) {
 }
 
 /**
- * Validates the files and metadata reported by an npm package dry run.
- * @param {object} manifest - The expected package manifest.
- * @throws {Error} If the packed metadata differs from the manifest or contains a disallowed path.
- */
-function inspectDryRun(manifest) {
-	const output = execFileTrusted("npm", ["pack", "--json", "--dry-run", "--ignore-scripts"], {
-		cwd: packageRoot,
-		encoding: "utf8",
-	});
-	const result = JSON.parse(output)[0];
-	if (result.name !== manifest.name || result.version !== manifest.version) {
-		throw new Error(`Pack metadata mismatch: ${JSON.stringify({ name: result.name, version: result.version })}`);
-	}
-	for (const entry of result.files ?? []) {
-		const path = entry.path.replace(/^package\//, "");
-		assertAllowedPath(path);
-	}
-	console.log(`Package dry-run passed: ${result.files?.length ?? 0} files, ${result.unpackedSize} bytes unpacked.`);
-}
-
-/**
  * Validates the contents and embedded manifest of a package tarball.
  * @param {string} tarball - The path to the package tarball.
  * @param {object} manifest - The expected source package manifest.
  * @throws {Error} If the tarball contains disallowed paths or its manifest does not match the source manifest.
  */
 function inspectTarball(tarball, manifest) {
-	const entries = execFileTrusted("/usr/bin/tar", ["-tzf", tarball], { encoding: "utf8" })
+	const entries = execFileTrusted("/usr/bin/tar", ["-tzf", tarball], { encoding: "utf8", maxBuffer: 8 * 1024 * 1024 })
 		.trim()
 		.split("\n")
 		.filter(Boolean)
 		.map((entry) => entry.replace(/^package\//, ""));
 	for (const path of entries) {
+		if (path.startsWith("node_modules/")) {
+			// Stock bundled dependencies carry their own published files; keep workspace
+			// implementation files and pnpm's private layout out of that exception.
+			if (/(^|\/)(?:\.pnpm|\.git|\.bin|\.cache|\.env)(?:\/|$)/.test(path)) {
+				throw new Error(`Unexpected file in bundled dependencies: ${path}`);
+			}
+			continue;
+		}
 		if (path.endsWith("/")) continue;
 		assertAllowedPath(path);
 	}
+	if (!entries.includes("THIRD_PARTY_NOTICES")) throw new Error("Missing bundled SDK notice");
 	const packedManifest = JSON.parse(
 		execFileTrusted("/usr/bin/tar", ["-xOf", tarball, "package/package.json"], { encoding: "utf8" }),
 	);
@@ -186,6 +156,35 @@ function inspectTarball(tarball, manifest) {
 		packedManifest.publishConfig?.registry !== NPM_REGISTRY
 	) {
 		throw new Error("Tarball package.json does not match the source manifest");
+	}
+	const { version: sdkVersion } = JSON.parse(readFileSync(join(root, "PRIME_AGENT_RUNTIME.json"), "utf8"));
+	const expected = releaseManifest(manifest, sdkVersion);
+	deepStrictEqual(packedManifest.dependencies, expected.dependencies, "Unexpected packed dependencies");
+	deepStrictEqual(
+		packedManifest.optionalDependencies,
+		expected.optionalDependencies,
+		"Unexpected optional dependencies",
+	);
+	deepStrictEqual(packedManifest.bundleDependencies, bundledSdk, "Unexpected bundled dependencies");
+
+	const readBundledVersion = (path) =>
+		JSON.parse(execFileTrusted("/usr/bin/tar", ["-xOf", tarball, `package/${path}`], { encoding: "utf8" })).version;
+	for (const name of [...bundledSdk, "@earendil-works/pi-tui"]) {
+		const path = `node_modules/${name}/package.json`;
+		if (!entries.includes(path) || readBundledVersion(path) !== sdkVersion) {
+			throw new Error(`Missing or mismatched bundled SDK package: ${name}`);
+		}
+	}
+	for (const [name, version] of [
+		["glob", "14.0.6"],
+		["minimatch", "11.0.10"],
+	]) {
+		const matches = entries.filter(
+			(path) => path.startsWith("node_modules/") && path.endsWith(`node_modules/${name}/package.json`),
+		);
+		if (matches.length === 0 || matches.some((path) => compareVersions(readBundledVersion(path), version) < 0)) {
+			throw new Error(`The bundled ${name} graph is missing or below ${version}`);
+		}
 	}
 	const checksum = createHash("sha256").update(readFileSync(tarball)).digest("hex");
 	console.log(`Packed ${basename(tarball)} (${checksum})`);
@@ -216,8 +215,7 @@ function main() {
 			execFileTrusted(pnpm.command, pnpm.args, { cwd: root, stdio: "inherit" });
 		}
 		const manifest = readManifest({ requireGeneratedBuild: !requestedPackage });
-		inspectDryRun(manifest);
-		const tarball = requestedPackage ?? packPackage(destination);
+		const tarball = requestedPackage ?? packFleet(destination);
 		if (!existsSync(tarball)) throw new Error(`Package tarball not found: ${tarball}`);
 		inspectTarball(tarball, manifest);
 		runSmoke(tarball);
