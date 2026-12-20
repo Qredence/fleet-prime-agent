@@ -57,10 +57,11 @@ export function packFleet(destination) {
 
 		const manifest = JSON.parse(readFileSync(join(packageRoot, "package.json"), "utf8"));
 		const { version } = JSON.parse(readFileSync(join(root, "PRIME_AGENT_RUNTIME.json"), "utf8"));
-		for (const name of bundledSdk) {
-			const installed = JSON.parse(readFileSync(join(stage, "node_modules", name, "package.json"), "utf8"));
-			if (installed.name !== name || installed.version !== version) {
-				throw new Error(`Staged SDK dependency ${name} must match the runtime pin ${version}`);
+		for (const { dependency, lockPackage } of runtimeFamilyDependencies) {
+			const installed = JSON.parse(readFileSync(join(stage, "node_modules", dependency, "package.json"), "utf8"));
+			// The R2 tarballs keep Prime's package names under the workspace's Pi import aliases.
+			if (installed.name !== lockPackage || installed.version !== version) {
+				throw new Error(`Staged SDK dependency ${dependency} must be ${lockPackage}@${version}`);
 			}
 		}
 		for (const file of manifest.files) {
