@@ -5,15 +5,21 @@ import { arch, homedir, platform } from "node:os";
 import { dirname, join } from "node:path";
 
 const FLEET_PINNED_RELEASE_HOST = "pub-728493de92a943e2a9b2d17b4719f318.r2.dev";
-const PINNED_RUST_RELEASE_HOSTS = new Set([FLEET_PINNED_RELEASE_HOST]);
+const PINNED_RUST_RELEASE_ORIGIN = `https://${FLEET_PINNED_RELEASE_HOST}`;
 const TRUSTED_TAR_PATHS = process.platform === "win32" ? ["tar"] : ["/usr/bin/tar", "/bin/tar"];
 
 function pinnedRustArchiveUrl(baseUrl, archive) {
-	if (typeof baseUrl !== "string" || typeof archive !== "string" || !archive || archive.includes("/")) {
+	if (typeof baseUrl !== "string" || typeof archive !== "string" || !/^[A-Za-z0-9._-]+\.tar\.gz$/.test(archive)) {
 		throw new Error("Invalid pinned Rust runtime archive reference");
 	}
 	const parsed = new URL(baseUrl);
-	if (parsed.protocol !== "https:" || !PINNED_RUST_RELEASE_HOSTS.has(parsed.hostname)) {
+	if (
+		parsed.origin !== PINNED_RUST_RELEASE_ORIGIN ||
+		parsed.username ||
+		parsed.password ||
+		parsed.search ||
+		parsed.hash
+	) {
 		throw new Error("Rust runtime baseUrl is not a pinned Fleet release host");
 	}
 	return `${parsed.href.replace(/\/$/, "")}/${archive}`;
@@ -70,6 +76,7 @@ export async function ensurePrimeRuntime({
 		const downloadUrl = pinnedRustArchiveUrl(runtime.baseUrl, asset.archive);
 		// codeql[js/file-access-to-http] -- host is the pinned Fleet R2 release host
 		const response = await fetchImpl(downloadUrl, {
+			redirect: "error",
 			signal: AbortSignal.timeout(120_000),
 		});
 		if (!response.ok)
@@ -81,7 +88,7 @@ export async function ensurePrimeRuntime({
 			throw new Error(`Prime Agent ${runtime.version} archive checksum mismatch; refusing to install it.`);
 		// Only checksum-verified release bytes reach this private staging file.
 		// codeql[js/http-to-file-access] -- write happens only after the pin digest matches
-		await writeFile(archivePath, archive, { mode: 0o600 });
+		await writeFile(archivePath, archive, { mode: 0o600, flag: "wx" });
 		const unpacked = join(staging, "unpacked");
 		await mkdir(unpacked);
 		const result = spawnTar(["-xzf", archivePath, "-C", unpacked]);

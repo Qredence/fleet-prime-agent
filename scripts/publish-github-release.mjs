@@ -37,6 +37,7 @@ async function githubFetch(path, token, options = {}) {
 	const url = githubApiUrl(path);
 	const init = {
 		...options,
+		redirect: "error",
 		headers: {
 			Authorization: `Bearer ${token}`,
 			Accept: "application/vnd.github+json",
@@ -155,11 +156,11 @@ async function readContributorsSinceTag(token, owner, repo, version, sha) {
 /**
  * Uploads a release asset to GitHub's uploads host after validating the upload URL.
  */
-async function githubUploadFetch(uploadUrl, owner, repo, token, { name, method = "POST", headers = {}, body }) {
-	const base = githubReleaseUploadUrl(uploadUrl, owner, repo);
+async function githubUploadFetch(base, token, { name, method = "POST", headers = {}, body }) {
 	const url = name ? `${base}?name=${encodeURIComponent(name)}` : base;
 	const init = {
 		method,
+		redirect: "error",
 		headers: {
 			Authorization: `Bearer ${token}`,
 			Accept: "application/vnd.github+json",
@@ -189,6 +190,7 @@ async function githubUploadFetch(uploadUrl, owner, repo, token, { name, method =
 async function findOrCreateRelease(token, version, owner, repo, sha) {
 	const tag = `v${version}`;
 	const lookup = await fetch(githubApiUrl(`/repos/${owner}/${repo}/releases/tags/${encodeURIComponent(tag)}`), {
+		redirect: "error",
 		headers: {
 			Authorization: `Bearer ${token}`,
 			Accept: "application/vnd.github+json",
@@ -208,6 +210,7 @@ async function findOrCreateRelease(token, version, owner, repo, sha) {
 		throw new Error(`GitHub release lookup for ${tag} -> HTTP ${lookup.status}: ${await lookup.text()}`);
 	}
 	const tagLookup = await fetch(githubApiUrl(`/repos/${owner}/${repo}/git/ref/tags/${encodeURIComponent(tag)}`), {
+		redirect: "error",
 		headers: {
 			Authorization: `Bearer ${token}`,
 			Accept: "application/vnd.github+json",
@@ -266,13 +269,16 @@ async function findOrCreateRelease(token, version, owner, repo, sha) {
  * @param {string} name - The asset file name.
  * @param {string} path - Path to the asset file.
  */
-async function uploadAsset(token, release, owner, repo, name, path) {
+export async function uploadAsset(token, release, owner, repo, name, path) {
+	// Validate the destination and read the intended local asset before any
+	// release mutation, including the replacement of an existing asset.
+	const base = githubReleaseUploadUrl(release.uploadUrl, owner, repo, release.id);
+	const body = readFileSync(path);
 	const existing = release.assets.find((asset) => asset.name === name);
 	if (existing) {
 		await githubFetch(`/releases/assets/${existing.id}`, token, { method: "DELETE" });
 	}
-	const body = readFileSync(path);
-	const uploaded = await githubUploadFetch(release.uploadUrl, owner, repo, token, {
+	const uploaded = await githubUploadFetch(base, token, {
 		name,
 		headers: {
 			"Content-Type": "application/octet-stream",

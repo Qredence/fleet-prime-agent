@@ -97,6 +97,12 @@ describe("readTypeSafeConfig", () => {
 		).toBe(false);
 	});
 
+	it("rejects base URLs containing embedded credentials", () => {
+		expect(
+			readTypeSafeConfig({ TYPESAFE_API_KEY: "k", TYPESAFE_BASE_URL: "https://user:password@x.test" }).configured,
+		).toBe(false);
+	});
+
 	it("allows https anywhere and http only on loopback", () => {
 		expect(readTypeSafeConfig({ TYPESAFE_API_KEY: "k", TYPESAFE_BASE_URL: "https://x.test" }).configured).toBe(true);
 		for (const loopback of ["http://localhost:8080", "http://127.0.0.1:9", "http://[::1]:1"]) {
@@ -123,6 +129,7 @@ describe("postSystemOne", () => {
 
 		const [url, init] = fetchImpl.mock.calls[0] ?? [];
 		expect(url).toBe("https://typesafe.test/v1/systemone");
+		expect(init?.redirect).toBe("error");
 		expect((init?.headers as Record<string, string>).Authorization).toBe("Bearer test-key-not-a-real-secret");
 		expect(JSON.parse(String(init?.body))).toMatchObject({ model: "jev-latest" });
 	});
@@ -211,6 +218,22 @@ describe("probeConnection", () => {
 	it("is false when unconfigured, without calling the network", async () => {
 		const fetchImpl = vi.fn<TypeSafeFetch>(async () => jsonResponse({ models: [] }));
 		expect(await probeConnection({ ...CONFIG, configured: false }, fetchImpl)).toBe(false);
+		expect(fetchImpl).not.toHaveBeenCalled();
+	});
+
+	it("uses the credential-safe configured endpoint and never follows redirects", async () => {
+		const fetchImpl = vi.fn<TypeSafeFetch>(async () => jsonResponse({ models: [] }));
+		expect(await probeConnection({ ...CONFIG, baseUrl: "https://typesafe.test/prefix/" }, fetchImpl)).toBe(true);
+		expect(fetchImpl).toHaveBeenCalledWith(
+			"https://typesafe.test/prefix/v1/models",
+			expect.objectContaining({
+				method: "GET",
+				headers: { Authorization: "Bearer test-key-not-a-real-secret" },
+				redirect: "error",
+			}),
+		);
+		fetchImpl.mockClear();
+		expect(await probeConnection({ ...CONFIG, baseUrl: "http://example.test" }, fetchImpl)).toBe(false);
 		expect(fetchImpl).not.toHaveBeenCalled();
 	});
 

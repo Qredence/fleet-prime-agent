@@ -1,9 +1,9 @@
 import { parseStableVersion } from "./release-utils.mjs";
 
 const GITHUB_API_ORIGIN = "https://api.github.com";
-const NPM_REGISTRY_HOST = "registry.npmjs.org";
+const NPM_REGISTRY_ORIGIN = "https://registry.npmjs.org";
 const FLEET_PINNED_RELEASE_HOST = "pub-728493de92a943e2a9b2d17b4719f318.r2.dev";
-const PINNED_RUST_RELEASE_HOSTS = new Set([FLEET_PINNED_RELEASE_HOST]);
+const FLEET_PINNED_RELEASE_ORIGIN = `https://${FLEET_PINNED_RELEASE_HOST}`;
 
 /**
  * Builds a GitHub REST URL from a repository-relative API path.
@@ -13,7 +13,7 @@ const PINNED_RUST_RELEASE_HOSTS = new Set([FLEET_PINNED_RELEASE_HOST]);
 export function githubApiUrl(path) {
 	if (path.startsWith("http://") || path.startsWith("https://")) {
 		const url = new URL(path);
-		if (url.origin !== GITHUB_API_ORIGIN) {
+		if (url.origin !== GITHUB_API_ORIGIN || url.username || url.password) {
 			throw new Error(`Refusing GitHub request outside ${GITHUB_API_ORIGIN}`);
 		}
 		return url.href;
@@ -22,14 +22,11 @@ export function githubApiUrl(path) {
 	return `${GITHUB_API_ORIGIN}${path}`;
 }
 
-/**
- * @param {string} url - npm tarball URL from registry metadata.
- */
-export function assertNpmRegistryTarballUrl(url) {
-	const parsed = new URL(url);
-	if (parsed.protocol !== "https:" || parsed.hostname !== NPM_REGISTRY_HOST) {
-		throw new Error(`Refusing tarball download outside ${NPM_REGISTRY_HOST}`);
-	}
+/** Construct the only tarball URL allowed for the locally selected release version. */
+export function npmRegistryTarballUrl(version) {
+	const parts = parseStableVersion(version);
+	if (!parts.every(Number.isSafeInteger)) throw new Error("Fleet release version exceeds the safe integer range");
+	return `${NPM_REGISTRY_ORIGIN}/@qredence/fleet/-/fleet-${parts.join(".")}.tgz`;
 }
 
 /**
@@ -37,7 +34,13 @@ export function assertNpmRegistryTarballUrl(url) {
  */
 export function assertPinnedLegacyTarballUrl(tarballUrl) {
 	const parsed = new URL(tarballUrl);
-	if (parsed.protocol !== "https:" || !PINNED_RUST_RELEASE_HOSTS.has(parsed.hostname)) {
+	if (
+		parsed.origin !== FLEET_PINNED_RELEASE_ORIGIN ||
+		parsed.username ||
+		parsed.password ||
+		parsed.search ||
+		parsed.hash
+	) {
 		throw new Error("Runtime tarball URL is not a pinned Fleet release host");
 	}
 	if (!parsed.pathname.includes("/releases/") || !parsed.pathname.endsWith(".tgz")) {
@@ -49,20 +52,30 @@ export function assertPinnedLegacyTarballUrl(tarballUrl) {
  * @param {string} uploadUrl - GitHub asset upload URL from the release metadata.
  * @param {string} owner - Expected repository owner.
  * @param {string} repo - Expected repository name.
+ * @param {number} releaseId - Release selected or created by the publishing job.
  * @returns {string} Normalized upload URL without template query parameters.
  */
-export function githubReleaseUploadUrl(uploadUrl, owner, repo) {
+export function githubReleaseUploadUrl(uploadUrl, owner, repo, releaseId) {
 	const brace = uploadUrl.indexOf("{");
 	const normalized = brace === -1 ? uploadUrl : uploadUrl.slice(0, brace);
 	const parsed = new URL(normalized);
-	if (parsed.protocol !== "https:" || parsed.hostname !== "uploads.github.com") {
+	if (
+		parsed.origin !== "https://uploads.github.com" ||
+		parsed.username ||
+		parsed.password ||
+		parsed.search ||
+		parsed.hash
+	) {
 		throw new Error("Refusing release asset upload outside uploads.github.com");
 	}
-	const prefix = `/repos/${owner}/${repo}/releases/`;
-	if (!parsed.pathname.startsWith(prefix)) {
-		throw new Error("Refusing release asset upload for an unexpected repository");
+	if (
+		!Number.isSafeInteger(releaseId) ||
+		releaseId <= 0 ||
+		parsed.pathname !== `/repos/${owner}/${repo}/releases/${releaseId}/assets`
+	) {
+		throw new Error("Refusing release asset upload for an unexpected release");
 	}
-	return normalized;
+	return parsed.href;
 }
 
 /**

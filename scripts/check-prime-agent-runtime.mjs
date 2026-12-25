@@ -93,7 +93,7 @@ function assertLockfilePins(pnpmLock, familyTarballs) {
 async function verifyTarball(manifest, familyTarballs, pnpmLock) {
 	const expectedTarball = familyTarballs.prime;
 	assertPinnedLegacyTarballUrl(expectedTarball);
-	const response = await fetch(expectedTarball);
+	const response = await fetch(expectedTarball, { redirect: "error" });
 	if (!response.ok) {
 		throw new Error(`Unable to download runtime tarball for verification: HTTP ${response.status}`);
 	}

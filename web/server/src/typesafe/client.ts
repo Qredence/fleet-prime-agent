@@ -249,6 +249,7 @@ export async function probeConnection(
 		const response = await fetchImpl(typeSafeEndpoint(config, "/v1/models"), {
 			method: "GET",
 			headers: { Authorization: `Bearer ${config.apiKey}` },
+			redirect: "error",
 			signal: AbortSignal.timeout(timeoutMs),
 		});
 		await response.text().catch(() => "");

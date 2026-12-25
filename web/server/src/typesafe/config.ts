@@ -58,6 +58,7 @@ function isCredentialSafeBaseUrl(value: string): boolean {
 	} catch {
 		return false;
 	}
+	if (url.username || url.password) return false;
 	if (url.protocol === "https:") return true;
 	if (url.protocol !== "http:") return false;
 	const host = url.hostname.replace(/^\[|\]$/g, "");
@@ -78,11 +79,13 @@ function trimTrailingSlashes(value: string): string {
 }
 
 export function typeSafeEndpoint(config: TypeSafeRuntimeConfig, path: "/v1/systemone" | "/v1/models"): string {
-	const base = trimTrailingSlashes(config.baseUrl);
+	const base = trimTrailingSlashes(config.baseUrl.trim());
 	if (!isCredentialSafeBaseUrl(base)) {
 		throw new Error("TypeSafe base URL is not credential-safe");
 	}
-	return `${base}${path}`;
+	const url = new URL(base);
+	url.pathname = `${trimTrailingSlashes(url.pathname)}${path}`;
+	return url.toString();
 }
 
 /**

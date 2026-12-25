@@ -11,6 +11,7 @@ function registryUrl() {
 
 export async function readRegistryMetadata({ fetchImpl = fetch } = {}) {
 	const response = await fetchImpl(registryUrl(), {
+		redirect: "error",
 		headers: { Accept: "application/json" },
 	});
 	if (response.status === 404) throw new Error(`${PACKAGE_NAME} is not published`);

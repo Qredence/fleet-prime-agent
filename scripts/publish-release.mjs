@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { assertNpmRegistryTarballUrl } from "./network-guards.mjs";
+import { npmRegistryTarballUrl } from "./network-guards.mjs";
 import {
 	assertReleaseVersion,
 	compareVersions,
@@ -46,6 +46,7 @@ function readManifest() {
  */
 async function readRegistryMetadata({ fetchImpl = fetch }) {
 	const response = await fetchImpl(`${NPM_REGISTRY}${encodeURIComponent(packageName)}`, {
+		redirect: "error",
 		headers: {
 			Accept: "application/json",
 			"Cache-Control": "no-cache",
@@ -82,13 +83,18 @@ async function readRegistryLatest({ fetchImpl = fetch }) {
 /**
  * Computes the SHA-256 checksum of a published package tarball.
  * @param {object} metadata - Published package metadata containing the tarball URL.
+ * @param {string} version - Locally selected release version.
  * @return {Promise<string>} The tarball's SHA-256 checksum in hexadecimal format.
  */
-export async function readRemoteChecksum({ fetchImpl = fetch, metadata }) {
+export async function readRemoteChecksum({ fetchImpl = fetch, metadata, version }) {
 	const tarballUrl = metadata?.dist?.tarball;
 	if (!tarballUrl) throw new Error("Published npm metadata has no tarball URL");
-	assertNpmRegistryTarballUrl(tarballUrl);
-	const response = await fetchImpl(tarballUrl);
+	// Registry metadata is compared as evidence; it never chooses the request URL.
+	const expectedUrl = npmRegistryTarballUrl(version);
+	if (tarballUrl !== expectedUrl || (metadata.version !== undefined && metadata.version !== version)) {
+		throw new Error("Refusing tarball download outside the requested Fleet package version");
+	}
+	const response = await fetchImpl(expectedUrl, { redirect: "error" });
 	if (!response.ok) throw new Error(`Could not download published tarball: HTTP ${response.status}`);
 	const bytes = Buffer.from(await response.arrayBuffer());
 	return createHash("sha256").update(bytes).digest("hex");
@@ -337,7 +343,11 @@ export async function publishRelease({
 	let metadata;
 	if (published) {
 		assertPublishedMetadata(published, manifest.version);
-		const publishedChecksum = await readRemoteChecksumImpl({ fetchImpl, metadata: published });
+		const publishedChecksum = await readRemoteChecksumImpl({
+			fetchImpl,
+			metadata: published,
+			version: manifest.version,
+		});
 		const decision = releaseDecision({
 			packageVersion: manifest.version,
 			publishedVersion: published.version,
@@ -359,7 +369,7 @@ export async function publishRelease({
 			version: manifest.version,
 		});
 		assertPublishedMetadata(metadata, manifest.version);
-		const publishedChecksum = await readRemoteChecksumImpl({ fetchImpl, metadata });
+		const publishedChecksum = await readRemoteChecksumImpl({ fetchImpl, metadata, version: manifest.version });
 		if (publishedChecksum !== localChecksum)
 			throw new Error("Published npm tarball checksum does not match the verified CI artifact");
 	}
