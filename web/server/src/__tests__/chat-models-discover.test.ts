@@ -61,7 +61,7 @@ describe("chat model discovery", () => {
 		expect(openAiModelsUrl(baseUrl).toString()).toBe(expected);
 	});
 
-	it("persists discovered IDs and refreshes the engine registry", async () => {
+	it("uses the saved endpoint, persists discovered IDs and refreshes the engine registry", async () => {
 		await upsertCustomProvider(join(agentDir, "models.json"), "custom+lab", {
 			baseUrl: "https://api.example.test/v1",
 			api: "openai-completions",
@@ -73,14 +73,14 @@ describe("chat model discovery", () => {
 			new Request("http://localhost/api/chat/models/discover", {
 				method: "POST",
 				headers: { "content-type": "application/json" },
-				body: JSON.stringify({ providerId: "custom+lab" }),
+				body: JSON.stringify({ providerId: "custom+lab", baseUrl: "https://ignored.example.test" }),
 			}),
 		);
 
 		expect(response.status).toBe(200);
 		expect(vi.mocked(fetch)).toHaveBeenCalledWith(
 			new URL("https://api.example.test/v1/models"),
-			expect.objectContaining({ headers: { Authorization: "Bearer secret-key" } }),
+			expect.objectContaining({ headers: { Authorization: "Bearer secret-key" }, redirect: "error" }),
 		);
 		const stored = JSON.parse(readFileSync(join(agentDir, "models.json"), "utf-8")) as {
 			providers: Record<string, { models: Array<Record<string, unknown>> }>;
@@ -91,6 +91,29 @@ describe("chat model discovery", () => {
 		]);
 		expect(mocks.config.reloadAuth).toHaveBeenCalledOnce();
 	});
+
+	it.each(["http://api.example.test/v1", "https://user:password@api.example.test", "file:///tmp/models"])(
+		"rejects an unsafe saved endpoint without sending credentials: %s",
+		async (baseUrl) => {
+			await upsertCustomProvider(join(agentDir, "models.json"), "custom+lab", {
+				baseUrl,
+				api: "openai-completions",
+				apiKey: "CUSTOM_LAB_API_KEY",
+				models: [{ id: "keep" }],
+			});
+			const response = await handleChatModelsDiscoverPost(
+				new Request("http://localhost/api/chat/models/discover", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					body: JSON.stringify({ providerId: "custom+lab" }),
+				}),
+			);
+			expect(response.status).toBe(200);
+			expect(await response.json()).toMatchObject({ models: [], error: expect.any(String) });
+			expect(fetch).not.toHaveBeenCalled();
+			expect(mocks.config.reloadAuth).not.toHaveBeenCalled();
+		},
+	);
 
 	it("does not advertise or call OpenAI discovery for Google providers", async () => {
 		await upsertCustomProvider(join(agentDir, "models.json"), "custom+google", {

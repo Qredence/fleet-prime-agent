@@ -67,7 +67,9 @@ CONTRACT_FIXTURE_SCRATCH=/short/scratch/dir pnpm run record:contract-fixtures [s
 ```
 
 The scratch path must be short, because Unix socket paths are limited to about 104 bytes on
-macOS. It defaults to `web/server/.contract-fixtures-scratch` (gitignored). Live recording
+macOS. It defaults to `web/server/.contract-fixtures-scratch` (gitignored). The base must be
+owned by the current user with no group or other permissions (mode 0700). Each recording
+creates a new private run directory, including its daemon log; previous runs are retained. Live recording
 is timing-dependent: the number of `tool_execution_update` / `setWorkingMessage` frames and
 the event interleaving can change between runs, so review the regenerated diff.
 

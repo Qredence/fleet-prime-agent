@@ -1,6 +1,8 @@
-import { mkdtemp, open, readFile, writeFile } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { RUNTIME_FILE_MODE, readJsonObjectFile, updateJsonObjectFile, writeJsonObjectFile } from "../agent-file-writer";
 
@@ -10,8 +12,8 @@ beforeEach(async () => {
 	dir = await mkdtemp(join(tmpdir(), "fleet-writer-"));
 });
 
-afterEach(() => {
-	// The temp dir is unique per test and holds no user data.
+afterEach(async () => {
+	await rm(dir, { recursive: true, force: true });
 });
 
 describe("agent file writer", () => {
@@ -94,13 +96,53 @@ describe("agent file writer", () => {
 		const path = join(dir, "settings.json");
 		await writeJsonObjectFile(path, { value: 1 }, { mode: 0o600 });
 		// A pid that cannot be running, standing in for a crashed writer.
-		await writeFile(`${path}.lock`, "2147483647", "utf8");
+		await mkdir(`${path}.lock`);
+		await writeFile(join(`${path}.lock`, "owner-2147483647-00000000-0000-0000-0000-000000000000"), "");
 
-		const result = await updateJsonObjectFile(path, (current) => ({
-			next: { ...current, value: 2 },
-			result: "ok",
-		}));
-		expect(result.status).toBe("written");
-		expect(JSON.parse(await readFile(path, "utf8"))).toEqual({ value: 2 });
+		// Concurrent contenders must reclaim the dead owner's marker without
+		// removing a newly acquired lock or dropping any updates.
+		await Promise.all(
+			Array.from({ length: 12 }, (_, index) =>
+				updateJsonObjectFile(path, (current) => ({
+					next: { ...current, [`key${index}`]: index },
+					result: "ok",
+				})),
+			),
+		);
+		const written = JSON.parse(await readFile(path, "utf8")) as Record<string, unknown>;
+		for (let index = 0; index < 12; index++) expect(written[`key${index}`]).toBe(index);
+		expect(written.value).toBe(1);
+	});
+
+	it("serializes separate Fleet processes after an abandoned lock", async () => {
+		const path = join(dir, "settings.json");
+		await writeFile(path, "{}");
+		await mkdir(`${path}.lock`);
+		await writeFile(join(`${path}.lock`, "owner-2147483647-00000000-0000-0000-0000-000000000000"), "");
+		const run = promisify(execFile);
+		const script = `
+			import { updateJsonObjectFile } from "./src/agent-file-writer.ts";
+			const [path, key] = process.argv.slice(1);
+			await updateJsonObjectFile(path, (current) => ({ next: { ...current, [key]: true }, result: 0 }));
+		`;
+		await Promise.all(
+			Array.from({ length: 6 }, (_, index) =>
+				run(process.execPath, ["--import", "tsx", "--input-type=module", "-e", script, path, `worker${index}`]),
+			),
+		);
+		expect(JSON.parse(await readFile(path, "utf8"))).toEqual(
+			Object.fromEntries(Array.from({ length: 6 }, (_, index) => [`worker${index}`, true])),
+		);
+	}, 15_000);
+
+	it("refuses a legacy lock without deleting it or changing the target", async () => {
+		const path = join(dir, "settings.json");
+		await writeFile(path, "{}");
+		await writeFile(`${path}.lock`, "2147483647");
+		await expect(updateJsonObjectFile(path, () => ({ next: { unsafe: true }, result: 0 }))).rejects.toThrow(
+			"Stop all Fleet writers",
+		);
+		expect(await readFile(`${path}.lock`, "utf8")).toBe("2147483647");
+		expect(await readFile(path, "utf8")).toBe("{}");
 	});
 });

@@ -737,8 +737,9 @@ test("verifies a registry tarball with an injected fetch implementation", async 
 	const calls = [];
 	const checksum = await readRemoteChecksum({
 		metadata: { dist: { tarball: "https://registry.npmjs.org/@qredence/fleet/-/fleet-0.5.1.tgz" } },
-		fetchImpl: async (url) => {
+		fetchImpl: async (url, options) => {
 			calls.push(url);
+			assert.equal(options.redirect, "error");
 			return response(200, bytes);
 		},
 	});
@@ -1022,4 +1023,37 @@ test("leaves the README alone when contributors cannot be read", async () => {
 		}),
 		false,
 	);
+});
+
+test("published tarball verification is bound to the exact registry and Fleet version", async () => {
+	for (const tarball of [
+		"https://example.invalid/@qredence/fleet/-/fleet-0.5.1.tgz",
+		"https://registry.npmjs.org:444/@qredence/fleet/-/fleet-0.5.1.tgz",
+		"https://registry.npmjs.org/@qredence/fleet/-/fleet-0.5.2.tgz",
+		"https://registry.npmjs.org/@qredence/fleet/-/fleet-0.5.1.tgz?extra=1",
+	]) {
+		await assert.rejects(
+			() =>
+				readRemoteChecksum({
+					metadata: { version: "0.5.1", dist: { tarball } },
+					fetchImpl: async () => assert.fail("Unvalidated download should not execute"),
+				}),
+			/Refusing tarball download/,
+		);
+	}
+});
+
+test("non-string or noncanonical registry versions are rejected", () => {
+	for (const latestVersion of [["0.5.7"], "0.5.7\n"]) {
+		assert.throws(
+			() =>
+				resolveRollbackMarker({
+					requestedStatus: "SUCCESS",
+					currentVersion: "0.5.8",
+					targetVersion: "0.5.7",
+					latestVersion,
+				}),
+			/Expected a stable semver version/,
+		);
+	}
 });

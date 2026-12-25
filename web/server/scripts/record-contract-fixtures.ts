@@ -23,18 +23,19 @@
  * See the set README for scrubbing rules.
  */
 import { type ChildProcess, spawn } from "node:child_process";
-import { copyFileSync, mkdirSync, openSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, copyFileSync, mkdirSync, openSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { hostname, userInfo } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createFixtureScratch } from "./contract-fixtures/scratch";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const serverRoot = resolve(here, "..");
 const repoRoot = resolve(serverRoot, "../..");
 const fixturesRoot = join(serverRoot, "src/__tests__/fixtures/daemon-frames/v0.9.8");
 const scratch = resolve(process.env.CONTRACT_FIXTURE_SCRATCH ?? join(serverRoot, ".contract-fixtures-scratch"));
-const runRoot = join(scratch, "run");
+const runRoot = createFixtureScratch(scratch);
 const dirs = {
 	home: join(runRoot, "home"),
 	agent: join(runRoot, "agent"),
@@ -68,7 +69,6 @@ type DaemonFrame = import("../src/__tests__/daemon-frame-replay").DaemonFrame;
 const sleep = (ms: number) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
 
 function prepareScratch(): void {
-	rmSync(runRoot, { recursive: true, force: true });
 	for (const dir of Object.values(dirs)) mkdirSync(dir, { recursive: true, mode: 0o700 });
 	mkdirSync(join(dirs.agent, "extensions"), { recursive: true });
 	copyFileSync(
@@ -94,21 +94,25 @@ function prepareScratch(): void {
 
 function startDaemon(): ChildProcess {
 	const cli = resolve(dirname(fileURLToPath(import.meta.resolve("prime-agent"))), "bundle", "cli.js");
-	const log = openSync(join(scratch, "daemon.log"), "w");
-	return spawn(process.execPath, [cli, "--mode", "daemon", "--daemon-socket", socketPath], {
-		cwd: dirs.project,
-		stdio: ["ignore", log, log],
-		env: {
-			PATH: process.env.PATH ?? "/usr/bin:/bin",
-			HOME: dirs.home,
-			TMPDIR: dirs.tmp,
-			LANG: "en_US.UTF-8",
-			PRIME_AGENT_CODING_AGENT_DIR: dirs.agent,
-			PRIME_AGENT_TELEMETRY: "0",
-			PI_OFFLINE: "1",
-			PI_SKIP_VERSION_CHECK: "1",
-		},
-	});
+	const log = openSync(join(runRoot, "daemon.log"), "wx", 0o600);
+	try {
+		return spawn(process.execPath, [cli, "--mode", "daemon", "--daemon-socket", socketPath], {
+			cwd: dirs.project,
+			stdio: ["ignore", log, log],
+			env: {
+				PATH: process.env.PATH ?? "/usr/bin:/bin",
+				HOME: dirs.home,
+				TMPDIR: dirs.tmp,
+				LANG: "en_US.UTF-8",
+				PRIME_AGENT_CODING_AGENT_DIR: dirs.agent,
+				PRIME_AGENT_TELEMETRY: "0",
+				PI_OFFLINE: "1",
+				PI_SKIP_VERSION_CHECK: "1",
+			},
+		});
+	} finally {
+		closeSync(log);
+	}
 }
 
 async function connectClient(): Promise<InstanceType<typeof DaemonClient>> {
@@ -124,7 +128,7 @@ async function connectClient(): Promise<InstanceType<typeof DaemonClient>> {
 			await sleep(100);
 		}
 	}
-	throw new Error(`daemon did not come up; see ${join(scratch, "daemon.log")}`);
+	throw new Error(`daemon did not come up; see ${join(runRoot, "daemon.log")}`);
 }
 
 type ScenarioContext = {

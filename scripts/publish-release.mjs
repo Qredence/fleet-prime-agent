@@ -46,6 +46,7 @@ function readManifest() {
  */
 async function readRegistryMetadata({ fetchImpl = fetch }) {
 	const response = await fetchImpl(`${NPM_REGISTRY}${encodeURIComponent(packageName)}`, {
+		redirect: "error",
 		headers: {
 			Accept: "application/json",
 			"Cache-Control": "no-cache",
@@ -87,8 +88,8 @@ async function readRegistryLatest({ fetchImpl = fetch }) {
 export async function readRemoteChecksum({ fetchImpl = fetch, metadata }) {
 	const tarballUrl = metadata?.dist?.tarball;
 	if (!tarballUrl) throw new Error("Published npm metadata has no tarball URL");
-	assertNpmRegistryTarballUrl(tarballUrl);
-	const response = await fetchImpl(tarballUrl);
+	const verifiedUrl = assertNpmRegistryTarballUrl(tarballUrl, metadata.version);
+	const response = await fetchImpl(verifiedUrl, { redirect: "error" });
 	if (!response.ok) throw new Error(`Could not download published tarball: HTTP ${response.status}`);
 	const bytes = Buffer.from(await response.arrayBuffer());
 	return createHash("sha256").update(bytes).digest("hex");

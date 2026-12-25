@@ -7,7 +7,7 @@
  * 1. **Atomic.** Content goes to a uniquely named temporary file in the same
  *    directory, then `rename`s over the target. A reader never observes a
  *    half-written file, and a crash mid-write leaves the original intact.
- * 2. **Serialized.** Writes take a lock file beside the target, so Fleet's own
+ * 2. **Serialized.** Writes take a lock directory beside the target, so Fleet's own
  *    concurrent requests (two settings tabs, a retry racing a save) cannot
  *    interleave a read-merge-write and lose an update.
  * 3. **Limited.** The Prime Agent daemon coordinates its writes with
@@ -17,9 +17,9 @@
  *    cross-process safety the runtime does not offer.
  */
 import { randomUUID } from "node:crypto";
-import { closeSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { chmod, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { dirname } from "node:path";
+import { mkdtempSync, readdirSync, renameSync, rmSync, rmdirSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdir, open, readFile, rename, rm } from "node:fs/promises";
+import { dirname, join } from "node:path";
 
 export type JsonObject = Record<string, unknown>;
 
@@ -76,70 +76,75 @@ function isProcessAlive(pid: number): boolean {
 		process.kill(pid, 0);
 		return true;
 	} catch (error) {
-		// EPERM means the process exists but belongs to another user.
-		return errorCode(error) === "EPERM";
+		// Only ESRCH establishes that the recorded process does not exist.
+		// EPERM and unexpected probe failures must fail closed.
+		return errorCode(error) !== "ESRCH";
 	}
 }
 
 /**
- * Takes the lock beside `path`, waiting for a live holder.
- *
- * A lock left behind by a dead process is reclaimed rather than blocking every
- * later write; the recorded pid is what makes that decision safe.
+ * A nonempty lock directory is published atomically by renaming a prepared
+ * directory. Its uniquely named owner marker is the only entry a holder or
+ * reclaimer may remove. If another writer has replaced the directory, it
+ * contains a different marker, so neither unlink nor rmdir removes its lock.
  */
+function releaseOwner(lockPath: string, marker: string): void {
+	try {
+		unlinkSync(join(lockPath, marker));
+	} catch (error) {
+		if (errorCode(error) !== "ENOENT") throw error;
+		return;
+	}
+	try {
+		rmdirSync(lockPath);
+	} catch (error) {
+		// An empty directory can already have been replaced by a new owner's
+		// nonempty directory. Never remove the replacement recursively.
+		if (!["ENOENT", "ENOTEMPTY", "EEXIST"].includes(errorCode(error) ?? "")) throw error;
+	}
+}
+
 async function acquireLock(lockPath: string): Promise<LockHandle> {
 	const deadline = Date.now() + LOCK_TIMEOUT_MS;
 	await mkdir(dirname(lockPath), { recursive: true });
-	for (;;) {
-		try {
-			const descriptor = openSync(lockPath, "wx", 0o600);
-			writeFileSync(descriptor, String(process.pid), "utf8");
-			closeSync(descriptor);
-			return {
-				release: () => {
-					rmSync(lockPath, { force: true });
-				},
-			};
-		} catch (error) {
-			if (errorCode(error) !== "EEXIST") throw error;
-			// Read the holder's pid through a descriptor rather than by path: the
-			// holder can release at any moment, so a path-based read after the failed
-			// create is a check-then-act against a file that may already be gone.
-			// Opening first binds the read to whatever is actually there, and ENOENT
-			// from that open is the ordinary "it just released" case.
-			//
-			// CodeQL still flags the open: `js/file-system-race` models path-based
-			// access and cannot see that the descriptor read is bound to one file.
-			// The race here is inherent to lock files and is handled by the ENOENT
-			// branch below, so this is suppressed with that reasoning rather than
-			// restructured around a query limitation.
-			let raw: string;
+	const marker = `owner-${process.pid}-${randomUUID()}`;
+	const prepared = mkdtempSync(`${lockPath}.`);
+	let acquired = false;
+	try {
+		writeFileSync(join(prepared, marker), "", { flag: "wx", mode: 0o600 });
+		for (;;) {
 			try {
-				// The exclusive create already observed the lock. Re-open by descriptor so the
-				// pid read is bound to one inode; ENOENT means the holder released it.
-				// codeql[js/file-system-race]
-				const reader = openSync(lockPath, "r");
-				try {
-					raw = readFileSync(reader, "utf8");
-				} finally {
-					closeSync(reader);
-				}
-			} catch (readError) {
-				if (errorCode(readError) === "ENOENT") continue;
-				throw readError;
+				renameSync(prepared, lockPath);
+				acquired = true;
+				return { release: () => releaseOwner(lockPath, marker) };
+			} catch (error) {
+				if (!["EEXIST", "ENOTEMPTY", "ENOTDIR", "EISDIR"].includes(errorCode(error) ?? "")) throw error;
 			}
-			const holder = Number.parseInt(raw, 10);
-			if (!isProcessAlive(holder)) {
-				rmSync(lockPath, { force: true });
+			let entries: string[];
+			try {
+				entries = readdirSync(lockPath);
+			} catch (error) {
+				if (errorCode(error) === "ENOENT") continue;
+				if (errorCode(error) === "ENOTDIR") {
+					throw new Error(
+						"A legacy Fleet write lock exists. Stop all Fleet writers before removing the old lock file.",
+					);
+				}
+				throw error;
+			}
+			const owner = entries.length === 1 ? entries[0] : undefined;
+			const holder = owner?.match(/^owner-([1-9]\d*)-[0-9a-f-]{36}$/)?.[1];
+			if (owner && holder && !isProcessAlive(Number(holder))) {
+				releaseOwner(lockPath, owner);
 				continue;
 			}
 			if (Date.now() >= deadline) {
-				throw new Error(
-					`Timed out waiting for another Fleet write (held by process ${Number.isNaN(holder) ? "unknown" : holder}).`,
-				);
+				throw new Error("Timed out waiting for another Fleet write.");
 			}
 			await new Promise((resolve) => setTimeout(resolve, LOCK_RETRY_MS));
 		}
+	} finally {
+		if (!acquired) rmSync(prepared, { recursive: true, force: true });
 	}
 }
 
@@ -165,11 +170,15 @@ export async function writeJsonObjectFile(
 	// another, which surfaces as ENOENT on the loser.
 	const temporary = `${path}.${process.pid}.${randomUUID()}.tmp`;
 	const mode = currentMode(path) ?? options.mode ?? 0o644;
+	const handle = await open(temporary, "wx", mode);
 	try {
-		await writeFile(temporary, `${JSON.stringify(value, null, "\t")}\n`, { encoding: "utf8", mode });
-		// `writeFile` applies the process umask, so an existing 0600 file could
-		// come back more permissive without an explicit chmod.
-		await chmod(temporary, mode);
+		try {
+			await handle.writeFile(`${JSON.stringify(value, null, "\t")}\n`, "utf8");
+			// Preserve the existing mode despite the process umask.
+			await handle.chmod(mode);
+		} finally {
+			await handle.close();
+		}
 		await rename(temporary, path);
 	} catch (error) {
 		await rm(temporary, { force: true });

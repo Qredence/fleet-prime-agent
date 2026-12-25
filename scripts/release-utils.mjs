@@ -29,8 +29,8 @@ export function isReleaseVersionFile(path) {
  * @throws {Error} If the version is not a valid stable semantic version.
  */
 export function parseStableVersion(version) {
-	const match = STABLE_VERSION_RE.exec(version);
-	if (!match) {
+	const match = typeof version === "string" && STABLE_VERSION_RE.exec(version);
+	if (!match || match[0] !== version) {
 		throw new Error(`Expected a stable semver version, received: ${version}`);
 	}
 	return match.slice(1).map(Number);

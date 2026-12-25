@@ -62,6 +62,7 @@ test("bounds stalled downloads and cleans staging after an abort", async (t) => 
 			installRoot,
 			fetch: async (_url, options) =>
 				new Promise((_resolve, reject) => {
+					assert.equal(options.redirect, "error");
 					options.signal.addEventListener("abort", () => reject(options.signal.reason), { once: true });
 					controller.abort(new DOMException("Download timed out", "TimeoutError"));
 				}),
@@ -270,4 +271,18 @@ test("launcher reads the source manifest or the packaged manifest and runs the c
 	result = run();
 	assert.equal(result.status, 0, result.stderr);
 	assert.match(result.stdout, /fixture runtime/);
+});
+
+test("runtime download refuses a noncanonical release origin before fetch", async (t) => {
+	const { root, manifest, target } = await fixture(t);
+	manifest.rust.baseUrl = manifest.rust.baseUrl.replace(".r2.dev", ".r2.dev:444");
+	await assert.rejects(
+		ensurePrimeRuntime({
+			manifest,
+			target,
+			installRoot: join(root, "install"),
+			fetch: async () => assert.fail("Unvalidated download should not execute"),
+		}),
+		/not a pinned Fleet release host/,
+	);
 });
