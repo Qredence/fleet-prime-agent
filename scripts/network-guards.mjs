@@ -22,21 +22,11 @@ export function githubApiUrl(path) {
 	return `${GITHUB_API_ORIGIN}${path}`;
 }
 
-/**
- * @param {string} url - npm tarball URL from registry metadata.
- * @param {string} [expectedVersion] - Version being published or resumed.
- */
-export function assertNpmRegistryTarballUrl(url, expectedVersion) {
-	const parsed = new URL(url);
-	if (parsed.origin !== NPM_REGISTRY_ORIGIN || parsed.username || parsed.password || parsed.search || parsed.hash) {
-		throw new Error(`Refusing tarball download outside ${NPM_REGISTRY_ORIGIN}`);
-	}
-	const version = expectedVersion ?? parsed.pathname.match(/^\/@qredence\/fleet\/-\/fleet-(.+)\.tgz$/)?.[1];
-	parseStableVersion(version);
-	const canonical = `${NPM_REGISTRY_ORIGIN}/@qredence/fleet/-/fleet-${version}.tgz`;
-	if (parsed.href !== canonical)
-		throw new Error("Refusing tarball download outside the requested Fleet package version");
-	return canonical;
+/** Construct the only tarball URL allowed for the locally selected release version. */
+export function npmRegistryTarballUrl(version) {
+	const parts = parseStableVersion(version);
+	if (!parts.every(Number.isSafeInteger)) throw new Error("Fleet release version exceeds the safe integer range");
+	return `${NPM_REGISTRY_ORIGIN}/@qredence/fleet/-/fleet-${parts.join(".")}.tgz`;
 }
 
 /**

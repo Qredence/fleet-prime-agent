@@ -736,6 +736,7 @@ test("verifies a registry tarball with an injected fetch implementation", async 
 	const bytes = Buffer.from("published tarball");
 	const calls = [];
 	const checksum = await readRemoteChecksum({
+		version: "0.5.1",
 		metadata: { dist: { tarball: "https://registry.npmjs.org/@qredence/fleet/-/fleet-0.5.1.tgz" } },
 		fetchImpl: async (url, options) => {
 			calls.push(url);
@@ -1035,12 +1036,24 @@ test("published tarball verification is bound to the exact registry and Fleet ve
 		await assert.rejects(
 			() =>
 				readRemoteChecksum({
+					version: "0.5.1",
 					metadata: { version: "0.5.1", dist: { tarball } },
 					fetchImpl: async () => assert.fail("Unvalidated download should not execute"),
 				}),
 			/Refusing tarball download/,
 		);
 	}
+	await assert.rejects(
+		readRemoteChecksum({
+			version: "0.5.1",
+			metadata: {
+				version: "0.5.2",
+				dist: { tarball: "https://registry.npmjs.org/@qredence/fleet/-/fleet-0.5.2.tgz" },
+			},
+			fetchImpl: async () => assert.fail("Unvalidated download should not execute"),
+		}),
+		/Refusing tarball download/,
+	);
 });
 
 test("non-string or noncanonical registry versions are rejected", () => {
